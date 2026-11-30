@@ -1,67 +1,184 @@
-DNAGPT2- The Best Beginner's Guide to Gene Sequence Large Language Models
+# 从头学习大模型：以生物序列数据为载体
 
-### 1. Overview
-Large language models have long transcended the NLP research domain, becoming a cornerstone for AI in science. Gene sequences in bioinformatics are most similar to natural language, making the application of large models to biological sequence studies a hot research direction in recent years. The 2024 Nobel Prize in Chemistry awarded to AlphaFold for predicting protein structures has further illuminated the future path for biological research.
+> 一门**通用大模型课程**。生物序列只是教学载体 —— 把 DNA 和蛋白质当成一种"只有 4 个字母或 20 个字母的语言"，
+> 你学到的分词、预训练、微调、对齐、部署，全部是可以直接搬到任何文本任务上的东西。
 
-However, for most biologists, large models remain unfamiliar territory. Until 2023, models like GPT were niche topics within NLP research, only gaining public attention due to the emergence of ChatGPT.
+**15 章 · 98 本 Jupyter notebook · 图 + 文字 + 代码 · 全程走魔搭（ModelScope），国内直连**
 
-Most biology + large model research has emerged post-2023, but the significant interdisciplinary gap means these studies are typically collaborative efforts by large companies and teams. Replicating or learning from this work is challenging for many researchers, as evidenced by the issues sections of top papers on GitHub.
+---
 
-On one hand, large models are almost certain to shape the future of biological research; on the other, many researchers hesitate at the threshold of large models. Providing a bridge over this gap is thus an urgent need.
+## 这门课和别的大模型课不一样的地方
 
-DNAGTP2 serves as this bridge, aiming to facilitate more biologists in overcoming the large model barrier and leveraging these powerful tools to advance their work.
+**每一节都先写下编号预判，再去实测，数据推翻预判时两个版本都留在正文里。**
 
-### 2. Tutorial Characteristics
-This tutorial is characterized by:
+这不是写作风格，是课程的主要内容。十四章一共写了上百条预判，其中几十条被我自己的数据推翻 ——
+而被推翻的过程比正确的结论有用得多。举几个真实的例子：
 
-1. **Simplicity**: Simple code entirely built using Hugging Face’s standard libraries.
-2. **Simplicity**: Basic theoretical explanations with full visual aids.
-3. **Simplicity**: Classic paper cases that are easy to understand.
+| 看起来很对的说法 | 实测 |
+|---|---|
+| "报错先看最后一行" | 六个真实报错里，末行提到你自己代码中任何名字的只有 **1/6** |
+| "先用一个 batch 过拟合，过不了就是管道有问题" | 把标签**完全打乱**照样 60 步压到 loss 0.0013、准确率 1.0000 |
+| "用 SOTA 预训练模型总比朴素方法强" | `3–4-mer 频率 + 逻辑回归` **0.8900** 打赢 DNABERT 一代的 **0.8420** |
+| "生成的序列氨基酸组成像真的，说明模型学到了东西" | bigram 采样器的组成比**两批真实蛋白之间**还接近 |
+| "按同源性划分数据集" | 实测随机划分和分组划分只差 **0.0001** —— 这是条**有条件**的建议 |
 
-Despite its simplicity, the tutorial covers comprehensive content, from building tokenizers to constructing GPT, BERT models from scratch, fine-tuning LLaMA models, basic DeepSpeed multi-GPU distributed training, and applying SOTA models like LucaOne and ESM3. It combines typical biological tasks such as sequence classification, structure prediction, and regression analysis, progressively unfolding.
+所以这门课反复在讲同一件事：
 
-### Target Audience:
-1. Researchers and students in the field of biology, especially bioinformatics.
-2. Beginners in large model learning, applicable beyond just biology.
+> **"没报错"离"对了"很远。** 一个数必须和一个"什么都没学到"的参照物同屏出现。
 
-### 3. Tutorial Outline
-#### 1 Data and Environment
-1.1 Introduction to Large Model Runtime Environments  
-1.2 Pre-trained and Fine-tuning Data Related to Genes  
-1.3 Basic Usage of Datasets Library  
+---
 
-#### 2 Building DNA GPT2/Bert Large Models from Scratch
-2.1 Building DNA Tokenizer  
-2.2 Training DNA GPT2 Model from Scratch  
-2.3 Training DNA Bert Model from Scratch  
-2.4 Feature Extraction for Biological Sequences Using Gene Large Models  
-2.5 Building Large Models Based on Multimodal Data  
+## 快速开始
 
-#### 3 Biological Sequence Tasks Using Gene Large Models
-3.1 Sequence Classification Task  
-3.2 Structure Prediction Task  
-3.3 Multi-sequence Interaction Analysis  
-3.4 Function Prediction Task  
-3.5 Regression Tasks  
+### 1. 装环境
 
-#### 4 Entering the ChatGPT Era: Gene Instruction Building and Fine-tuning
-4.1 Expanding LLaMA Vocabulary Based on Gene Data  
-4.2 Introduction to DeepSpeed Distributed Training  
-4.3 Continuous Pre-training of LLaMA Model Based on Gene Data  
-4.4 Classification Task Using LLaMA-gene Large Model  
-4.5 Instruction Fine-tuning Based on LLaMA-gene Large Model  
+```bash
+pip install -r scripts/requirements-course.txt
+```
 
-#### 5 Overview of SOTA Large Model Applications in Biology
-5.1 Application of DNABERT2  
-5.2 Usage of LucaOne  
-5.3 Usage of ESM3  
-5.4 Application of MedGPT  
-5.5 Application of LLaMA-gene
+这份清单钉死了 20 个版本（torch 2.8.0 / transformers 4.57.6 / trl 0.24.0 …），
+是本课程全部实测结果的产生环境。**版本很重要** —— 第 14.3 节记录了 6 处结论会随库版本改变的地方。
 
+### 2. 打开第一本
 
-### full data and video
-huggingface： https://huggingface.co/dnagpt/dnagpt2
+```bash
+jupyter lab 00-setup/0.1-course-intro.ipynb
+```
 
-github：https://github.com/maris205/dnagpt2
+每本 notebook 开头都有一个**统一的环境 cell**，自动装缺的依赖、把模型源切到魔搭。
+不需要 HuggingFace 账号，也不需要任何 token —— 课程用到的模型和数据集都是魔搭上的公开仓库。
 
-video：https://www.bilibili.com/video/BV1zEktYXEPK/
+### 3. 卡住了就翻第 14 章
+
+`14-troubleshooting/14.5-error-lookup.ipynb` 是一张查阅表：
+按报错信息查（15 条）、按"不报错但结果不对"查（27 条 + 5 条工具自身的坑）、按管道阶段查。
+每一条都标了它出自课程哪一节。
+
+开训之前还可以跑一遍体检：
+
+```python
+import sys; sys.path.insert(0, "scripts")      # 在仓库根目录下运行
+from course_doctor import doctor
+
+doctor(tok, model, texts=train_texts, labels=train_labels,
+       eval_texts=test_texts, eval_labels=test_labels, max_length=128)
+```
+
+它把"不报错的错"变成"会报错的错"——10 项检查，每条都对应课程里一个真实踩过的坑。
+
+---
+
+## 课程地图
+
+| 章 | 目录 | 内容 | 本数 |
+|---|---|---|---|
+| **0** | [`00-setup/`](00-setup/) | 环境准备与魔搭入门；PyTorch 速成 | 4 |
+| **1** | [`01-biodata/`](01-biodata/) | 读懂生物序列数据（给程序员的分子生物学） | 3 |
+| **2** | [`02-transformer/`](02-transformer/) | Transformer 原理与 Transformers 库 | 6 |
+| **3** | [`03-datasets/`](03-datasets/) | 数据集处理：Datasets 库 | 4 |
+| **4** | [`04-tokenizer/`](04-tokenizer/) | 分词器：Tokenizers 库 | 5 |
+| **5** | [`05-finetune-cls/`](05-finetune-cls/) | 分类微调：第一个完整训练 | 4 |
+| **6** | [`06-hub/`](06-hub/) | 模型分享与魔搭 Hub | 3 |
+| **7** | [`07-pretrain-tasks/`](07-pretrain-tasks/) | 从零预训练与任务全景 | 20 |
+| **8** | [`08-data-quality/`](08-data-quality/) | 数据质量与标注 | 6 |
+| **9** | [`09-sft/`](09-sft/) | 指令微调 | 6 |
+| **10** | [`10-scaling/`](10-scaling/) | 训练工程：分布式与持续预训练 | 8 |
+| **11** | [`11-alignment/`](11-alignment/) | 对齐与推理模型（DPO / GRPO） | 8 |
+| **12** | [`12-demo/`](12-demo/) | 模型演示：Gradio 与魔搭创空间 | 8 |
+| **13** | [`13-sota-kaggle/`](13-sota-kaggle/) | SOTA 模型、Kaggle 实战与结业项目 | 8 |
+| **14** | [`14-troubleshooting/`](14-troubleshooting/) | 排错、调试与求助（工具箱） | 5 |
+
+**[📋 COURSE_OUTLINE.md](COURSE_OUTLINE.md)** —— 完整大纲，**每一节的实测结论都写在里面**。
+想知道某一章到底量出了什么，看这份，比翻 notebook 快。
+
+课程结构参照 [HuggingFace LLM Course](https://huggingface.co/learn/llm-course/zh-CN/chapter0/1)，
+有三处顺序调整（数据和分词提到微调之前、HF 1+2 合并、"寻求帮助"挪到最末），理由写在大纲开头。
+
+---
+
+## 课程数据与模型
+
+全部在魔搭 [`RflyUT`](https://modelscope.cn/organization/RflyUT) 组织下，**公开仓库，下载不需要 token**。
+
+### 数据集
+
+| 数据集 | 内容 | 用在 |
+|---|---|---|
+| `RflyUT/biollm-pretrain-dna` | 10 万条 DNA 序列 | ch4, ch7 |
+| `RflyUT/biollm-pretrain-protein` | 10 万条蛋白质序列 | ch4, ch7 |
+| `RflyUT/biollm-dna-protein-interaction` | 1.6 万条序列对（二分类） | ch5, ch7 |
+| `RflyUT/biollm-protein-stability` | 6.9 万条回归数据 | ch7, ch11 |
+| `RflyUT/biollm-gene-instruction` | 19.8 万条指令数据（4 个任务） | ch9 |
+
+```python
+from modelscope import dataset_snapshot_download
+from datasets import load_dataset
+
+d = dataset_snapshot_download("RflyUT/biollm-pretrain-dna")
+ds = load_dataset("text", data_files=f"{d}/dna_1g.txt", split="train")
+```
+
+### 模型
+
+镜像的第三方模型：`DNABERT-2-117M`、`DNA_bert_6`、`ProtGPT2`、`caduceus-ps-seqlen-131k-d256-l16`、`hyenadna-small-32k-seqlen-hf`
+
+课程自己训出来的：`biollm-dna-bert-small`、`biollm-protein-lm-small`、`biollm-promoter-demo`
+
+> **数据只用公开的生物序列数据**，不涉及个人数据，也不涉及任何湿实验数据。
+> 蛋白质序列来自 UniProt（CC BY 4.0），署名写在各数据集卡片里。
+
+---
+
+## 关于算力
+
+这门课的实测是在一台 **Apple Silicon Mac** 上跑完的，所以：
+
+- **每一节都能在笔记本上跑完**，规模参数（样本数、步数、生成长度）都压到了几分钟到几十分钟的量级。
+- 需要大规模才有意义的部分，正文给出代码和验证方法，并**明确声明未实测**，同时附一张
+  "搬到 GPU 服务器要改哪几个参数"的表。
+- 有两处本机限制被写进了正文，因为它们本身就是知识点：
+  **MPS + 填充 + SDPA 会静默输出垃圾**（第 9.1 节，必须 `attn_implementation="eager"`）；
+  **统一内存机器超长序列不抛 OOM 而是换页**，表现为 0% CPU 卡住（第 13.5 / 14.1 节）。
+
+想换到 GPU 服务器：把各节"搬到服务器"那张表里的参数调大即可，代码不用改。
+
+---
+
+## 仓库里的其他东西
+
+| 路径 | 是什么 |
+|---|---|
+| [`COURSE_OUTLINE.md`](COURSE_OUTLINE.md) | 完整大纲 + 每节实测结论 |
+| [`MODELSCOPE_GUIDE.md`](MODELSCOPE_GUIDE.md) | 魔搭使用指南（镜像、缓存、上传） |
+| [`MIRROR_PLAN.md`](MIRROR_PLAN.md) | 镜像台账 + **踩坑过程记录**。想看"这些结论是怎么被推翻的"，看这份 |
+| `scripts/course_doctor.py` | 开训前的管道体检，10 项检查 |
+| `scripts/check_notebooks.py` | notebook 五道校验（语法 / placeholder / 交叉引用 / 表格列数 / 仓库代码是否等于已执行代码） |
+| `scripts/requirements-course.txt` | 钉死 20 个版本的实测环境 |
+| `scripts/download_data.py` | 从魔搭批量拉取课程数据 |
+| `.env.example` | 环境变量模板。**只有上传模型才需要 token**；复制成 `.env` 填写，`.env` 已被 gitignore |
+
+> ⚠️ **token 绝不写进 notebook。** 全课程统一 `os.environ.get("MODELSCOPE_API_TOKEN")`，
+> 上传代码都由 `CAN_UPLOAD = TOKEN is not None` 守着。这条纪律的理由写在第 0.3 节。
+
+---
+
+## 原 dnagpt2 项目的内容
+
+本仓库是从 [maris205/dnagpt2](https://github.com/maris205/dnagpt2) 发展来的。
+下面这 5 个目录是**原项目的内容，不属于本课程**，保留在这里供对照：
+
+`01-data_env/`　`02-gpt2_bert/`　`03-gene-task/`　`04-gene-sft/`　`05-sota-model/`
+
+注意它们的编号和课程章节会撞车（比如 `01-` 和 `02-` 各有两个目录）——
+**课程请走上面那张地图里的目录名**。另外 `05-sota-model/` 的 6 本 notebook 是空文件
+（每本 1 个 cell、0 个字符），所以第 13 章是从零写的，不是改编。
+
+原项目的英文说明保留在 [`README-dnagpt2-upstream.md`](README-dnagpt2-upstream.md)。
+
+---
+
+## 许可
+
+课程内容（notebook 与文档）沿用原仓库许可。
+蛋白质序列数据来自 UniProt，**CC BY 4.0**，署名见各数据集卡片。
+镜像的第三方模型各自遵循其原始许可，见对应模型卡片。
