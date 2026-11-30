@@ -1,0 +1,46 @@
+{
+  "// 说明": "ZeRO-3：参数 + 梯度 + 优化器状态全部分片（等价于 PyTorch FSDP 的 FULL_SHARD）。通信量约为 DDP 的 1.5 倍。",
+  "// 何时用": "模型单卡放不下的时候。放得下就用 ZeRO-2 或 DDP，别白付通信开销。",
+
+  "bf16": { "enabled": "auto" },
+  "fp16": { "enabled": "auto", "loss_scale": 0, "initial_scale_power": 16 },
+
+  "optimizer": {
+    "type": "AdamW",
+    "params": { "lr": "auto", "betas": "auto", "eps": "auto", "weight_decay": "auto" }
+  },
+
+  "scheduler": {
+    "type": "WarmupDecayLR",
+    "params": {
+      "warmup_min_lr": "auto", "warmup_max_lr": "auto",
+      "warmup_num_steps": "auto", "total_num_steps": "auto"
+    }
+  },
+
+  "zero_optimization": {
+    "stage": 3,
+    "overlap_comm": true,
+    "contiguous_gradients": true,
+
+    "// 下面四个 auto 由 Trainer 按 hidden_size 推出来，手填容易填错": "",
+    "reduce_bucket_size": "auto",
+    "stage3_prefetch_bucket_size": "auto",
+    "stage3_param_persistence_threshold": "auto",
+    "stage3_max_live_parameters": 1e9,
+    "stage3_max_reuse_distance": 1e9,
+
+    "// 保存权重必须打开，否则存出来的是分片、加载不回去": "",
+    "stage3_gather_16bit_weights_on_model_save": true,
+
+    "offload_optimizer": { "device": "none", "pin_memory": true },
+    "offload_param": { "device": "none", "pin_memory": true }
+  },
+
+  "gradient_accumulation_steps": "auto",
+  "gradient_clipping": "auto",
+  "train_batch_size": "auto",
+  "train_micro_batch_size_per_gpu": "auto",
+  "steps_per_print": 50,
+  "wall_clock_breakdown": false
+}

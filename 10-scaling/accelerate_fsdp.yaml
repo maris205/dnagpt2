@@ -1,0 +1,24 @@
+# Accelerate + FSDP（等价于 DeepSpeed ZeRO-3，见 10.2 §三 的术语对照表）
+# 用法: accelerate launch --config_file accelerate_fsdp.yaml train_sft.py --full_finetune
+compute_environment: LOCAL_MACHINE
+distributed_type: FSDP
+num_machines: 1
+num_processes: 4                  # 改成你的卡数
+mixed_precision: bf16
+use_cpu: false
+machine_rank: 0
+main_training_function: main
+rdzv_backend: static
+same_network: true
+fsdp_config:
+  fsdp_sharding_strategy: FULL_SHARD          # 参数+梯度+优化器全分片 = ZeRO-3
+  fsdp_auto_wrap_policy: TRANSFORMER_BASED_WRAP
+  fsdp_transformer_layer_cls_to_wrap: Qwen2DecoderLayer   # ⚠️ 换模型要换这个类名
+  fsdp_backward_prefetch: BACKWARD_PRE
+  fsdp_state_dict_type: SHARDED_STATE_DICT    # ⚠️ 存全量权重要改成 FULL_STATE_DICT
+  fsdp_offload_params: false                  # 显存实在不够才开，很慢（10.3 §三）
+  fsdp_use_orig_params: true                  # 用 PEFT/LoRA 时必须 true
+  fsdp_cpu_ram_efficient_loading: true
+  fsdp_sync_module_states: true
+  fsdp_forward_prefetch: false
+  fsdp_activation_checkpointing: false        # 相当于 --grad_ckpt（10.1 §三）
