@@ -30,7 +30,28 @@
 
 ## 快速开始
 
-### 1. 装环境
+### 0. 国内用户：直接用魔搭免费 Notebook ⭐
+
+这门课的模型和数据全在魔搭，所以**最顺的一条路是魔搭自己的免费 Notebook**
+（免费 24G GPU 36 小时 + CPU 实例长期有效）：
+
+1. 打开 https://modelscope.cn/my/mynotebook ，绑定阿里云账号，启动实例
+2. 在里面开个终端或 notebook，一行拿到全套课程：
+
+```python
+from modelscope import dataset_snapshot_download
+course = dataset_snapshot_download("RflyUT/dnagpt2-course")   # 实测 13.8 秒，98 本 notebook
+```
+
+平台已经预装了 torch / transformers / datasets / modelscope / peft / trl，**不用装任何东西**。
+
+> ⚠️ 那台机器上 **`huggingface.co` 和 `github.com` 都是不通的**（实测 TIMEOUT）。
+> 这正是本课程 0.3 节那两行 `patch_hub()` 的用武之地 ——
+> **在一台 huggingface.co 超时的机器上，写着 HF 标准代码的 notebook 照样跑通**（已实测）。
+> 另外只有 `/mnt/workspace` 是持久化的，单次最长 10 小时、空闲 1 小时自动关。
+> 细节全在 [0.2 环境安装](00-setup/0.2-setup-env.ipynb) 的「方案零」。
+
+### 1. 装环境（本地 / 其他云）
 
 ```bash
 pip install -r scripts/requirements-course.txt

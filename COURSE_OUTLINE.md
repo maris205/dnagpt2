@@ -90,7 +90,7 @@ from transformers import AutoTokenizer, AutoModel   # 标准写法，原封不�
 | # | Notebook | 内容 | 来源 |
 |---|---|---|---|
 | 0.1 | **课程导论** | 大模型发展脉络（Transformer → BERT/GPT → ChatGPT → 推理模型）；为什么用生物序列学大模型；路线图与学习建议 | [D] lecture_intro_cn + [H] 0.1 |
-| 0.2 | **装环境** | 四条路：Colab / Kaggle / AutoDL / 本地 conda；`pip install modelscope transformers datasets`；版本锁定；GPU 与显存检查 | [H] 0.1 + [D] 1-env-intro |
+| 0.2 | **装环境** | 五条路：**魔搭 Notebook（国内首选）** / Colab / Kaggle / AutoDL / 本地 conda；魔搭实例实测：`huggingface.co` 和 `github.com` 均 TIMEOUT、国内 git 托管全通、只有 `/mnt/workspace` 持久化、单次最长 10 小时；`pip install modelscope transformers datasets`；版本锁定；GPU 与显存检查 | [H] 0.1 + [D] 1-env-intro |
 | 0.3 | **魔搭快速上手** | 魔搭 vs HuggingFace；`patch_hub()` 零改动方案；`snapshot_download`；命令行工具；缓存目录指到数据盘；token 从环境变量读（**绝不写进 notebook**） | [N] |
 | 0.4 | PyTorch 速成（选读） | 张量、广播、自动求导、`nn.Module`、一个最小训练循环 | [N] |
 

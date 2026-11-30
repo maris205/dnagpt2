@@ -1265,3 +1265,106 @@ api.py 源码里唯一提到 studio 的地方：「TODO: support studio」
 
 - 第 14 章不需要任何上传，魔搭侧无变更。
 - ~~`verify9.sh` 仍有未修的 `| tail -5` 退出码问题~~ —— **2026-11-30 已修**：原来是 `... | tail -6` 后跟 `echo "--> exit $?"`，那个 `$?` 是 **tail** 的退出码，永远是 0（就是 T1）；顺手把它指向的 scratchpad 路径（已被清理）改到 USB 盘。复查过 `verify10.sh` / `verify11.sh`：它们的 `tail -5` **是安全的**，因为 `rc=$?` 在 tail 之前就取了，而且 tail 读的是文件不是管道 —— **“出现 `tail`”不等于“有这个 bug”，得看 `$?` 取在哪一步**。
+
+---
+
+## 魔搭 Notebook 记录（2026-11-30）
+
+课程现在**双通道分发**：GitHub 仓库（开发）+ 魔搭 dataset 仓库（学员与云端实例）。
+
+### 为什么要加魔搭这条通道
+
+魔搭免费 Notebook（阿里云 PAI-DSW）上的实测网络状况：
+
+| 目标 | 结果 |
+|---|---|
+| `pypi.org` / `mirrors.aliyun.com/pypi` | **200** ✅ |
+| `modelscope.cn` | 302 ✅ |
+| `codeup.aliyun.com` / `gitee.com` / `atomgit.com` / `gitcode.com` | **全部可达** ✅ |
+| **`github.com`** | **TIMEOUT** ❌ |
+| `codeload.github.com` | 有响应，但实测 **约 11 KB/s**（60 秒只下到 656K，`gzip -t` 报截断） |
+| **`huggingface.co`** | **TIMEOUT** ❌ |
+
+**只有 GitHub 不通**，国内 git 托管都通。但课程走魔搭 dataset 而不是再开一个 git 镜像，
+理由是：**公开、免认证、一行就行**，而 13.8 秒已经足够快 —— 多维护一份镜像的成本比这点时间贵。
+
+### 分发仓库
+
+`RflyUT/dnagpt2-course`（dataset，公开，Apache 2.0）
+
+```python
+from modelscope import dataset_snapshot_download
+course = dataset_snapshot_download("RflyUT/dnagpt2-course")
+```
+
+| 环节 | 实测 |
+|---|---|
+| Mac → 魔搭上传（首次） | 123 文件 / 3.7M，**25.2 秒**，Failed 0 |
+| Mac → 魔搭上传（增量） | **116 跳过、7 上传**（SDK 按内容跳过未变文件） |
+| 本地**不带 token** 下载 | 124 文件 / 5 秒 ✅ 确认公开 |
+| **魔搭实例**下载 | **13.8 秒**，124 文件，98 本 notebook 全在 |
+
+> 上传脚本 `.nbtools/ms_upload_course.py`，**token 只从环境变量读**，不进版本库。
+
+### 平台环境实测（CPU 实例）
+
+| | |
+|---|---|
+| 系统 | Ubuntu 22.04.5 LTS，容器可见 64 核 / 28G 内存（页面标称 8 核 32G） |
+| Python | `/usr/local/bin/python3` **3.11.11**，Jupyter kernel 指向它 |
+| 预装 | torch 2.3.1+cpu、transformers **4.55.4**、modelscope **1.40.1**、datasets、accelerate、sklearn、peft、trl —— 课程依赖**全齐**，`ENV_CELL` 一个都不用装 |
+| 系统 python3 | `/usr/bin/python3` 是 3.10.12，**没装 modelscope**（别用这个） |
+| 持久化 | **只有 `/mnt/workspace`**（阿里云 NAS，配额 100G）。`/usr/local` 关机还原 ⇒ `pip install` 的东西会丢 |
+| 模型缓存 | 平台已预设 `MODELSCOPE_CACHE=/mnt/workspace/.cache/modelscope`，天然持久，不用像 AutoDL 那样手改 |
+| 时限 | 单次最长 10 小时；空闲 1 小时自动关；GPU 额度按**运行时长**扣 |
+| 实例关系 | **CPU 与 GPU 实例共用同一个 `/mnt/workspace`** ⇒ 环境搭建和调代码放免费 CPU 实例，GPU 只在训练时开 |
+
+⚠️ **版本和课程钉的不一致**（课程实测环境 torch 2.8.0 / transformers 4.57.6）。
+第 14.3 节记了 6 处结论随版本变，所以在魔搭上跑出来的数和正文对不上时，**第一嫌疑是版本**。
+
+### 冒烟测试
+
+**0.3-modelscope-quickstart** 在 CPU 实例上完整跑通（约 30 秒，`rc=0`）：
+`patch_hub()` → 用**标准 HF 写法** `AutoTokenizer.from_pretrained("facebook/esm2_t12_35M_UR50D")`
+从魔搭下载 → `snapshot_download` → `repo_exists`，全部正常。
+
+> ⭐ **在一台 `huggingface.co` 超时的机器上，写着 HF 标准代码的 notebook 照样跑通** ——
+> 0.3 节那个方案的价值在这里第一次被真实的受限网络验证。
+
+`errs3.py` 报的那一条 ❌（`AI-ModelScope/esm2_t12_35M_UR50D`）是**假阳性**：
+cell 21 故意拿它当"错误的猜测"演示命名空间坑，❌ 正是预期输出。
+和第 12 章那些故意触发的输入拒绝同一类。
+
+**0.2-setup-env** 也在实例上跑通，新写的平台检测分支实测触发：
+
+```
+平台：魔搭 Notebook（PAI-DSW）
+  持久化目录：/mnt/workspace（只有这里关机不丢）
+  模型缓存  ：/mnt/workspace/.cache/modelscope
+  ⚠️ 单次最长 10 小时，空闲 1 小时自动关；GPU 额度按运行时长扣
+```
+
+### 这个 Web IDE 自己的两个坑（都真实踩到）
+
+| 坑 | 症状 | 对治 |
+|---|---|---|
+| **`Ctrl+C` 被 IDE 当成"复制"** | 传不到终端进程，跑飞的命令中断不了（卡了两次） | 新开终端（面板右上角 `+`），或启动时就加 `timeout N` |
+| **`cmd1 && cmd2 &` 把整条链丢进后台子 shell** | `cd` 只在子 shell 生效，日志写到别处，`tail` 找不到文件 | 用绝对路径，或 `( cd d && ... & )` 并清楚日志在哪 |
+
+### 文档改动
+
+- `00-setup/0.2-setup-env.ipynb`：新增「方案零：魔搭 Notebook」整节；方案表加一行并改成**首推魔搭**；平台检测 cell 认出 PAI-DSW（主机名 `dsw-` 或存在 `/mnt/workspace`）
+- `README.md`：快速开始新增「0. 国内用户：直接用魔搭免费 Notebook」
+- `COURSE_OUTLINE.md`：0.2 那一行由「四条路」改为「五条路」并补实测
+
+> ⚠️ **原来推荐 Kaggle / AutoDL 是个疏漏**：整门课的模型和数据全在魔搭，却把学员送去别的平台。
+
+### 顺带修掉的 6 处死链（全课程交叉引用现在 0 处问题）
+
+| 文件 | 原写法 | 改为 | 说明 |
+|---|---|---|---|
+| `0.4` | 第 5.5 节「读懂学习曲线」 | **5.4** | 第 5 章只到 5.4 |
+| `0.4` | 第 2.9 节会讲（`save_pretrained`） | **6.2** | 实际在第 6 章 |
+| `1.2` | 第 2.8 节会讲（HyenaDNA/Caduceus） | **13.5** | 第 2 章只到 2.6 |
+| `2.6` | 第 6.4 节讲模型卡片 | **6.3** | 模型卡片是 6.3 |
+| `7.8` ×3 | 第 6.4 节 | **本节 §6.4** | 指的是它**自己的小节**，不是第 6 章 —— 对读者同样有歧义，所以改成显式写法 |
