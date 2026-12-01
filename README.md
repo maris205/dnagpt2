@@ -194,6 +194,14 @@ ds = load_dataset("text", data_files=f"{d}/dna_1g.txt", split="train")
 **课程请走上面那张地图里的目录名**。另外 `05-sota-model/` 的 6 本 notebook 是空文件
 （每本 1 个 cell、0 个字符），所以第 13 章是从零写的，不是改编。
 
+> ⚠️ **这 5 个目录只保留了 notebook 和图，数据文件和训练产物已从仓库历史中移除**
+> （`01-data_env/data/`、`03-gene-task/data/`、`04-gene-sft/{train_data,sft_data,data}/`、
+> 各个 `*_dict/` 分词器等，合计 408 MB）。原因：它们占了克隆体积的 97%，而**本课程一个都不用** ——
+> 课程的数据全部从魔搭 dataset 拉取（见上面「课程数据与模型」）。
+> 所以这 5 个目录里的 notebook **按原样是跑不起来的**，它们在这里只供阅读对照。
+> 对应的公开数据在魔搭：`RflyUT/biollm-pretrain-dna`、`RflyUT/biollm-pretrain-protein`、
+> `RflyUT/biollm-dna-protein-interaction` 等。
+
 原项目的英文说明保留在 [`README-dnagpt2-upstream.md`](README-dnagpt2-upstream.md)。
 
 > 📦 **B 站课程的原始版本完整保留在 [`bilibili-course`](../../tree/bilibili-course) 分支**（本课程开始之前的仓库原状）。
