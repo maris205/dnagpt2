@@ -59,7 +59,8 @@ def collect():
                         if ln.strip().startswith("# "):
                             t = ln.strip()[2:].strip(); break
                 if t: break
-            items.append(dict(path=f, slug=base, href=f"{d}/{base}.html",
+            items.append(dict(path=f, slug=base, chdir=d, href=f"{d}/{base}.html",
+                              flat_href=f"{d}__{base}.html",
                               num=".".join(str(x) for x in secnum(f)),
                               title=t or base))
         out.append(dict(dir=d, title=title, items=items))
@@ -73,7 +74,7 @@ def sidebar(chapters, cur_href):
         parts.append(f'<details class="chap"{" open" if open_ else ""}>')
         parts.append(f'<summary>{html.escape(ch["title"])} <span class="cnt">{len(ch["items"])}</span></summary><ul>')
         for it in ch["items"]:
-            depth = cur_href.count("/")
+            depth = cur_href.count("/")   # flat 模式下为 0
             rel = ("../" * depth) + it["href"]
             cls = ' class="active"' if it["href"] == cur_href else ""
             parts.append(f'<li><a{cls} href="{rel}">{html.escape(it["title"])}</a></li>')
@@ -107,13 +108,18 @@ SHELL = """<!DOCTYPE html>
 """
 
 
-def fix_links(body, page_href, pages):
-    """把 notebook 之间的 .ipynb 链接改写成站内 .html；仓库里的其他文件指向 GitHub。
+def fix_links(body, it, nbmap):
+    """把 notebook 之间的 .ipynb 链接改写成站内页面；仓库里的其他文件指向 GitHub。
 
     为什么需要：正文里的「下一节」「见 x.y 节」全是 `*.ipynb` 相对链接，
     直接转成 HTML 后它们会 404（实测 148 处）。
+
+    两个基准不能混：链接是**相对 notebook 原始目录**写的（it["chdir"]），
+    而输出路径取决于站点布局（分目录 or 扁平），所以解析用前者、算相对路径用后者。
+    扁平模式下第一版就是混了这两个，126 处没改到。
     """
-    base = os.path.dirname(page_href)
+    srcdir = it["chdir"]
+    pagedir = os.path.dirname(it["href"])
     def rep(m):
         attr, u = m.group(1), m.group(2)
         if u.startswith(("http://", "https://", "#", "mailto:", "data:", "_static/")):
@@ -121,55 +127,66 @@ def fix_links(body, page_href, pages):
         frag = ""
         if "#" in u:
             u, frag = u.split("#", 1); frag = "#" + frag
-        tgt = os.path.normpath(os.path.join(base, u))
-        if tgt.endswith(".ipynb"):
-            cand = tgt[:-6] + ".html"
-            if cand in pages:
-                rel = os.path.relpath(cand, base) if base else cand
-                return f'{attr}="{rel}{frag}"'
-        if os.path.exists(tgt):          # 仓库里真实存在的其他文件 -> GitHub
+        tgt = os.path.normpath(os.path.join(srcdir, u))
+        if tgt in nbmap:                      # 站内的另一本 notebook
+            dst = nbmap[tgt]
+            rel = os.path.relpath(dst, pagedir) if pagedir else dst
+            return f'{attr}="{rel}{frag}"'
+        if os.path.exists(tgt):               # 仓库里真实存在的其他文件 -> GitHub
             return f'{attr}="{GITHUB}/blob/main/{tgt}{frag}"'
         return m.group(0)
     return re.sub(r'(href|src)="([^"]+)"', rep, body)
 
-def build(outdir="course_site"):
+def build(outdir="course_site", flat=False):
+    """flat=True 时所有页面平铺在一个目录里（`<章>__<节>.html`），
+    方便在只支持「多选文件上传、不支持目录」的网页端一次传完。"""
     from nbconvert import HTMLExporter
     from pygments.formatters import HtmlFormatter
 
     chapters = collect()
     total = sum(len(c["items"]) for c in chapters)
-    flat = [it for c in chapters for it in c["items"]]
+    if flat:
+        for ch in chapters:
+            for it in ch["items"]:
+                it["href"] = it["flat_href"]
+    order = [it for c in chapters for it in c["items"]]
     if os.path.isdir(outdir):
         shutil.rmtree(outdir)
     os.makedirs(os.path.join(outdir, "_static"), exist_ok=True)
 
-    pageset = {it["href"] for it in flat}
+    nbmap = {os.path.normpath(it["path"]): it["href"] for it in order}
     exp = HTMLExporter(template_name="basic")
     exp.exclude_input_prompt = True
     exp.exclude_output_prompt = True
 
-    for i, it in enumerate(flat):
+    for i, it in enumerate(order):
         nb = json.load(open(it["path"], encoding="utf-8"))
         body, _ = exp.from_filename(it["path"])
-        body = fix_links(body, it["href"], pageset)
-        d = os.path.dirname(it["href"])
-        os.makedirs(os.path.join(outdir, d), exist_ok=True)
-        ch = next(c for c in chapters if c["dir"] == d)
-        crumb = (f'<div class="crumb"><a href="../index.html">课程首页</a> / '
+        body = fix_links(body, it, nbmap)
+        sub = os.path.dirname(it["href"])
+        if sub:
+            os.makedirs(os.path.join(outdir, sub), exist_ok=True)
+        ch = next(c for c in chapters if c["dir"] == it["chdir"])
+        up = "" if flat else "../"
+        crumb = (f'<div class="crumb"><a href="{up}index.html">课程首页</a> / '
                  f'{html.escape(ch["title"])} / {html.escape(it["title"])}</div>')
-        prev_ = flat[i-1] if i else None
-        next_ = flat[i+1] if i+1 < len(flat) else None
+        prev_ = order[i-1] if i else None
+        next_ = order[i+1] if i+1 < len(order) else None
         nav = ['<nav class="pager">']
-        nav.append(f'<a class="prev" href="../{prev_["href"]}">← {html.escape(prev_["title"])}</a>' if prev_ else "<span></span>")
-        nav.append(f'<a class="next" href="../{next_["href"]}">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
+        nav.append(f'<a class="prev" href="{up}{prev_["href"]}">← {html.escape(prev_["title"])}</a>' if prev_ else "<span></span>")
+        nav.append(f'<a class="next" href="{up}{next_["href"]}">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
         nav.append("</nav>")
         page = SHELL.format(title=html.escape(it["title"]), brand=html.escape(BRAND),
-                            root="../", mathjax=MATHJAX, github=GITHUB,
+                            root=up, mathjax=MATHJAX, github=GITHUB,
                             sidebar=sidebar(chapters, it["href"]), crumb=crumb,
                             body=body, nav="\n".join(nav))
         open(os.path.join(outdir, it["href"]), "w", encoding="utf-8").write(page)
 
     # ---- 首页 ----
+    # 这两个链接不能写死：扁平模式下路径不一样（第一版写死了，断链 2 处）
+    by_num = {it["num"]: it["href"] for it in order}
+    first_href = by_num["0.1"]
+    lookup_href = by_num["14.5"]
     rows = []
     for ch in chapters:
         rows.append(f'<h3>{html.escape(ch["title"])} <span class="cnt">{len(ch["items"])} 本</span></h3><ul class="toc">')
@@ -196,8 +213,8 @@ def build(outdir="course_site"):
 <h2>怎么开始</h2>
 <ol>
 <li>点右上角 <b>运行</b>（或在魔搭 Notebook 里打开本空间），CPU 实例就能跑大部分内容；</li>
-<li>从 <a href="00-setup/0.1-course-intro.html">0.1 课程导论</a> 开始，按顺序往下；</li>
-<li>卡住了翻 <a href="14-troubleshooting/14.5-error-lookup.html">14.5 常见报错速查表</a>；</li>
+<li>从 <a href="{first_href}">0.1 课程导论</a> 开始，按顺序往下；</li>
+<li>卡住了翻 <a href="{lookup_href}">14.5 常见报错速查表</a>；</li>
 <li>每章最后一本是<b>面试/竞赛习题</b>，答案分“通行答案”和“本课程实测”两层。</li>
 </ol>
 <p class="note">⚠️ 公式用 CDN 版 MathJax 渲染。完全离线的机器上公式会显示成 LaTeX 源码，不影响正文和代码。</p>
@@ -293,5 +310,7 @@ document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
 """
 
 if __name__ == "__main__":
-    n, out = build(sys.argv[1] if len(sys.argv) > 1 else "course_site")
-    print(f"✅ 生成 {n} 本 notebook 的页面 + 首页 -> {out}/")
+    args = [a for a in sys.argv[1:] if a != "--flat"]
+    n, out = build(args[0] if args else "course_site", flat="--flat" in sys.argv)
+    print(f"✅ 生成 {n} 本 notebook 的页面 + 首页 -> {out}/"
+          + ("（扁平，无子目录）" if "--flat" in sys.argv else ""))
