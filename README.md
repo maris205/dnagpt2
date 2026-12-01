@@ -3,7 +3,7 @@
 > 一门**通用大模型课程**。生物序列只是教学载体 —— 把 DNA 和蛋白质当成一种"只有 4 个字母或 20 个字母的语言"，
 > 你学到的分词、预训练、微调、对齐、部署，全部是可以直接搬到任何文本任务上的东西。
 
-**15 章 · 98 本 Jupyter notebook · 图 + 文字 + 代码 · 全程走魔搭（ModelScope），国内直连**
+**15 章 · 113 本 Jupyter notebook · 图 + 文字 + 代码 · 每章末尾一本面试/竞赛习题 · 全程走魔搭（ModelScope），国内直连**
 
 ---
 
@@ -40,7 +40,7 @@
 
 ```python
 from modelscope import dataset_snapshot_download
-course = dataset_snapshot_download("RflyUT/dnagpt2-course")   # 实测 13.8 秒，98 本 notebook
+course = dataset_snapshot_download("RflyUT/dnagpt2-course")   # 实测 13.8 秒，113 本 notebook
 ```
 
 平台已经预装了 torch / transformers / datasets / modelscope / peft / trl，**不用装任何东西**。
@@ -93,21 +93,44 @@ doctor(tok, model, texts=train_texts, labels=train_labels,
 
 | 章 | 目录 | 内容 | 本数 |
 |---|---|---|---|
-| **0** | [`00-setup/`](00-setup/) | 环境准备与魔搭入门；PyTorch 速成 | 4 |
-| **1** | [`01-biodata/`](01-biodata/) | 读懂生物序列数据（给程序员的分子生物学） | 3 |
-| **2** | [`02-transformer/`](02-transformer/) | Transformer 原理与 Transformers 库 | 6 |
-| **3** | [`03-datasets/`](03-datasets/) | 数据集处理：Datasets 库 | 4 |
-| **4** | [`04-tokenizer/`](04-tokenizer/) | 分词器：Tokenizers 库 | 5 |
-| **5** | [`05-finetune-cls/`](05-finetune-cls/) | 分类微调：第一个完整训练 | 4 |
-| **6** | [`06-hub/`](06-hub/) | 模型分享与魔搭 Hub | 3 |
-| **7** | [`07-pretrain-tasks/`](07-pretrain-tasks/) | 从零预训练与任务全景 | 20 |
-| **8** | [`08-data-quality/`](08-data-quality/) | 数据质量与标注 | 6 |
-| **9** | [`09-sft/`](09-sft/) | 指令微调 | 6 |
-| **10** | [`10-scaling/`](10-scaling/) | 训练工程：分布式与持续预训练 | 8 |
-| **11** | [`11-alignment/`](11-alignment/) | 对齐与推理模型（DPO / GRPO） | 8 |
-| **12** | [`12-demo/`](12-demo/) | 模型演示：Gradio 与魔搭创空间 | 8 |
-| **13** | [`13-sota-kaggle/`](13-sota-kaggle/) | SOTA 模型、Kaggle 实战与结业项目 | 8 |
-| **14** | [`14-troubleshooting/`](14-troubleshooting/) | 排错、调试与求助（工具箱） | 5 |
+| **0** | [`00-setup/`](00-setup/) | 环境准备与魔搭入门；PyTorch 速成 | 5 |
+| **1** | [`01-biodata/`](01-biodata/) | 读懂生物序列数据（给程序员的分子生物学） | 4 |
+| **2** | [`02-transformer/`](02-transformer/) | Transformer 原理与 Transformers 库 | 7 |
+| **3** | [`03-datasets/`](03-datasets/) | 数据集处理：Datasets 库 | 5 |
+| **4** | [`04-tokenizer/`](04-tokenizer/) | 分词器：Tokenizers 库 | 6 |
+| **5** | [`05-finetune-cls/`](05-finetune-cls/) | 分类微调：第一个完整训练 | 5 |
+| **6** | [`06-hub/`](06-hub/) | 模型分享与魔搭 Hub | 4 |
+| **7** | [`07-pretrain-tasks/`](07-pretrain-tasks/) | 从零预训练与任务全景 | 21 |
+| **8** | [`08-data-quality/`](08-data-quality/) | 数据质量与标注 | 7 |
+| **9** | [`09-sft/`](09-sft/) | 指令微调 | 7 |
+| **10** | [`10-scaling/`](10-scaling/) | 训练工程：分布式与持续预训练 | 9 |
+| **11** | [`11-alignment/`](11-alignment/) | 对齐与推理模型（DPO / GRPO） | 9 |
+| **12** | [`12-demo/`](12-demo/) | 模型演示：Gradio 与魔搭创空间 | 9 |
+| **13** | [`13-sota-kaggle/`](13-sota-kaggle/) | SOTA 模型、Kaggle 实战与结业项目 | 9 |
+| **14** | [`14-troubleshooting/`](14-troubleshooting/) | 排错、调试与求助（工具箱） | 6 |
+
+每章最后一本是**章末习题**（`X.N-interview-quiz.ipynb`），共 15 本：
+
+| 部分 | 内容 |
+|---|---|
+| 一、面试高频题 | 8–10 题。答案分两层：**通行答案**（面试官想听的）+ **本课程实测**（这门课量出来的数据对它的修正） |
+| 二、动手题 | 1–2 题，纯 numpy / torch，**不下载模型、不用 GPU**，全部 15 本跑完一共 29 秒 |
+| 三、面试答题要点 | 一张表，「别只说 X，要补这一句 Y」 |
+
+第二层才是重点。很多面试题的标准答案是背的，而这门课能让你说出一个**自己量过的数**：
+
+| 常见问法 | 通行答案 | 本课程实测补的那一句 |
+|---|---|---|
+| 为什么要除以 √d_k | 控制点积方差，防 softmax 梯度消失 | 缩放因子是 **Key 维度**的平方根，**和序列长度无关** |
+| 困惑度越低越好吗 | 是 | 分词器不同**不可比**；换 bits/碱基后，有个模型比信息论下限还低 **25 倍** |
+| 过拟合一个 batch | 必做的管道检查 | **单侧检验** —— 标签完全打乱照样压到 loss 0.0013、准确率 1.0000 |
+| LoRA 的 r 越大越好吗 | 看任务 | **r 和 alpha 不独立**；alpha/r 缩放下 r 变大会压低有效更新幅度（实测 `‖ΔW‖` 5.12 → 1.28） |
+| 生物数据要按同源划分 | 必须 | **条件建议**；实测随机 − 分组 = **−0.0001**，因为 94.8% 的同源组内标签是混合的 |
+
+> 第 7、8、9、11、12 章的小结 notebook 里**另有一套 10 题小测验**，考的是本课程自己的实测结论。
+> 两套互补：小结里那套问「这门课量出了什么」，习题这套问「面试和比赛里会怎么问」。
+
+---
 
 **[📋 COURSE_OUTLINE.md](COURSE_OUTLINE.md)** —— 完整大纲，**每一节的实测结论都写在里面**。
 想知道某一章到底量出了什么，看这份，比翻 notebook 快。
