@@ -59,20 +59,25 @@ def collect():
                         if ln.strip().startswith("# "):
                             t = ln.strip()[2:].strip(); break
                 if t: break
+            anchor = "s" + ".".join(str(x) for x in secnum(f)).replace(".", "-")
             items.append(dict(path=f, slug=base, chdir=d, href=f"{d}/{base}.html",
                               flat_href=f"{d}__{base}.html",
+                              chap_href=f"{d}.html#{anchor}", anchor=anchor,
                               num=".".join(str(x) for x in secnum(f)),
                               title=t or base))
         out.append(dict(dir=d, title=title, items=items))
     return out
 
-def sidebar(chapters, cur_href):
+def sidebar(chapters, cur_href, per_chapter=False):
     parts = ['<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">',
              '<h2>课程目录</h2>']
     for ch in chapters:
-        open_ = any(it["href"] == cur_href for it in ch["items"])
+        open_ = any(it["href"].split("#")[0] == cur_href.split("#")[0] for it in ch["items"])
         parts.append(f'<details class="chap"{" open" if open_ else ""}>')
-        parts.append(f'<summary>{html.escape(ch["title"])} <span class="cnt">{len(ch["items"])}</span></summary><ul>')
+        head = html.escape(ch["title"])
+        if per_chapter:
+            head = f'<a class="chaplink" href="{ch["dir"]}.html">{head}</a>'
+        parts.append(f'<summary>{head} <span class="cnt">{len(ch["items"])}</span></summary><ul>')
         for it in ch["items"]:
             depth = cur_href.count("/")   # flat 模式下为 0
             rel = ("../" * depth) + it["href"]
@@ -137,7 +142,7 @@ def fix_links(body, it, nbmap):
         return m.group(0)
     return re.sub(r'(href|src)="([^"]+)"', rep, body)
 
-def build(outdir="course_site", flat=False):
+def build(outdir="course_site", flat=False, per_chapter=False):
     """flat=True 时所有页面平铺在一个目录里（`<章>__<节>.html`），
     方便在只支持「多选文件上传、不支持目录」的网页端一次传完。"""
     from nbconvert import HTMLExporter
@@ -149,6 +154,10 @@ def build(outdir="course_site", flat=False):
         for ch in chapters:
             for it in ch["items"]:
                 it["href"] = it["flat_href"]
+    elif per_chapter:
+        for ch in chapters:
+            for it in ch["items"]:
+                it["href"] = it["chap_href"]
     order = [it for c in chapters for it in c["items"]]
     if os.path.isdir(outdir):
         shutil.rmtree(outdir)
@@ -159,28 +168,59 @@ def build(outdir="course_site", flat=False):
     exp.exclude_input_prompt = True
     exp.exclude_output_prompt = True
 
-    for i, it in enumerate(order):
-        nb = json.load(open(it["path"], encoding="utf-8"))
-        body, _ = exp.from_filename(it["path"])
-        body = fix_links(body, it, nbmap)
-        sub = os.path.dirname(it["href"])
-        if sub:
-            os.makedirs(os.path.join(outdir, sub), exist_ok=True)
-        ch = next(c for c in chapters if c["dir"] == it["chdir"])
-        up = "" if flat else "../"
-        crumb = (f'<div class="crumb"><a href="{up}index.html">课程首页</a> / '
-                 f'{html.escape(ch["title"])} / {html.escape(it["title"])}</div>')
-        prev_ = order[i-1] if i else None
-        next_ = order[i+1] if i+1 < len(order) else None
-        nav = ['<nav class="pager">']
-        nav.append(f'<a class="prev" href="{up}{prev_["href"]}">← {html.escape(prev_["title"])}</a>' if prev_ else "<span></span>")
-        nav.append(f'<a class="next" href="{up}{next_["href"]}">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
-        nav.append("</nav>")
-        page = SHELL.format(title=html.escape(it["title"]), brand=html.escape(BRAND),
-                            root=up, mathjax=MATHJAX, github=GITHUB,
-                            sidebar=sidebar(chapters, it["href"]), crumb=crumb,
-                            body=body, nav="\n".join(nav))
-        open(os.path.join(outdir, it["href"]), "w", encoding="utf-8").write(page)
+    if per_chapter:
+        # 一章一页：合并该章全部 notebook，小节用锚点。
+        # 动机很具体 —— 魔搭创建作品的上传框**最多 100 个文件**，
+        # 而一节一页是 116 个。合并后 15 章页 + 首页 + 2 个静态文件 = 18 个。
+        for ci, ch in enumerate(chapters):
+            secs = []
+            toc = ['<nav class="chaptoc"><b>本章小节</b><ol>']
+            for it in ch["items"]:
+                body, _ = exp.from_filename(it["path"])
+                body = fix_links(body, it, nbmap)
+                secs.append(f'<section id="{it["anchor"]}" class="sec">\n'
+                            f'<div class="secnum">{it["num"]}</div>\n'
+                            f'<article class="notebook">{body}</article>\n'
+                            f'<p class="backtop"><a href="#top">↑ 回到本章顶部</a></p></section>')
+                toc.append(f'<li><a href="#{it["anchor"]}">{html.escape(it["title"])}</a></li>')
+            toc.append("</ol></nav>")
+            crumb = (f'<div class="crumb" id="top"><a href="index.html">课程首页</a> / '
+                     f'{html.escape(ch["title"])}</div>'
+                     f'<h1 class="page-title">{html.escape(ch["title"])}</h1>')
+            prev_ = chapters[ci-1] if ci else None
+            next_ = chapters[ci+1] if ci+1 < len(chapters) else None
+            nav = ['<nav class="pager">']
+            nav.append(f'<a class="prev" href="{prev_["dir"]}.html">← {html.escape(prev_["title"])}</a>' if prev_ else "<span></span>")
+            nav.append(f'<a class="next" href="{next_["dir"]}.html">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
+            nav.append("</nav>")
+            page = SHELL.format(title=html.escape(ch["title"]), brand=html.escape(BRAND),
+                                root="", mathjax=MATHJAX, github=GITHUB,
+                                sidebar=sidebar(chapters, ch["dir"] + ".html", per_chapter=True),
+                                crumb=crumb + "\n" + "\n".join(toc),
+                                body="\n".join(secs), nav="\n".join(nav))
+            open(os.path.join(outdir, ch["dir"] + ".html"), "w", encoding="utf-8").write(page)
+    else:
+        for i, it in enumerate(order):
+            body, _ = exp.from_filename(it["path"])
+            body = fix_links(body, it, nbmap)
+            sub = os.path.dirname(it["href"])
+            if sub:
+                os.makedirs(os.path.join(outdir, sub), exist_ok=True)
+            ch = next(c for c in chapters if c["dir"] == it["chdir"])
+            up = "" if flat else "../"
+            crumb = (f'<div class="crumb"><a href="{up}index.html">课程首页</a> / '
+                     f'{html.escape(ch["title"])} / {html.escape(it["title"])}</div>')
+            prev_ = order[i-1] if i else None
+            next_ = order[i+1] if i+1 < len(order) else None
+            nav = ['<nav class="pager">']
+            nav.append(f'<a class="prev" href="{up}{prev_["href"]}">← {html.escape(prev_["title"])}</a>' if prev_ else "<span></span>")
+            nav.append(f'<a class="next" href="{up}{next_["href"]}">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
+            nav.append("</nav>")
+            page = SHELL.format(title=html.escape(it["title"]), brand=html.escape(BRAND),
+                                root=up, mathjax=MATHJAX, github=GITHUB,
+                                sidebar=sidebar(chapters, it["href"]), crumb=crumb,
+                                body=body, nav="\n".join(nav))
+            open(os.path.join(outdir, it["href"]), "w", encoding="utf-8").write(page)
 
     # ---- 首页 ----
     # 这两个链接不能写死：扁平模式下路径不一样（第一版写死了，断链 2 处）
@@ -221,7 +261,7 @@ def build(outdir="course_site", flat=False):
 <h2>课程地图</h2>
 """
     page = SHELL.format(title="课程首页", brand=html.escape(BRAND), root="", mathjax=MATHJAX,
-                        github=GITHUB, sidebar=sidebar(chapters, "index.html"),
+                        github=GITHUB, sidebar=sidebar(chapters, "index.html", per_chapter),
                         crumb="", body=intro + "\n".join(rows), nav="")
     open(os.path.join(outdir, "index.html"), "w", encoding="utf-8").write(page)
 
@@ -279,6 +319,23 @@ blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);colo
 .jp-OutputArea-output,.output_subarea{overflow-x:auto}
 .jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
 div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
 @media (max-width:900px){
  .menu{display:block}
  .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
@@ -310,7 +367,11 @@ document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
 """
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--flat"]
-    n, out = build(args[0] if args else "course_site", flat="--flat" in sys.argv)
-    print(f"✅ 生成 {n} 本 notebook 的页面 + 首页 -> {out}/"
-          + ("（扁平，无子目录）" if "--flat" in sys.argv else ""))
+    flags = {"--flat", "--per-chapter"}
+    args = [a for a in sys.argv[1:] if a not in flags]
+    out = args[0] if args else "course_site"
+    pc = "--per-chapter" in sys.argv
+    n, out = build(out, flat="--flat" in sys.argv, per_chapter=pc)
+    nfiles = len([f for r, _, fs in os.walk(out) for f in fs])
+    mode = "一章一页" if pc else ("扁平" if "--flat" in sys.argv else "一节一页")
+    print(f"✅ {n} 本 notebook -> {out}/  模式：{mode}  共 {nfiles} 个文件")
