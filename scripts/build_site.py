@@ -91,13 +91,13 @@ SHELL = """<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} — {brand}</title>
-<link rel="stylesheet" href="{root}_static/style.css">
+{css}
 <script>window.MathJax={{tex:{{inlineMath:[['$','$'],['\\\\(','\\\\)']],displayMath:[['$$','$$'],['\\\\[','\\\\]']]}},options:{{enableMenu:false}}}};</script>
 <script defer src="{mathjax}"></script>
 </head><body>
 <header class="topbar">
   <button class="menu" aria-label="打开目录">☰</button>
-  <a class="brand" href="{root}index.html">{brand}</a>
+  <a class="brand" href="{root}{home}">{brand}</a>
   <nav class="toplinks">
     <a href="{github}" target="_blank" rel="noopener">GitHub</a>
   </nav>
@@ -108,7 +108,7 @@ SHELL = """<!DOCTYPE html>
 <article class="notebook">{body}</article>
 {nav}
 </main>
-<script src="{root}_static/site.js" defer></script>
+{js}
 </body></html>
 """
 
@@ -142,9 +142,13 @@ def fix_links(body, it, nbmap):
         return m.group(0)
     return re.sub(r'(href|src)="([^"]+)"', rep, body)
 
-def build(outdir="course_site", flat=False, per_chapter=False):
-    """flat=True 时所有页面平铺在一个目录里（`<章>__<节>.html`），
-    方便在只支持「多选文件上传、不支持目录」的网页端一次传完。"""
+def build(outdir="course_site", flat=False, per_chapter=False, inline=False, entry=None):
+    """flat    : 所有页面平铺在一个目录（`<章>__<节>.html`），便于网页端一次多选上传。
+    per_chapter : 一章一页（文件少，但单页很长）。
+    inline  : 把 CSS/JS 内联进每一页，不再生成 _static/ —— 少两个文件，
+              而且每页自包含，分批上传也不会因为缺样式而半残。
+    entry   : 首页的文件名。默认 index.html；魔搭灵感流创建后**改不了入口文件**，
+              它默认取字母序第一个，所以可以反过来把首页命名成那个名字。"""
     from nbconvert import HTMLExporter
     from pygments.formatters import HtmlFormatter
 
@@ -164,6 +168,18 @@ def build(outdir="course_site", flat=False, per_chapter=False):
     os.makedirs(os.path.join(outdir, "_static"), exist_ok=True)
 
     nbmap = {os.path.normpath(it["path"]): it["href"] for it in order}
+    pyg = HtmlFormatter(style="friendly").get_style_defs(".highlight")
+    home = entry or "index.html"
+    # 注意：CSS 里有大量 {}，不能走 str.format，所以这里用函数直接拼。
+    _css_inline = "<style>\n" + CSS + "\n" + pyg + "\n</style>"
+    _js_inline = "<script>\n" + JS + "\n</script>"
+
+    def assets(up):
+        if inline:
+            return _css_inline, _js_inline
+        return (f'<link rel="stylesheet" href="{up}_static/style.css">',
+                f'<script src="{up}_static/site.js" defer></script>')
+
     exp = HTMLExporter(template_name="basic")
     exp.exclude_input_prompt = True
     exp.exclude_output_prompt = True
@@ -184,7 +200,7 @@ def build(outdir="course_site", flat=False, per_chapter=False):
                             f'<p class="backtop"><a href="#top">↑ 回到本章顶部</a></p></section>')
                 toc.append(f'<li><a href="#{it["anchor"]}">{html.escape(it["title"])}</a></li>')
             toc.append("</ol></nav>")
-            crumb = (f'<div class="crumb" id="top"><a href="index.html">课程首页</a> / '
+            crumb = (f'<div class="crumb" id="top"><a href="{home}">课程首页</a> / '
                      f'{html.escape(ch["title"])}</div>'
                      f'<h1 class="page-title">{html.escape(ch["title"])}</h1>')
             prev_ = chapters[ci-1] if ci else None
@@ -194,7 +210,7 @@ def build(outdir="course_site", flat=False, per_chapter=False):
             nav.append(f'<a class="next" href="{next_["dir"]}.html">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
             nav.append("</nav>")
             page = SHELL.format(title=html.escape(ch["title"]), brand=html.escape(BRAND),
-                                root="", mathjax=MATHJAX, github=GITHUB,
+                                root="", home=home, css=assets("")[0], js=assets("")[1], mathjax=MATHJAX, github=GITHUB,
                                 sidebar=sidebar(chapters, ch["dir"] + ".html", per_chapter=True),
                                 crumb=crumb + "\n" + "\n".join(toc),
                                 body="\n".join(secs), nav="\n".join(nav))
@@ -208,7 +224,7 @@ def build(outdir="course_site", flat=False, per_chapter=False):
                 os.makedirs(os.path.join(outdir, sub), exist_ok=True)
             ch = next(c for c in chapters if c["dir"] == it["chdir"])
             up = "" if flat else "../"
-            crumb = (f'<div class="crumb"><a href="{up}index.html">课程首页</a> / '
+            crumb = (f'<div class="crumb"><a href="{up}{home}">课程首页</a> / '
                      f'{html.escape(ch["title"])} / {html.escape(it["title"])}</div>')
             prev_ = order[i-1] if i else None
             next_ = order[i+1] if i+1 < len(order) else None
@@ -217,7 +233,7 @@ def build(outdir="course_site", flat=False, per_chapter=False):
             nav.append(f'<a class="next" href="{up}{next_["href"]}">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
             nav.append("</nav>")
             page = SHELL.format(title=html.escape(it["title"]), brand=html.escape(BRAND),
-                                root=up, mathjax=MATHJAX, github=GITHUB,
+                                root=up, home=home, css=assets(up)[0], js=assets(up)[1], mathjax=MATHJAX, github=GITHUB,
                                 sidebar=sidebar(chapters, it["href"]), crumb=crumb,
                                 body=body, nav="\n".join(nav))
             open(os.path.join(outdir, it["href"]), "w", encoding="utf-8").write(page)
@@ -260,14 +276,17 @@ def build(outdir="course_site", flat=False, per_chapter=False):
 <p class="note">⚠️ 公式用 CDN 版 MathJax 渲染。完全离线的机器上公式会显示成 LaTeX 源码，不影响正文和代码。</p>
 <h2>课程地图</h2>
 """
-    page = SHELL.format(title="课程首页", brand=html.escape(BRAND), root="", mathjax=MATHJAX,
-                        github=GITHUB, sidebar=sidebar(chapters, "index.html", per_chapter),
+    page = SHELL.format(title="课程首页", brand=html.escape(BRAND), root="", home=home,
+                        css=assets("")[0], js=assets("")[1], mathjax=MATHJAX,
+                        github=GITHUB, sidebar=sidebar(chapters, home, per_chapter),
                         crumb="", body=intro + "\n".join(rows), nav="")
-    open(os.path.join(outdir, "index.html"), "w", encoding="utf-8").write(page)
+    open(os.path.join(outdir, home), "w", encoding="utf-8").write(page)
 
-    pyg = HtmlFormatter(style="friendly").get_style_defs(".highlight")
-    open(os.path.join(outdir, "_static", "style.css"), "w", encoding="utf-8").write(CSS + "\n" + pyg)
-    open(os.path.join(outdir, "_static", "site.js"), "w", encoding="utf-8").write(JS)
+    if inline:
+        os.rmdir(os.path.join(outdir, "_static"))
+    else:
+        open(os.path.join(outdir, "_static", "style.css"), "w", encoding="utf-8").write(CSS + "\n" + pyg)
+        open(os.path.join(outdir, "_static", "site.js"), "w", encoding="utf-8").write(JS)
     return total, outdir
 
 CSS = """
@@ -372,11 +391,16 @@ document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
 """
 
 if __name__ == "__main__":
-    flags = {"--flat", "--per-chapter"}
-    args = [a for a in sys.argv[1:] if a not in flags]
+    argv = sys.argv[1:]
+    entry = None
+    if "--entry" in argv:
+        i = argv.index("--entry"); entry = argv[i+1]; del argv[i:i+2]
+    flags = {"--flat", "--per-chapter", "--inline"}
+    args = [a for a in argv if a not in flags]
     out = args[0] if args else "course_site"
-    pc = "--per-chapter" in sys.argv
-    n, out = build(out, flat="--flat" in sys.argv, per_chapter=pc)
+    pc = "--per-chapter" in argv
+    n, out = build(out, flat="--flat" in argv, per_chapter=pc,
+                   inline="--inline" in argv, entry=entry)
     nfiles = len([f for r, _, fs in os.walk(out) for f in fs])
-    mode = "一章一页" if pc else ("扁平" if "--flat" in sys.argv else "一节一页")
+    mode = "一章一页" if pc else ("一节一页·扁平" if "--flat" in argv else "一节一页")
     print(f"✅ {n} 本 notebook -> {out}/  模式：{mode}  共 {nfiles} 个文件")
