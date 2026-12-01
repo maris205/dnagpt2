@@ -364,6 +364,11 @@ if(box){box.addEventListener('input',()=>{
   document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
 });}
 document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
 """
 
 if __name__ == "__main__":
