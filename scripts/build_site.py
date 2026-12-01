@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""把课程的 113 本 notebook 生成一个静态站点（魔搭灵感流 Category=website 用）。
+
+用法:
+    python3 scripts/build_site.py [输出目录]      # 默认 course_site/
+
+产物:
+    <out>/index.html                 入口页（灵感流的 EntryFile 指这里）
+    <out>/_static/style.css
+    <out>/<章目录>/<节>.html          每本 notebook 一页
+
+设计取舍（写下来是因为它们都影响可用性）:
+  * 不下载任何资源到本地：课程 notebook 实测 0 处图片引用，所以只差公式。
+    MathJax 用 CDN 固定版本引用 —— 离线机器上公式会退化成 LaTeX 源码，正文会提示。
+  * 侧边栏按章折叠 + 纯前端搜索，不依赖任何框架（113 节平铺会没法用）。
+  * 代码高亮用 pygments 在构建时生成 CSS，不引外部样式。
+"""
+import json, os, re, sys, html, shutil
+
+CHAPTERS = [
+    ("00-setup",           "第 0 章　环境准备与魔搭入门"),
+    ("01-biodata",         "第 1 章　读懂生物序列数据"),
+    ("02-transformer",     "第 2 章　Transformer 原理与 Transformers 库"),
+    ("03-datasets",        "第 3 章　数据集处理：Datasets 库"),
+    ("04-tokenizer",       "第 4 章　分词器：Tokenizers 库"),
+    ("05-finetune-cls",    "第 5 章　分类微调：第一个完整训练"),
+    ("06-hub",             "第 6 章　模型分享与魔搭 Hub"),
+    ("07-pretrain-tasks",  "第 7 章　从零预训练与任务全景"),
+    ("08-data-quality",    "第 8 章　数据质量与标注"),
+    ("09-sft",             "第 9 章　指令微调"),
+    ("10-scaling",         "第 10 章　训练工程：分布式与持续预训练"),
+    ("11-alignment",       "第 11 章　对齐与推理模型"),
+    ("12-demo",            "第 12 章　模型演示：Gradio 与魔搭创空间"),
+    ("13-sota-kaggle",     "第 13 章　SOTA 模型、Kaggle 实战与结业项目"),
+    ("14-troubleshooting", "第 14 章　排错、调试与求助"),
+]
+
+BRAND = "从头学习大模型 · 以生物序列数据为载体"
+GITHUB = "https://github.com/maris205/dnagpt2"
+MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"
+
+def secnum(fn):
+    m = re.match(r"(\d+)\.(\d+)-", os.path.basename(fn))
+    return (int(m.group(1)), int(m.group(2))) if m else (999, 999)
+
+def collect():
+    import glob
+    out = []
+    for d, title in CHAPTERS:
+        nbs = sorted(glob.glob(os.path.join(d, "*.ipynb")), key=secnum)
+        items = []
+        for f in nbs:
+            base = os.path.basename(f)[:-6]
+            nb = json.load(open(f, encoding="utf-8"))
+            t = None
+            for c in nb["cells"]:
+                if c["cell_type"] == "markdown":
+                    for ln in "".join(c["source"]).split("\n"):
+                        if ln.strip().startswith("# "):
+                            t = ln.strip()[2:].strip(); break
+                if t: break
+            items.append(dict(path=f, slug=base, href=f"{d}/{base}.html",
+                              num=".".join(str(x) for x in secnum(f)),
+                              title=t or base))
+        out.append(dict(dir=d, title=title, items=items))
+    return out
+
+def sidebar(chapters, cur_href):
+    parts = ['<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">',
+             '<h2>课程目录</h2>']
+    for ch in chapters:
+        open_ = any(it["href"] == cur_href for it in ch["items"])
+        parts.append(f'<details class="chap"{" open" if open_ else ""}>')
+        parts.append(f'<summary>{html.escape(ch["title"])} <span class="cnt">{len(ch["items"])}</span></summary><ul>')
+        for it in ch["items"]:
+            depth = cur_href.count("/")
+            rel = ("../" * depth) + it["href"]
+            cls = ' class="active"' if it["href"] == cur_href else ""
+            parts.append(f'<li><a{cls} href="{rel}">{html.escape(it["title"])}</a></li>')
+        parts.append("</ul></details>")
+    parts.append('<p class="empty">没有匹配的章节</p></aside>')
+    return "\n".join(parts)
+
+SHELL = """<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} — {brand}</title>
+<link rel="stylesheet" href="{root}_static/style.css">
+<script>window.MathJax={{tex:{{inlineMath:[['$','$'],['\\\\(','\\\\)']],displayMath:[['$$','$$'],['\\\\[','\\\\]']]}},options:{{enableMenu:false}}}};</script>
+<script defer src="{mathjax}"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="{root}index.html">{brand}</a>
+  <nav class="toplinks">
+    <a href="{github}" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+{sidebar}
+<main>
+{crumb}
+<article class="notebook">{body}</article>
+{nav}
+</main>
+<script src="{root}_static/site.js" defer></script>
+</body></html>
+"""
+
+
+def fix_links(body, page_href, pages):
+    """把 notebook 之间的 .ipynb 链接改写成站内 .html；仓库里的其他文件指向 GitHub。
+
+    为什么需要：正文里的「下一节」「见 x.y 节」全是 `*.ipynb` 相对链接，
+    直接转成 HTML 后它们会 404（实测 148 处）。
+    """
+    base = os.path.dirname(page_href)
+    def rep(m):
+        attr, u = m.group(1), m.group(2)
+        if u.startswith(("http://", "https://", "#", "mailto:", "data:", "_static/")):
+            return m.group(0)
+        frag = ""
+        if "#" in u:
+            u, frag = u.split("#", 1); frag = "#" + frag
+        tgt = os.path.normpath(os.path.join(base, u))
+        if tgt.endswith(".ipynb"):
+            cand = tgt[:-6] + ".html"
+            if cand in pages:
+                rel = os.path.relpath(cand, base) if base else cand
+                return f'{attr}="{rel}{frag}"'
+        if os.path.exists(tgt):          # 仓库里真实存在的其他文件 -> GitHub
+            return f'{attr}="{GITHUB}/blob/main/{tgt}{frag}"'
+        return m.group(0)
+    return re.sub(r'(href|src)="([^"]+)"', rep, body)
+
+def build(outdir="course_site"):
+    from nbconvert import HTMLExporter
+    from pygments.formatters import HtmlFormatter
+
+    chapters = collect()
+    total = sum(len(c["items"]) for c in chapters)
+    flat = [it for c in chapters for it in c["items"]]
+    if os.path.isdir(outdir):
+        shutil.rmtree(outdir)
+    os.makedirs(os.path.join(outdir, "_static"), exist_ok=True)
+
+    pageset = {it["href"] for it in flat}
+    exp = HTMLExporter(template_name="basic")
+    exp.exclude_input_prompt = True
+    exp.exclude_output_prompt = True
+
+    for i, it in enumerate(flat):
+        nb = json.load(open(it["path"], encoding="utf-8"))
+        body, _ = exp.from_filename(it["path"])
+        body = fix_links(body, it["href"], pageset)
+        d = os.path.dirname(it["href"])
+        os.makedirs(os.path.join(outdir, d), exist_ok=True)
+        ch = next(c for c in chapters if c["dir"] == d)
+        crumb = (f'<div class="crumb"><a href="../index.html">课程首页</a> / '
+                 f'{html.escape(ch["title"])} / {html.escape(it["title"])}</div>')
+        prev_ = flat[i-1] if i else None
+        next_ = flat[i+1] if i+1 < len(flat) else None
+        nav = ['<nav class="pager">']
+        nav.append(f'<a class="prev" href="../{prev_["href"]}">← {html.escape(prev_["title"])}</a>' if prev_ else "<span></span>")
+        nav.append(f'<a class="next" href="../{next_["href"]}">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
+        nav.append("</nav>")
+        page = SHELL.format(title=html.escape(it["title"]), brand=html.escape(BRAND),
+                            root="../", mathjax=MATHJAX, github=GITHUB,
+                            sidebar=sidebar(chapters, it["href"]), crumb=crumb,
+                            body=body, nav="\n".join(nav))
+        open(os.path.join(outdir, it["href"]), "w", encoding="utf-8").write(page)
+
+    # ---- 首页 ----
+    rows = []
+    for ch in chapters:
+        rows.append(f'<h3>{html.escape(ch["title"])} <span class="cnt">{len(ch["items"])} 本</span></h3><ul class="toc">')
+        for it in ch["items"]:
+            rows.append(f'<li><a href="{it["href"]}">{html.escape(it["title"])}</a></li>')
+        rows.append("</ul>")
+    intro = f"""
+<h1>{html.escape(BRAND)}</h1>
+<p class="lead">一门<b>通用大模型课程</b>。生物序列只是教学载体 —— 把 DNA 和蛋白质当成一种
+“只有 4 个字母或 20 个字母的语言”，你学到的分词、预训练、微调、对齐、部署，
+全部可以直接搬到任何文本任务上。</p>
+<p><b>15 章 · {total} 本 notebook · 每章末尾一本面试/竞赛习题 · 全程走魔搭，国内直连</b></p>
+<div class="callout"><p><b>这门课和别的大模型课不一样的地方：</b>
+每一节都先写下编号预判，再去实测，<b>数据推翻预判时两个版本都留在正文里</b>。
+上百条预判里有几十条被自己的数据推翻 —— 而被推翻的过程比正确的结论有用得多。</p>
+<table><thead><tr><th>看起来很对的说法</th><th>实测</th></tr></thead><tbody>
+<tr><td>“报错先看最后一行”</td><td>六个真实报错里，末行提到你自己代码中任何名字的只有 <b>1/6</b></td></tr>
+<tr><td>“先用一个 batch 过拟合”</td><td>把标签<b>完全打乱</b>照样 60 步压到 loss 0.0013、准确率 1.0000</td></tr>
+<tr><td>“用 SOTA 预训练模型总比朴素方法强”</td><td><code>3–4-mer 频率 + 逻辑回归</code> <b>0.8900</b> 打赢 DNABERT 一代 <b>0.8420</b></td></tr>
+<tr><td>“按同源性划分数据集”</td><td>实测随机划分和分组划分只差 <b>0.0001</b> —— 这是条<b>有条件</b>的建议</td></tr>
+</tbody></table>
+<p>所以这门课反复在讲同一件事：<b>“没报错”离“对了”很远。</b>
+一个数必须和一个“什么都没学到”的参照物同屏出现。</p></div>
+<h2>怎么开始</h2>
+<ol>
+<li>点右上角 <b>运行</b>（或在魔搭 Notebook 里打开本空间），CPU 实例就能跑大部分内容；</li>
+<li>从 <a href="00-setup/0.1-course-intro.html">0.1 课程导论</a> 开始，按顺序往下；</li>
+<li>卡住了翻 <a href="14-troubleshooting/14.5-error-lookup.html">14.5 常见报错速查表</a>；</li>
+<li>每章最后一本是<b>面试/竞赛习题</b>，答案分“通行答案”和“本课程实测”两层。</li>
+</ol>
+<p class="note">⚠️ 公式用 CDN 版 MathJax 渲染。完全离线的机器上公式会显示成 LaTeX 源码，不影响正文和代码。</p>
+<h2>课程地图</h2>
+"""
+    page = SHELL.format(title="课程首页", brand=html.escape(BRAND), root="", mathjax=MATHJAX,
+                        github=GITHUB, sidebar=sidebar(chapters, "index.html"),
+                        crumb="", body=intro + "\n".join(rows), nav="")
+    open(os.path.join(outdir, "index.html"), "w", encoding="utf-8").write(page)
+
+    pyg = HtmlFormatter(style="friendly").get_style_defs(".highlight")
+    open(os.path.join(outdir, "_static", "style.css"), "w", encoding="utf-8").write(CSS + "\n" + pyg)
+    open(os.path.join(outdir, "_static", "site.js"), "w", encoding="utf-8").write(JS)
+    return total, outdir
+
+CSS = """
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+"""
+
+JS = """
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+"""
+
+if __name__ == "__main__":
+    n, out = build(sys.argv[1] if len(sys.argv) > 1 else "course_site")
+    print(f"✅ 生成 {n} 本 notebook 的页面 + 首页 -> {out}/")
