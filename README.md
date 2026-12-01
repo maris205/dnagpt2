@@ -196,6 +196,9 @@ ds = load_dataset("text", data_files=f"{d}/dna_1g.txt", split="train")
 
 原项目的英文说明保留在 [`README-dnagpt2-upstream.md`](README-dnagpt2-upstream.md)。
 
+> 📦 **B 站课程的原始版本完整保留在 [`bilibili-course`](../../tree/bilibili-course) 分支**（本课程开始之前的仓库原状）。
+> 本分支（`main`）是新课程。
+
 ---
 
 ## 许可
