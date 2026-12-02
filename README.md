@@ -45,6 +45,32 @@
 > **②** 灵感流创建之后**改不了入口文件**，它默认取字母序第一个。
 > 所以 `--entry` 反过来把**首页**命名成 `00-setup.html`，让那个默认值正好指向首页。
 
+### 另一套：轻量版（短剧式）
+
+同一个章节结构，**113 节，每节 3 分钟读完**，只讲两件事：
+
+```
+①  概念   —— 最简单最直接的说法 + 一张图
+②  思路   —— 方法从哪来、最硬核的是什么 + 一张图
+③  跑一下 —— 最小复现，一行命令
+④  想深入 —— 指回完整版和这一节的 notebook
+```
+
+不讲具体的函数、类和编程流程 —— 真要动手的，上面那套完整版一个字都没少。
+
+```bash
+python3 scripts/build_lite.py course_lite --entry 00-setup.html
+```
+
+> 由 [`scripts/build_lite.py`](scripts/build_lite.py) 生成，内容写在
+> [`scripts/lite_content/`](scripts/lite_content/)（一章一个 `.py`）。
+> 226 张图全部是 [`scripts/svgkit.py`](scripts/svgkit.py) 按四种版式
+> （`flow` / `compare` / `stack` / `bars`）生成的内联 SVG，颜色走 CSS 变量，
+> **零外部依赖**，所以单个 html 双击就能看。单页约 21 KB。
+>
+> **两套站点完全独立**，互不影响：完整版 `build_site.py` → `course_site/` 从 notebook 渲染，
+> 轻量版 `build_lite.py` → `course_lite/` 从 `lite_content/` 渲染。
+
 ---
 
 ## 快速开始

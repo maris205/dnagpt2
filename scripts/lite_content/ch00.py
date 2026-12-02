@@ -64,7 +64,7 @@ dict(num="0.3", title="魔搭快速上手", nb="0.3-modelscope-quickstart.ipynb"
  runnote="之后所有 transformers 的下载都会走魔搭。"),
 
 dict(num="0.4", title="PyTorch 速成", nb="0.4-pytorch-crash-course.ipynb",
- hook="只要four件事：张量、广播、自动求导、一个训练循环。",
+ hook="只要四件事：张量、广播、自动求导、一个训练循环。",
  concept=dict(
   text="<p>深度学习框架干的事可以压成一句：<b>你写前向计算，它帮你算梯度。</b></p>"
        "<p>张量是带维度的数组；广播让不同形状的张量能直接运算；自动求导记录你做过的运算，"
