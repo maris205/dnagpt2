@@ -64,6 +64,12 @@
 
 不讲具体的函数、类和编程流程 —— 真要动手的，上面那套完整版一个字都没少。
 
+那 113 个「跑一下」代码块另外收成了**一本** notebook：
+[`lite/lite-run-all.ipynb`](lite/lite-run-all.ipynb)（242 格，`scripts/build_lite_nb.py` 生成）。
+不是 113 本的压缩版 —— 轻量版本来就不讲代码流程，这本只是把散在网页里的最小复现
+收到一处，能搜能改能跑。装环境、下载数据、纯算术那几格直接能跑；多数片段要接
+本节自己的上下文，所以每格上面都挂着那一节完整版 notebook 的链接。
+
 ```bash
 python3 scripts/build_lite.py course_lite --entry 00-setup.html
 ```
