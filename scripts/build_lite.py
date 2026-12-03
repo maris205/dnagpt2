@@ -79,13 +79,43 @@ def sidebar(chs, cur):
     return "\n".join(p)
 
 
-def block(no, name, b):
+# 五个区块各一个图标。原来用 ①②③ 的圈数字，字小、彼此太像，扫一眼分不出来。
+# 都是 24x24 的描边图标，stroke 走 currentColor，所以跟着主题色和深浅色走。
+ICONS = {
+    "concept": '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.7 1 1.5 1 2.5h6c0-1 .4-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+    "idea": '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+    "run": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+    "prompt": '<path d="M20 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3v4l5-4h8a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/><path d="M8 9h8M8 12h5"/>',
+    "deep": '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>',
+}
+
+
+def head(kind, name):
+    return (f'<h2><span class="no {kind}">'
+            f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[kind]}</svg>'
+            f'</span>{name}</h2>')
+
+
+def block(kind, name, b):
     cap = f'<figcaption>{html.escape(b.get("cap", ""))}</figcaption>' if b.get("cap") else ""
     return (f'<section class="blk">'
-            f'<h2><span class="no">{no}</span>{name}</h2>'
+            f'{head(kind, name)}'
             f'<div class="say">{b["text"]}</div>'
             f'<figure>{b["fig"]}{cap}</figure>'
             f'</section>')
+
+
+def prompt_block(s):
+    """④ 提示词。没写的节直接不出这一块，方便一章一章补。"""
+    pr = s.get("prompt")
+    if not pr:
+        return ""
+    note = s.get("promptnote", "")
+    return (f'<section class="blk prompt">{head("prompt", "提示词")}'
+            f'<button class="copy" type="button">复制</button>'
+            f'<pre><code>{html.escape(pr)}</code></pre>'
+            + (f'<p class="runnote">{note}</p>' if note else "")
+            + '</section>')
 
 
 SHELL = """<!DOCTYPE html>
@@ -128,12 +158,13 @@ def build(outdir="course_lite", entry=None):
         body = (f'<div class="crumb"><a href="{home}">速成首页</a> / {html.escape(ch["title"])}</div>'
                 f'<h1><span class="num">{s["num"]}</span>{html.escape(s["title"])}</h1>'
                 f'<p class="hook">{s["hook"]}</p>'
-                + block("①", "概念", s["concept"])
-                + block("②", "思路", s["idea"])
-                + f'<section class="blk run"><h2><span class="no">③</span>跑一下</h2>'
+                + block("concept", "概念", s["concept"])
+                + block("idea", "思路", s["idea"])
+                + f'<section class="blk run">{head("run", "跑一下")}'
                   f'<pre><code>{html.escape(s["run"])}</code></pre>'
                   f'<p class="runnote">{s.get("runnote","")}</p></section>'
-                + f'<section class="blk deep"><h2><span class="no">④</span>想深入</h2>'
+                + prompt_block(s)
+                + f'<section class="blk deep">{head("deep", "想深入")}'
                   f'<p>{" · ".join(deep)}</p></section>'
                 + "\n".join(nav))
         page = SHELL.format(title=f'{s["num"]} {html.escape(s["title"])}', brand=html.escape(BRAND),
@@ -168,9 +199,11 @@ def build(outdir="course_lite", entry=None):
 
 CSS = """
 :root{--bg:#fff;--fg:#1a1d21;--mut:#6b7280;--line:#e2e6ea;--acc:#2563eb;--acc2:#0ea5e9;
- --code:#f5f7fa;--side:#fafbfc;--hi:#dbeafe;--bad:#fee2e2;--ok:#dcfce7}
+ --code:#f5f7fa;--side:#fafbfc;--hi:#dbeafe;--bad:#fee2e2;--ok:#dcfce7;
+ --i1:#2563eb;--i2:#0891b2;--i3:#16a34a;--i4:#7c3aed;--i5:#64748b}
 @media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#2b313a;
- --acc:#60a5fa;--acc2:#38bdf8;--code:#161b22;--side:#010409;--hi:#1e3a5f;--bad:#4a1d1d;--ok:#14532d}}
+ --acc:#60a5fa;--acc2:#38bdf8;--code:#161b22;--side:#010409;--hi:#1e3a5f;--bad:#4a1d1d;--ok:#14532d;
+ --i1:#3b82f6;--i2:#06b6d4;--i3:#22c55e;--i4:#a78bfa;--i5:#94a3b8}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
  font:17px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
@@ -208,8 +241,18 @@ h1 .num{display:inline-block;background:var(--acc);color:#fff;font-size:16px;fon
 .hook{font-size:18px;color:var(--mut);margin:0 0 6px;line-height:1.75}
 .blk{margin-top:38px}
 .blk h2{font-size:20px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
-.blk h2 .no{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
- border-radius:50%;background:var(--acc);color:#fff;font-size:15px;font-weight:700}
+.blk h2 .no{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
+ border-radius:50%;background:var(--acc);color:#fff;flex:none}
+.blk h2 .no svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;
+ stroke-linecap:round;stroke-linejoin:round}
+.no.concept{background:var(--i1)}.no.idea{background:var(--i2)}.no.run{background:var(--i3)}
+.no.prompt{background:var(--i4)}.no.deep{background:var(--i5)}
+.blk.prompt{position:relative}
+.blk.prompt pre{background:var(--side);border:1px dashed var(--line);border-radius:8px;
+ padding:12px 14px;overflow:auto;font-size:13.5px;line-height:1.7;white-space:pre-wrap}
+.blk.prompt .copy{position:absolute;top:2px;right:0;font:inherit;font-size:12.5px;cursor:pointer;
+ color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 10px}
+.blk.prompt .copy:hover{color:var(--fg);border-color:var(--i4)}
 .say p{margin:.5em 0}
 .say b{color:var(--fg)}
 figure{margin:18px 0 0;padding:14px 10px 6px;background:var(--side);border:1px solid var(--line);border-radius:10px}
@@ -279,6 +322,13 @@ if(box){box.addEventListener('input',()=>{
   document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
 });}
 document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+document.querySelectorAll('.blk.prompt .copy').forEach(b=>b.addEventListener('click',async()=>{
+  const t=b.closest('section').querySelector('code').innerText;
+  try{await navigator.clipboard.writeText(t);b.textContent='已复制'}
+  catch(e){const r=document.createRange();r.selectNodeContents(b.closest('section').querySelector('code'));
+    const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='已选中，按 Cmd+C'}
+  setTimeout(()=>b.textContent='复制',1800);
+}));
 """
 
 if __name__ == "__main__":
