@@ -39,6 +39,20 @@ BRAND = "大模型速成 · 生物序列版"
 FULL_SITE = "https://modelscope.cn/gallery/RflyUT/biollm-course"
 GH = "https://github.com/maris205/dnagpt2/blob/main"
 
+# 合并站点时用：完整版放在同一个站点的哪个子目录下。None 表示完整版在站外，
+# 「完整版」链接退回指向魔搭上那个独立作品。
+FULL_BASE = None
+
+
+def full_href(chdir, nb):
+    """同一节在完整版里的地址。完整版扁平模式的文件名是 章节目录__notebook名.html。"""
+    if not FULL_BASE:
+        return FULL_SITE
+    if not nb:
+        return f"{FULL_BASE}/00-setup.html"
+    return f'{FULL_BASE}/{chdir}__{nb[:-6]}.html'
+
+
 
 def load():
     """从 scripts/lite_content/chNN.py 读各章内容；没写的章节跳过。"""
@@ -125,7 +139,7 @@ SHELL = """<!DOCTYPE html>
 <style>{css}</style></head><body>
 <header class="topbar"><button class="menu" aria-label="目录">☰</button>
 <a class="brand" href="{home}">{brand}</a>
-<nav class="toplinks"><a href="{full}" target="_blank" rel="noopener">完整版</a></nav></header>
+<nav class="toplinks">{switch}</nav></header>
 {sidebar}
 <main>{body}</main>
 <script>{js}</script></body></html>
@@ -152,7 +166,9 @@ def build(outdir="course_lite", entry=None):
                    if next_ else "<span></span>")
         nav.append("</nav>")
         nb = s.get("nb") or ""
-        deep = [f'<a href="{FULL_SITE}" target="_blank" rel="noopener">完整版（含全部实测数据）</a>']
+        fh = full_href(ch["dir"], nb)
+        tgt = "" if FULL_BASE else ' target="_blank" rel="noopener"'
+        deep = [f'<a href="{fh}"{tgt}>完整版的这一节（含全部实测数据）</a>']
         if nb:
             deep.append(f'<a href="{GH}/{ch["dir"]}/{nb}" target="_blank" rel="noopener">这一节的 notebook</a>')
         body = (f'<div class="crumb"><a href="{home}">速成首页</a> / {html.escape(ch["title"])}</div>'
@@ -168,7 +184,8 @@ def build(outdir="course_lite", entry=None):
                   f'<p>{" · ".join(deep)}</p></section>'
                 + "\n".join(nav))
         page = SHELL.format(title=f'{s["num"]} {html.escape(s["title"])}', brand=html.escape(BRAND),
-                            home=home, full=FULL_SITE, css=CSS, js=JS,
+                            home=home, switch=f'<a class="sw" href="{fh}"{tgt}>完整版 ↗</a>',
+                            css=CSS, js=JS,
                             sidebar=sidebar(chs, href), body=body)
         open(os.path.join(outdir, href), "w", encoding="utf-8").write(page)
 
@@ -186,12 +203,15 @@ def build(outdir="course_lite", entry=None):
 <p class="hook">一节 <b>3 分钟</b>。只讲两件事：<b>这是什么</b>、<b>为什么这么做</b>，各配一张图，
 再给一行能跑起来的命令。函数怎么调、参数怎么填、工程怎么搭 —— 这里一律不讲。</p>
 <div class="callout"><p><b>这个版本是给「先搞懂、再决定要不要深入」的人用的。</b>
-真想动手做的，看 <a href="{FULL_SITE}" target="_blank" rel="noopener">完整版</a> ——
+真想动手做的，看 <a href="{full_href("", "")}"{"" if FULL_BASE else ' target="_blank" rel="noopener"'}>完整版</a> ——
 113 本 notebook，每一节都有编号预判和实测数据，数据推翻预判时两个版本都留在正文里。</p>
 <p>两个版本章节号一一对应，随时可以从这里跳过去。</p></div>
 <h2>目录<span class="cnt">（已写 {done} / 15 章）</span></h2>
 """
-    page = SHELL.format(title="速成首页", brand=html.escape(BRAND), home=home, full=FULL_SITE,
+    hh = full_href("", "")
+    page = SHELL.format(title="速成首页", brand=html.escape(BRAND), home=home,
+                        switch=(f'<a class="sw" href="{hh}">完整版 ↗</a>' if FULL_BASE else
+                                f'<a class="sw" href="{FULL_SITE}" target="_blank" rel="noopener">完整版 ↗</a>'),
                         css=CSS, js=JS, sidebar=sidebar(chs, home), body=intro + "\n".join(rows))
     open(os.path.join(outdir, home), "w", encoding="utf-8").write(page)
     return len(flat), done, outdir
@@ -211,6 +231,7 @@ body{margin:0;background:var(--bg);color:var(--fg);
  padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 .topbar .brand{font-weight:700;color:var(--fg);text-decoration:none}
 .topbar .toplinks{margin-left:auto}
+.topbar .sw{font-weight:600}
 .topbar a{color:var(--acc);text-decoration:none;font-size:14px}
 .menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
 .sidebar{position:fixed;top:52px;left:0;width:280px;height:calc(100vh - 52px);overflow:auto;
@@ -333,9 +354,12 @@ document.querySelectorAll('.blk.prompt .copy').forEach(b=>b.addEventListener('cl
 
 if __name__ == "__main__":
     argv = sys.argv[1:]
+    # noqa: PLW0603
     entry = None
     if "--entry" in argv:
         i = argv.index("--entry"); entry = argv[i + 1]; del argv[i:i + 2]
+    if "--full-base" in argv:
+        i = argv.index("--full-base"); FULL_BASE = argv[i + 1]; del argv[i:i + 2]
     out = argv[0] if argv else "course_lite"
     n, done, out = build(out, entry=entry)
     print(f"✅ 轻量版：{done}/15 章已写，共 {n} 节 -> {out}/  （{len(os.listdir(out))} 个文件）")

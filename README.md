@@ -89,6 +89,32 @@ python3 scripts/build_lite.py course_lite --entry 00-setup.html
 > **两套站点完全独立**，互不影响：完整版 `build_site.py` → `course_site/` 从 notebook 渲染，
 > 轻量版 `build_lite.py` → `course_lite/` 从 `lite_content/` 渲染。
 
+### 第三种：两套合一（`course_all/`）
+
+```bash
+python3 scripts/build_all.py course_all
+```
+
+把轻量版和完整版打进同一个站点，**228 个文件**，入口是速成首页：
+
+```
+course_all/
+  00-setup.html                           ← 入口：速成首页
+  00-setup__0-1.html  …                   ← 轻量版 113 节（平铺在根）
+  full/00-setup.html                      ← 完整版首页
+  full/00-setup__0.1-course-intro.html  … ← 完整版 113 节
+```
+
+关键不是放在一起，是**两边同一节互相指向对方的那一节**，不是只跳首页：
+轻量版 7.17 顶栏的「完整版 ↗」直接落在 `full/07-pretrain-tasks__7.17-extract-representations.html`，
+反过来也一样。所以「先看三分钟，想深入就一键进完整版」是真的一键。
+
+> 由 [`scripts/build_all.py`](scripts/build_all.py) 调两个生成器完成：
+> 完整版建到 `full/` 并加 `--lite-base ..`，轻量版建到根并加 `--full-base full`。
+> 实测 228 个文件、**内部断链 0**、228 页顶栏切换链接全部到位、总计 15.2 MB。
+
+---
+
 ### 怎么把站点发到灵感流（流程备忘）
 
 **结论先写：创建时只传入口文件那一个，之后所有文件都在代码工作区里拖进去。**

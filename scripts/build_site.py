@@ -39,6 +39,19 @@ BRAND = "从头学习大模型 · 以生物序列数据为载体"
 GITHUB = "https://github.com/maris205/dnagpt2"
 MATHJAX = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"
 
+# 合并站点时用：轻量版放在同一个站点的哪个相对路径下（例如 ".."）。
+# None 表示不出「速成版」这个切换链接。
+LITE_BASE = None
+
+
+def lite_link(chdir=None, num=None):
+    """同一节在轻量版里的地址。轻量版的文件名是 章节目录__节号(点换成横线).html。"""
+    if not LITE_BASE:
+        return ""
+    tail = f"{chdir}__{num.replace(chr(46), chr(45))}.html" if (chdir and num) else "00-setup.html"
+    return f'<a class="sw" href="{LITE_BASE}/{tail}">速成版 ↗</a>'
+
+
 def secnum(fn):
     m = re.match(r"(\d+)\.(\d+)-", os.path.basename(fn))
     return (int(m.group(1)), int(m.group(2))) if m else (999, 999)
@@ -99,7 +112,7 @@ SHELL = """<!DOCTYPE html>
   <button class="menu" aria-label="打开目录">☰</button>
   <a class="brand" href="{root}{home}">{brand}</a>
   <nav class="toplinks">
-    <a href="{github}" target="_blank" rel="noopener">GitHub</a>
+    {switch}<a href="{github}" target="_blank" rel="noopener">GitHub</a>
   </nav>
 </header>
 {sidebar}
@@ -209,7 +222,7 @@ def build(outdir="course_site", flat=False, per_chapter=False, inline=False, ent
             nav.append(f'<a class="prev" href="{prev_["dir"]}.html">← {html.escape(prev_["title"])}</a>' if prev_ else "<span></span>")
             nav.append(f'<a class="next" href="{next_["dir"]}.html">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
             nav.append("</nav>")
-            page = SHELL.format(title=html.escape(ch["title"]), brand=html.escape(BRAND),
+            page = SHELL.format(title=html.escape(ch["title"]), brand=html.escape(BRAND), switch=lite_link(),
                                 root="", home=home, css=assets("")[0], js=assets("")[1], mathjax=MATHJAX, github=GITHUB,
                                 sidebar=sidebar(chapters, ch["dir"] + ".html", per_chapter=True),
                                 crumb=crumb + "\n" + "\n".join(toc),
@@ -233,6 +246,7 @@ def build(outdir="course_site", flat=False, per_chapter=False, inline=False, ent
             nav.append(f'<a class="next" href="{up}{next_["href"]}">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
             nav.append("</nav>")
             page = SHELL.format(title=html.escape(it["title"]), brand=html.escape(BRAND),
+                                switch=lite_link(it["chdir"], it["num"]),
                                 root=up, home=home, css=assets(up)[0], js=assets(up)[1], mathjax=MATHJAX, github=GITHUB,
                                 sidebar=sidebar(chapters, it["href"]), crumb=crumb,
                                 body=body, nav="\n".join(nav))
@@ -276,7 +290,7 @@ def build(outdir="course_site", flat=False, per_chapter=False, inline=False, ent
 <p class="note">⚠️ 公式用 CDN 版 MathJax 渲染。完全离线的机器上公式会显示成 LaTeX 源码，不影响正文和代码。</p>
 <h2>课程地图</h2>
 """
-    page = SHELL.format(title="课程首页", brand=html.escape(BRAND), root="", home=home,
+    page = SHELL.format(title="课程首页", brand=html.escape(BRAND), root="", home=home, switch=lite_link(),
                         css=assets("")[0], js=assets("")[1], mathjax=MATHJAX,
                         github=GITHUB, sidebar=sidebar(chapters, home, per_chapter),
                         crumb="", body=intro + "\n".join(rows), nav="")
@@ -395,6 +409,8 @@ if __name__ == "__main__":
     entry = None
     if "--entry" in argv:
         i = argv.index("--entry"); entry = argv[i+1]; del argv[i:i+2]
+    if "--lite-base" in argv:
+        i = argv.index("--lite-base"); LITE_BASE = argv[i+1]; del argv[i:i+2]
     flags = {"--flat", "--per-chapter", "--inline"}
     args = [a for a in argv if a not in flags]
     out = args[0] if args else "course_site"
