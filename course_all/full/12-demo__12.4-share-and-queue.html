@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12.4 分享演示：公网链接、鉴权，以及真正的瓶颈 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../12-demo__12-4.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a class="active" href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 12 章　模型演示：Gradio 与魔搭创空间 / 12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="12.4-%E5%88%86%E4%BA%AB%E6%BC%94%E7%A4%BA%EF%BC%9A%E5%85%AC%E7%BD%91%E9%93%BE%E6%8E%A5%E3%80%81%E9%89%B4%E6%9D%83%EF%BC%8C%E4%BB%A5%E5%8F%8A%E7%9C%9F%E6%AD%A3%E7%9A%84%E7%93%B6%E9%A2%88">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈<a class="anchor-link" href="#12.4-%E5%88%86%E4%BA%AB%E6%BC%94%E7%A4%BA%EF%BC%9A%E5%85%AC%E7%BD%91%E9%93%BE%E6%8E%A5%E3%80%81%E9%89%B4%E6%9D%83%EF%BC%8C%E4%BB%A5%E5%8F%8A%E7%9C%9F%E6%AD%A3%E7%9A%84%E7%93%B6%E9%A2%88">¶</a></h1><p>12.3 节的结论是"你的 Demo 是一个无鉴权的公开 API"。那时候它还只监听 <code>127.0.0.1</code>，只有你自己能打。本节讲把它交给别人之后会发生什么。</p>
+<p>本节的核心实验和前两节不一样：前两节测的是<strong>单个请求的正确性</strong>，本节测的是<strong>多个请求之间的相互影响</strong>。这是一类在前十一章里完全不存在的失效模式 —— 训练和评测都是你一个人在跑。</p>
+<h2 id="%E5%85%88%E5%86%99%E4%B8%8B%E9%A2%84%E5%88%A4%EF%BC%8812.4-%E7%9A%84%E9%A2%84%E5%88%A4%EF%BC%89">先写下预判（12.4 的预判）<a class="anchor-link" href="#%E5%85%88%E5%86%99%E4%B8%8B%E9%A2%84%E5%88%A4%EF%BC%8812.4-%E7%9A%84%E9%A2%84%E5%88%A4%EF%BC%89">¶</a></h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>预判</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>8 个并发请求，墙钟时间约等于<strong>一个请求的时间</strong>（并行处理）</td>
+<td>这是个 FastAPI 服务，<code>uvicorn</code> 本来就是异步的</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><code>concurrency_limit</code> 调大能提高吞吐</td>
+<td>让更多请求同时跑</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>在 2 vCPU 上，<code>concurrency_limit</code> 调到 8 比调到 2 <strong>更快</strong></td>
+<td>更多并发 = 更高利用率</td>
+</tr>
+<tr>
+<td>P4</td>
+<td><code>auth=("user","pass")</code> 能挡住 12.3 节那种裸 HTTP 请求</td>
+<td>这是鉴权的定义</td>
+</tr>
+</tbody>
+</table>
+<p>P1 是本节最重要的一条。如果它不成立，那"我的 Demo 能不能给十个人用"这个问题的答案就和你以为的完全不同。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c002">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">importlib.util</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
+<span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="s2">"gradio"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="s2">"gradio"</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">urllib.request</span><span class="o">,</span><span class="w"> </span><span class="nn">urllib.error</span><span class="o">,</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="o">,</span><span class="w"> </span><span class="nn">gradio</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gr</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gradio_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">concurrent.futures</span><span class="w"> </span><span class="kn">import</span> <span class="n">ThreadPoolExecutor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForSequenceClassification</span>
+
+<span class="n">torch</span><span class="o">.</span><span class="n">set_num_threads</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span> <span class="n">DEV</span> <span class="o">=</span> <span class="s2">"cpu"</span>           <span class="c1"># 继续伪装免费创空间</span>
+<span class="n">CLF</span> <span class="o">=</span> <span class="s2">"RflyUT/biollm-promoter-demo"</span>
+<span class="n">tok</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">CLF</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">clf</span> <span class="o">=</span> <span class="n">AutoModelForSequenceClassification</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">CLF</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+<span class="n">PID</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">clf</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">id2label</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="s2">"promoter"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">SEQ</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"CGGAAGTGACGTCACGTGACCGCATTAGCCTGATCGGTACGATCGGATCCGATTACGGAT"</span>
+       <span class="s2">"CGGCATTAGCCGGATCGATCGGCATTAGGCTAGCTAGGCTA"</span><span class="p">)</span>
+
+<span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">predict</span><span class="p">(</span><span class="n">seq</span><span class="p">):</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">,</span> <span class="n">truncation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">128</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">clf</span><span class="p">(</span><span class="o">**</span><span class="n">b</span><span class="p">)</span><span class="o">.</span><span class="n">logits</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span> <span class="n">PID</span><span class="p">])</span>
+
+<span class="c1"># ⚠️ 本节要测"并发"，而 12.1 节实测过 Gradio 的 HTTP 开销有 ~110 ms，</span>
+<span class="c1">#    单条 17 ms 的推理会被它整个盖住 —— 那样测出来的是网络，不是并发。</span>
+<span class="c1">#    所以把一次请求的计算量放大到一批 64 条，让计算占主导。</span>
+<span class="n">BATCH_N</span> <span class="o">=</span> <span class="mi">64</span>
+
+<span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">work</span><span class="p">(</span><span class="n">seq</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""一次请求 = 给 64 条序列打分。这才是能看出并发效果的粒度。"""</span>
+    <span class="n">seqs</span> <span class="o">=</span> <span class="p">[</span><span class="n">seq</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="mi">20</span><span class="p">:]</span> <span class="o">+</span> <span class="n">seq</span><span class="p">[:</span><span class="n">i</span> <span class="o">%</span> <span class="mi">20</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">BATCH_N</span><span class="p">)]</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="n">seqs</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">truncation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">128</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">clf</span><span class="p">(</span><span class="o">**</span><span class="n">b</span><span class="p">)</span><span class="o">.</span><span class="n">logits</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)[:,</span> <span class="n">PID</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">timeit</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">warmup</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""⚠️ 必须热身 + 取中位数。第一次调用含懒加载，拿它当基准会把基准放大十几倍 ——</span>
+<span class="sd">    本节第一版就是这么写的（两次调用取平均、不热身），于是基准被放大了 25 倍，</span>
+<span class="sd">    后面那张并发表格全都在和一个假基准比。"""</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">warmup</span><span class="p">):</span>
+        <span class="n">fn</span><span class="p">()</span>
+    <span class="n">ts</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">();</span> <span class="n">fn</span><span class="p">();</span> <span class="n">ts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">ts</span><span class="p">))</span>
+
+<span class="n">_t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">();</span> <span class="n">work</span><span class="p">(</span><span class="n">SEQ</span><span class="p">);</span> <span class="n">T_COLD</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">_t</span>
+<span class="n">T_ONE</span> <span class="o">=</span> <span class="n">timeit</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">work</span><span class="p">(</span><span class="n">SEQ</span><span class="p">),</span> <span class="n">n</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"第一次调用 </span><span class="si">{</span><span class="n">T_COLD</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">7.0f</span><span class="si">}</span><span class="s2"> ms   ← 含懒加载，**不能**拿它当基准"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"热身后中位 </span><span class="si">{</span><span class="n">T_ONE</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">7.0f</span><span class="si">}</span><span class="s2"> ms   ← 这才是基准（放大了 </span><span class="si">{</span><span class="n">T_COLD</span><span class="o">/</span><span class="n">T_ONE</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> 倍）"</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">socket</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">free_port</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""gradio 4.x 的 server_port=0 不稳定（launch 会去 httpx.get 一个它以为绑到的地址），</span>
+<span class="sd">    所以自己要一个空闲端口再传进去。"""</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">();</span> <span class="n">s</span><span class="o">.</span><span class="n">bind</span><span class="p">((</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="mi">0</span><span class="p">));</span> <span class="n">p</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">getsockname</span><span class="p">()[</span><span class="mi">1</span><span class="p">];</span> <span class="n">s</span><span class="o">.</span><span class="n">close</span><span class="p">();</span> <span class="k">return</span> <span class="n">p</span>
+<span class="n">CORES</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">get_num_threads</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"gradio </span><span class="si">{</span><span class="n">gr</span><span class="o">.</span><span class="n">__version__</span><span class="si">}</span><span class="s2">  torch 线程数 </span><span class="si">{</span><span class="n">CORES</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"参考量 ①『每请求占 1 核』假设下的下界 = 8 × </span><span class="si">{</span><span class="n">T_ONE</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">ms / </span><span class="si">{</span><span class="n">CORES</span><span class="si">}</span><span class="s2"> "</span>
+      <span class="sa">f</span><span class="s2">"= </span><span class="si">{</span><span class="mi">8</span><span class="o">*</span><span class="n">T_ONE</span><span class="o">/</span><span class="n">CORES</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ms"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"参考量 ②『每请求已吃满 </span><span class="si">{</span><span class="n">CORES</span><span class="si">}</span><span class="s2"> 核』时的串行总量 = 8 × </span><span class="si">{</span><span class="n">T_ONE</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">ms "</span>
+      <span class="sa">f</span><span class="s2">"= </span><span class="si">{</span><span class="mi">8</span><span class="o">*</span><span class="n">T_ONE</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ms"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"⚠️ T 是在 torch 线程数 ="</span><span class="p">,</span> <span class="n">CORES</span><span class="p">,</span> <span class="s2">"下测的，也就是**一次请求本身就在用两个核**。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   所以参考量 ① 把并行度算了两遍，是不可达的；真正的参照是参考量 ②。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c003"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-share=True-%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%8C%E4%BB%A5%E5%8F%8A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%AC-notebook-%E4%B8%8D%E8%B7%91%E5%AE%83">1. <code>share=True</code> 是什么，以及为什么本 notebook 不跑它<a class="anchor-link" href="#1.-share=True-%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%8C%E4%BB%A5%E5%8F%8A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%AC-notebook-%E4%B8%8D%E8%B7%91%E5%AE%83">¶</a></h2><p><code>demo.launch(share=True)</code> 会打印一个 <code>https://xxxx.gradio.live</code> 的链接。它的机制是：</p>
+<ol>
+<li>Gradio <strong>下载一个二进制</strong> <code>frpc_&lt;平台&gt;_&lt;架构&gt;</code>（FRP 客户端）到你的 <code>gradio</code> 包目录下</li>
+<li>这个二进制和 Gradio 官方的中继服务器建一条反向隧道</li>
+<li>公网访问 <code>xxxx.gradio.live</code> 的流量，经 Gradio 的服务器转发到<strong>你本机</strong>的进程</li>
+</ol>
+<p>注意第 3 点的含义：<strong>流量经过第三方中继</strong>，而且<strong>服务跑在你自己的机器上</strong>。所以：</p>
+<table>
+<thead>
+<tr>
+<th>事实</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>链接是公网可达的，<strong>无鉴权</strong>（除非加 <code>auth=</code>）</td>
+<td>任何拿到链接的人都能调你的函数，参见 12.3 节的 <code>/info</code></td>
+</tr>
+<tr>
+<td>服务跑在你本机</td>
+<td>别人的请求消耗你的 CPU、读你的磁盘（<code>gr.File</code> 输出可以指向任意路径）</td>
+</tr>
+<tr>
+<td>链接默认 <strong>72 小时</strong>过期</td>
+<td>不能当部署方案用</td>
+</tr>
+<tr>
+<td>要下载并执行一个二进制</td>
+<td>在受管的机器/CI 上经常被策略挡住</td>
+</tr>
+</tbody>
+</table>
+<p><strong>本 notebook 不跑 <code>share=True</code></strong>，理由就是最后一条：它要从网上下载一个可执行文件再运行。课程的其他地方也遵守同一条规矩 —— 不在 notebook 里下载并执行来源不可控的二进制。要公网访问，正确的路是 12.5 节的创空间：代码跑在平台上，不是跑在你的笔记本上。</p>
+<p><code>share=True</code> 的正当用途只有一个：<strong>临时给同事看五分钟</strong>。那种场景下也请加上 <code>auth=</code>。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="2.-%E9%89%B4%E6%9D%83%EF%BC%9Aauth=-%E6%98%AF%E7%9C%9F%E7%9A%84%EF%BC%8C%E8%BF%98%E6%98%AF%E5%8F%AA%E6%98%AF%E5%89%8D%E7%AB%AF%E4%B8%80%E4%B8%AA%E6%A1%86">2. 鉴权：<code>auth=</code> 是真的，还是只是前端一个框<a class="anchor-link" href="#2.-%E9%89%B4%E6%9D%83%EF%BC%9Aauth=-%E6%98%AF%E7%9C%9F%E7%9A%84%EF%BC%8C%E8%BF%98%E6%98%AF%E5%8F%AA%E6%98%AF%E5%89%8D%E7%AB%AF%E4%B8%80%E4%B8%AA%E6%A1%86">¶</a></h2><p>12.3 节实测了"无鉴权"。现在反过来验证 <code>auth=</code> 是不是真的拦得住裸 HTTP —— 这件事必须测，因为"登录框"完全可以只是个前端摆设。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">d_auth</span> <span class="o">=</span> <span class="n">gr</span><span class="o">.</span><span class="n">Interface</span><span class="p">(</span><span class="n">fn</span><span class="o">=</span><span class="n">predict</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="s2">"text"</span><span class="p">,</span> <span class="n">outputs</span><span class="o">=</span><span class="s2">"number"</span><span class="p">)</span>
+<span class="n">_</span><span class="p">,</span> <span class="n">URL_A</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">d_auth</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="n">prevent_thread_lock</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">share</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                            <span class="n">auth</span><span class="o">=</span><span class="p">(</span><span class="s2">"course"</span><span class="p">,</span> <span class="s2">"demo-pass"</span><span class="p">),</span>       <span class="c1"># ← 用户名/密码</span>
+                            <span class="n">server_name</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">server_port</span><span class="o">=</span><span class="mi">7870</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">try_post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">20</span><span class="p">):</span>
+    <span class="n">req</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span>
+                                 <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Content-Type"</span><span class="p">:</span> <span class="s2">"application/json"</span><span class="p">})</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">urlopen</span><span class="p">(</span><span class="n">req</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span> <span class="k">as</span> <span class="n">r</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">()[:</span><span class="mi">120</span><span class="p">]</span>
+    <span class="k">except</span> <span class="n">urllib</span><span class="o">.</span><span class="n">error</span><span class="o">.</span><span class="n">HTTPError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">e</span><span class="o">.</span><span class="n">code</span><span class="p">,</span> <span class="n">e</span><span class="o">.</span><span class="n">reason</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="mi">80</span><span class="p">]</span>
+
+<span class="n">base</span> <span class="o">=</span> <span class="n">URL_A</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"带 auth 的服务，不登录直接打:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"/run/predict"</span><span class="p">,</span> <span class="s2">"/call/predict"</span><span class="p">,</span> <span class="s2">"/gradio_api/call/predict"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  POST </span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">try_post</span><span class="p">(</span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s1">'data'</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="n">SEQ</span><span class="p">]})</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  GET  </span><span class="si">{</span><span class="s1">'/info'</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}</span><span class="s2"> → "</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">urlopen</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="s2">"/info"</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span> <span class="k">as</span> <span class="n">r</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"HTTP </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">status</span><span class="si">}</span><span class="s2"> ⚠️ 仍然泄露端点签名"</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">urllib</span><span class="o">.</span><span class="n">error</span><span class="o">.</span><span class="n">HTTPError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"HTTP </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">reason</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="c1"># 正确的登录方式：POST /login 拿 cookie，再带 cookie 调</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">http.cookiejar</span>
+<span class="n">cj</span> <span class="o">=</span> <span class="n">http</span><span class="o">.</span><span class="n">cookiejar</span><span class="o">.</span><span class="n">CookieJar</span><span class="p">()</span>
+<span class="n">op</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">build_opener</span><span class="p">(</span><span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">HTTPCookieProcessor</span><span class="p">(</span><span class="n">cj</span><span class="p">))</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">urllib.parse</span>
+<span class="n">body</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">parse</span><span class="o">.</span><span class="n">urlencode</span><span class="p">({</span><span class="s2">"username"</span><span class="p">:</span> <span class="s2">"course"</span><span class="p">,</span> <span class="s2">"password"</span><span class="p">:</span> <span class="s2">"demo-pass"</span><span class="p">})</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">op</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="s2">"/login"</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">body</span><span class="p">),</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">登录后拿到 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">cj</span><span class="p">)</span><span class="si">}</span><span class="s2"> 个 cookie: </span><span class="si">{</span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">cj</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">req</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="s2">"/run/predict"</span><span class="p">,</span>
+                                 <span class="n">data</span><span class="o">=</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"data"</span><span class="p">:</span> <span class="p">[</span><span class="n">SEQ</span><span class="p">]})</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span>
+                                 <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Content-Type"</span><span class="p">:</span> <span class="s2">"application/json"</span><span class="p">})</span>
+    <span class="k">with</span> <span class="n">op</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">req</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span> <span class="k">as</span> <span class="n">r</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  带 cookie 调用 → HTTP"</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">()[:</span><span class="mi">80</span><span class="p">])</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">登录流程:"</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="mi">100</span><span class="p">])</span>
+<span class="n">d_auth</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%E5%AE%9E%E6%B5%8B%EF%BC%9Aauth=-%E6%98%AF%E7%9C%9F%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AB%AF%E9%89%B4%E6%9D%83">实测：<code>auth=</code> 是真的服务端鉴权<a class="anchor-link" href="#%E5%AE%9E%E6%B5%8B%EF%BC%9Aauth=-%E6%98%AF%E7%9C%9F%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AB%AF%E9%89%B4%E6%9D%83">¶</a></h3><pre><code>带 auth 的服务，不登录直接打:
+  POST /run/predict                 → (401, 'Unauthorized')
+  POST /call/predict                → (401, 'Unauthorized')
+  POST /gradio_api/call/predict     → (404, 'Not Found')
+  GET  /info                        → HTTP 401 Unauthorized
+</code></pre>
+<p>P4 <strong>成立，而且比我预期的彻底</strong>：连 12.3 节那个"无鉴权就能拿到全部端点签名"的 <code>/info</code> 也被挡住了。<code>auth=</code> 不是前端一个登录框，它是挂在整个 ASGI 应用上的。</p>
+<p>正确的程序化调用方式是先登录拿 cookie：</p>
+<pre><code>登录后拿到 2 个 cookie: ['access-token-...', 'access-token-unsecure-...']
+  带 cookie 调用 → HTTP 200 {"data":[0.2468...],"is_generating":false,...}
+</code></pre>
+<p>注意那个 <code>access-token-unsecure-</code> —— 它是给 HTTP（非 HTTPS）场景用的副本。如果你的服务跑在明文 HTTP 上，这个 cookie 会在网络上裸奔。<code>share=True</code> 的隧道是 HTTPS，但你自己架在内网 HTTP 上的就不是。</p>
+<blockquote>
+<p><code>auth=</code> 够用的场景：挡住搜索引擎和随手点进来的人、给同事一个临时口令。
+它<strong>不够用</strong>的场景：多用户、要审计、要吊销单个用户。那需要 OAuth（魔搭创空间支持，见<a href="https://modelscope.cn/docs/studios/oauth">官方文档</a>）或者在前面放一层网关。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c007"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="3.-%E6%A0%B8%E5%BF%83%E5%AE%9E%E9%AA%8C%EF%BC%9A8-%E4%B8%AA%E4%BA%BA%E5%90%8C%E6%97%B6%E7%82%B9%E6%8F%90%E4%BA%A4">3. 核心实验：8 个人同时点提交<a class="anchor-link" href="#3.-%E6%A0%B8%E5%BF%83%E5%AE%9E%E9%AA%8C%EF%BC%9A8-%E4%B8%AA%E4%BA%BA%E5%90%8C%E6%97%B6%E7%82%B9%E6%8F%90%E4%BA%A4">¶</a></h2><p>这是本节真正的内容。测法很笨但很诚实 —— 开 8 个线程，同时打同一个服务，量墙钟时间。</p>
+<p>要测三种配置：</p>
+<table>
+<thead>
+<tr>
+<th>配置</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>默认</td>
+<td>Gradio 4/5 的队列默认值</td>
+</tr>
+<tr>
+<td><code>concurrency_limit=1</code></td>
+<td>显式串行</td>
+</tr>
+<tr>
+<td><code>concurrency_limit=8</code></td>
+<td>显式放开到和并发数一样</td>
+</tr>
+</tbody>
+</table>
+<p>对比的基准是 <code>T_ONE</code>（单次推理耗时）。<strong>如果请求真的并行，8 并发的墙钟时间应该接近 <code>T_ONE</code>；如果串行，应该接近 <code>8 × T_ONE</code>。</strong> 这两个预期差了 8 倍，不会看错。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">N_CONC</span> <span class="o">=</span> <span class="mi">8</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">bench</span><span class="p">(</span><span class="n">concurrency_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">N_CONC</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""起一个服务，n 个线程同时打，返回 (墙钟秒, 每条平均秒)。"""</span>
+    <span class="n">kw</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">concurrency_limit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">kw</span><span class="p">[</span><span class="s2">"concurrency_limit"</span><span class="p">]</span> <span class="o">=</span> <span class="n">concurrency_limit</span>
+    <span class="k">with</span> <span class="n">gr</span><span class="o">.</span><span class="n">Blocks</span><span class="p">()</span> <span class="k">as</span> <span class="n">d</span><span class="p">:</span>
+        <span class="n">inp</span><span class="p">,</span> <span class="n">out</span> <span class="o">=</span> <span class="n">gr</span><span class="o">.</span><span class="n">Textbox</span><span class="p">(),</span> <span class="n">gr</span><span class="o">.</span><span class="n">Number</span><span class="p">()</span>
+        <span class="n">btn</span> <span class="o">=</span> <span class="n">gr</span><span class="o">.</span><span class="n">Button</span><span class="p">(</span><span class="s2">"go"</span><span class="p">)</span>
+        <span class="n">btn</span><span class="o">.</span><span class="n">click</span><span class="p">(</span><span class="n">work</span><span class="p">,</span> <span class="n">inp</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"predict"</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="n">prevent_thread_lock</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">share</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                       <span class="n">server_name</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">server_port</span><span class="o">=</span><span class="n">free_port</span><span class="p">())</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">clients</span> <span class="o">=</span> <span class="p">[</span><span class="n">Client</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">)]</span>     <span class="c1"># 每个"用户"一个连接</span>
+        <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="k">with</span> <span class="n">ThreadPoolExecutor</span><span class="p">(</span><span class="n">max_workers</span><span class="o">=</span><span class="n">n</span><span class="p">)</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
+            <span class="n">lat</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">ex</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">_timed</span><span class="p">(</span><span class="n">c</span><span class="p">),</span> <span class="n">clients</span><span class="p">))</span>
+        <span class="n">wall</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">d</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">wall</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">lat</span><span class="p">)),</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">lat</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_timed</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">();</span> <span class="n">c</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">SEQ</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"/predict"</span><span class="p">);</span> <span class="k">return</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t</span>
+
+<span class="n">LOWER</span> <span class="o">=</span> <span class="n">N_CONC</span> <span class="o">*</span> <span class="n">T_ONE</span> <span class="o">/</span> <span class="n">CORES</span>
+<span class="n">SERIAL</span> <span class="o">=</span> <span class="n">N_CONC</span> <span class="o">*</span> <span class="n">T_ONE</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"一次请求 </span><span class="si">{</span><span class="n">T_ONE</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ms（</span><span class="si">{</span><span class="n">BATCH_N</span><span class="si">}</span><span class="s2"> 条批推理，热身后中位）"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">N_CONC</span><span class="si">}</span><span class="s2"> 个并发客户端：</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'配置'</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}{</span><span class="s1">'墙钟'</span><span class="si">:</span><span class="s2">&gt;9</span><span class="si">}{</span><span class="s1">'人均等待'</span><span class="si">:</span><span class="s2">&gt;11</span><span class="si">}{</span><span class="s1">'最慢的人'</span><span class="si">:</span><span class="s2">&gt;11</span><span class="si">}{</span><span class="s1">'vs 下界'</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">68</span><span class="p">)</span>
+<span class="n">res</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">cl</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"默认（不写这个参数）"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="p">(</span><span class="s2">"concurrency_limit=1"</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+                  <span class="p">(</span><span class="s2">"concurrency_limit=2"</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="s2">"concurrency_limit=8"</span><span class="p">,</span> <span class="mi">8</span><span class="p">)]:</span>
+    <span class="n">wall</span><span class="p">,</span> <span class="n">mean_l</span><span class="p">,</span> <span class="n">max_l</span> <span class="o">=</span> <span class="n">bench</span><span class="p">(</span><span class="n">cl</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
+    <span class="n">res</span><span class="p">[</span><span class="n">label</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">wall</span><span class="p">,</span> <span class="n">mean_l</span><span class="p">,</span> <span class="n">max_l</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}{</span><span class="n">wall</span><span class="si">:</span><span class="s2">8.2f</span><span class="si">}</span><span class="s2">s</span><span class="si">{</span><span class="n">mean_l</span><span class="si">:</span><span class="s2">10.2f</span><span class="si">}</span><span class="s2">s</span><span class="si">{</span><span class="n">max_l</span><span class="si">:</span><span class="s2">10.2f</span><span class="si">}</span><span class="s2">s</span><span class="si">{</span><span class="n">wall</span><span class="o">/</span><span class="n">LOWER</span><span class="si">:</span><span class="s2">9.2f</span><span class="si">}</span><span class="s2">x"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">68</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'参考量①  8×T/核数（不可达）'</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}{</span><span class="n">LOWER</span><span class="si">:</span><span class="s2">8.2f</span><span class="si">}</span><span class="s2">s"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'参考量②  8×T（串行，真参照）'</span><span class="si">:</span><span class="s2">&lt;21</span><span class="si">}{</span><span class="n">SERIAL</span><span class="si">:</span><span class="s2">8.2f</span><span class="si">}</span><span class="s2">s   ← 和这个比"</span><span class="p">)</span>
+<span class="n">best</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">res</span><span class="o">.</span><span class="n">values</span><span class="p">());</span> <span class="n">worst</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">res</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">最好 </span><span class="si">{</span><span class="n">best</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">s / 最差 </span><span class="si">{</span><span class="n">worst</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">s → 调队列参数一共买到 </span><span class="si">{</span><span class="n">worst</span><span class="o">/</span><span class="n">best</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">x"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"最好的那个相对串行总量 </span><span class="si">{</span><span class="n">SERIAL</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">s 是 </span><span class="si">{</span><span class="n">best</span><span class="o">/</span><span class="n">SERIAL</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">x "</span>
+      <span class="sa">f</span><span class="s2">"→ 一次请求并没有吃满 </span><span class="si">{</span><span class="n">CORES</span><span class="si">}</span><span class="s2"> 个核，并发把那点余量捡回来了 "</span>
+      <span class="sa">f</span><span class="s2">"（</span><span class="si">{</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">best</span><span class="o">/</span><span class="n">SERIAL</span><span class="p">)</span><span class="o">*</span><span class="mi">100</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">%），仅此而已。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ----- 队头阻塞：一个慢请求会不会卡住所有人</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">slow</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">3.0</span><span class="p">)</span>      <span class="c1"># 假装一次 0.5B 生成（12.1 节实测过它在 CPU 上的量级）</span>
+    <span class="k">return</span> <span class="s2">"slow done"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fast</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">predict</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="c1"># 两个臂：A 不分组（各自独立额度）；B 共享 concurrency_id 且额度 1</span>
+<span class="n">ARM</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"CH12_HOL_ARM"</span><span class="p">,</span> <span class="s2">"both"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_hol</span><span class="p">(</span><span class="n">arm</span><span class="p">):</span>
+    <span class="n">share</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"concurrency_id"</span><span class="p">:</span> <span class="s2">"cpu"</span><span class="p">,</span> <span class="s2">"concurrency_limit"</span><span class="p">:</span> <span class="mi">1</span><span class="p">}</span> <span class="k">if</span> <span class="n">arm</span> <span class="o">==</span> <span class="s2">"B"</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">with</span> <span class="n">gr</span><span class="o">.</span><span class="n">Blocks</span><span class="p">()</span> <span class="k">as</span> <span class="n">dd</span><span class="p">:</span>
+        <span class="n">t_in</span> <span class="o">=</span> <span class="n">gr</span><span class="o">.</span><span class="n">Textbox</span><span class="p">()</span>
+        <span class="n">bs</span><span class="p">,</span> <span class="n">bf</span> <span class="o">=</span> <span class="n">gr</span><span class="o">.</span><span class="n">Button</span><span class="p">(</span><span class="s2">"slow"</span><span class="p">),</span> <span class="n">gr</span><span class="o">.</span><span class="n">Button</span><span class="p">(</span><span class="s2">"fast"</span><span class="p">)</span>
+        <span class="n">o1</span><span class="p">,</span> <span class="n">o2</span> <span class="o">=</span> <span class="n">gr</span><span class="o">.</span><span class="n">Textbox</span><span class="p">(),</span> <span class="n">gr</span><span class="o">.</span><span class="n">Number</span><span class="p">()</span>
+        <span class="n">bs</span><span class="o">.</span><span class="n">click</span><span class="p">(</span><span class="n">slow</span><span class="p">,</span> <span class="n">t_in</span><span class="p">,</span> <span class="n">o1</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"slow"</span><span class="p">,</span> <span class="o">**</span><span class="n">share</span><span class="p">)</span>
+        <span class="n">bf</span><span class="o">.</span><span class="n">click</span><span class="p">(</span><span class="n">fast</span><span class="p">,</span> <span class="n">t_in</span><span class="p">,</span> <span class="n">o2</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"fast"</span><span class="p">,</span> <span class="o">**</span><span class="n">share</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">dd</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">build_hol</span><span class="p">(</span><span class="s2">"A"</span><span class="p">)</span>
+<span class="n">_</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="n">prevent_thread_lock</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">share</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                   <span class="n">server_name</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">server_port</span><span class="o">=</span><span class="n">free_port</span><span class="p">())</span>
+<span class="n">cs</span><span class="p">,</span> <span class="n">cf</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="n">Client</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="c1"># 基准：单独调 fast</span>
+<span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">();</span> <span class="n">cf</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">SEQ</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"/fast"</span><span class="p">);</span> <span class="n">solo</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+
+<span class="c1"># 先丢一个 slow 进去，立刻再打 fast，量 fast 等了多久</span>
+<span class="k">with</span> <span class="n">ThreadPoolExecutor</span><span class="p">(</span><span class="n">max_workers</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
+    <span class="n">f_slow</span> <span class="o">=</span> <span class="n">ex</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">cs</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="s2">"x"</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"/slow"</span><span class="p">))</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.4</span><span class="p">)</span>                       <span class="c1"># 确保 slow 先排进队列</span>
+    <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="n">f_fast</span> <span class="o">=</span> <span class="n">ex</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">cf</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">SEQ</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"/fast"</span><span class="p">))</span>
+    <span class="n">f_fast</span><span class="o">.</span><span class="n">result</span><span class="p">();</span> <span class="n">blocked</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+    <span class="n">f_slow</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>
+<span class="n">d</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fast 单独跑          </span><span class="si">{</span><span class="n">solo</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">8.0f</span><span class="si">}</span><span class="s2"> ms"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fast 排在 slow 后面  </span><span class="si">{</span><span class="n">blocked</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">8.0f</span><span class="si">}</span><span class="s2"> ms   → 被拖慢 </span><span class="si">{</span><span class="n">blocked</span><span class="o">/</span><span class="n">solo</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> 倍"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"slow 自己要 3000 ms；fast 多等的时间 ≈ </span><span class="si">{</span><span class="n">blocked</span><span class="o">*</span><span class="mi">1000</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">solo</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> ms"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">臂 A（各自独立额度）：fast "</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'被挡住了'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">blocked</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">2</span><span class="o">*</span><span class="n">solo</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'几乎没被影响'</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># ---- 臂 B：两个端点共享一份额度，额度 = 1</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">build_hol</span><span class="p">(</span><span class="s2">"B"</span><span class="p">)</span>
+<span class="n">_</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="n">prevent_thread_lock</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">share</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                   <span class="n">server_name</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">server_port</span><span class="o">=</span><span class="n">free_port</span><span class="p">())</span>
+<span class="n">cs</span><span class="p">,</span> <span class="n">cf</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="n">Client</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">();</span> <span class="n">cf</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">SEQ</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"/fast"</span><span class="p">);</span> <span class="n">solo_b</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+<span class="k">with</span> <span class="n">ThreadPoolExecutor</span><span class="p">(</span><span class="n">max_workers</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
+    <span class="n">f_slow</span> <span class="o">=</span> <span class="n">ex</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">cs</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="s2">"x"</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"/slow"</span><span class="p">))</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.4</span><span class="p">)</span>
+    <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="n">f_fast</span> <span class="o">=</span> <span class="n">ex</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">cf</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">SEQ</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"/fast"</span><span class="p">))</span>
+    <span class="n">f_fast</span><span class="o">.</span><span class="n">result</span><span class="p">();</span> <span class="n">blocked_b</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+    <span class="n">f_slow</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>
+<span class="n">d</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"臂 B（共享 concurrency_id='cpu'，额度 1）:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  fast 单独跑          </span><span class="si">{</span><span class="n">solo_b</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">8.0f</span><span class="si">}</span><span class="s2"> ms"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  fast 排在 slow 后面  </span><span class="si">{</span><span class="n">blocked_b</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">8.0f</span><span class="si">}</span><span class="s2"> ms   → 被拖慢 </span><span class="si">{</span><span class="n">blocked_b</span><span class="o">/</span><span class="n">solo_b</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> 倍"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="si">{</span><span class="s1">'A'</span><span class="si">:</span><span class="s2">&lt;4</span><span class="si">}{</span><span class="n">solo</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">8.0f</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">blocked</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">8.0f</span><span class="si">}</span><span class="s2"> ms  (</span><span class="si">{</span><span class="n">blocked</span><span class="o">/</span><span class="n">solo</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">x)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'B'</span><span class="si">:</span><span class="s2">&lt;4</span><span class="si">}{</span><span class="n">solo_b</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">8.0f</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">blocked_b</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">8.0f</span><span class="si">}</span><span class="s2"> ms  (</span><span class="si">{</span><span class="n">blocked_b</span><span class="o">/</span><span class="n">solo_b</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">x)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">→ 队头阻塞**不是自动发生的**，它取决于两个端点有没有共享并发额度。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   反过来也成立：想让慢端点不拖累快端点，得**显式**把它们分到不同的"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   concurrency_id 上并单独限额 —— 默认值不会替你做这件事。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%E5%AE%9E%E6%B5%8B%EF%BC%9A8-%E4%B8%AA%E4%BA%BA%E5%90%8C%E6%97%B6%E7%82%B9%E6%8F%90%E4%BA%A4">实测：8 个人同时点提交<a class="anchor-link" href="#%E5%AE%9E%E6%B5%8B%EF%BC%9A8-%E4%B8%AA%E4%BA%BA%E5%90%8C%E6%97%B6%E7%82%B9%E6%8F%90%E4%BA%A4">¶</a></h3><p>先看基准，这里有一个我自己踩的坑：</p>
+<pre><code>第一次调用    1650 ms   ← 含懒加载，**不能**拿它当基准
+热身后中位     315 ms   ← 这才是基准（放大了 5.2 倍）
+</code></pre>
+<p>本节的第一版就是用"头两次调用取平均、不热身"做基准的，于是基准是 <strong>1650 ms 量级</strong>而不是 315 ms。拿它去除墙钟，得出的结论是"8 个并发只花了 1 倍单请求时间 ⇒ 完美并行"。<strong>完全是假的，而且方向反了。</strong></p>
+<blockquote>
+<p><strong>纪律</strong>：性能基准必须热身 + 取中位数。一个被放大 5 倍的基准，会让后面所有比值失去意义，而且<strong>比值看起来更漂亮</strong>，所以你不会想去查它。</p>
+</blockquote>
+<p>基准修对之后：</p>
+<pre><code>配置                        墙钟     人均等待   最慢的人
+默认（不写这个参数）           2.95s    1.67s    2.95s
+concurrency_limit=1      2.93s    1.67s    2.93s
+concurrency_limit=2      2.35s    1.57s    2.35s
+concurrency_limit=8      2.20s    2.13s    2.20s
+---------------------------------------------------
+参考量②  8×T（串行）        2.52s   ← 和这个比
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>预判</th>
+<th>实测</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>8 并发的墙钟 ≈ 一个请求的时间（并行）</td>
+<td><strong>2.95 s vs 0.315 s = 9.4 倍</strong></td>
+<td>❌ 基本是串行</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><code>concurrency_limit</code> 调大能提高吞吐</td>
+<td>2.95 → 2.20 s，<strong>1.34 倍</strong></td>
+<td>✅ 但很有限</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>2 vCPU 上调到 8 比调到 2 <strong>更快</strong></td>
+<td>墙钟更快（2.20 vs 2.35），<strong>人均等待更慢</strong>（2.13 vs 1.57）</td>
+<td>⚠️ 取决于你看哪个指标</td>
+</tr>
+</tbody>
+</table>
+<h4 id="P1%EF%BC%9AFastAPI-%E2%89%A0-%E5%B9%B6%E8%A1%8C">P1：FastAPI ≠ 并行<a class="anchor-link" href="#P1%EF%BC%9AFastAPI-%E2%89%A0-%E5%B9%B6%E8%A1%8C">¶</a></h4><p>8 个并发请求花了单请求的 <strong>9.4 倍</strong>。服务确实是 FastAPI + uvicorn，但：</p>
+<ol>
+<li>你的函数是<strong>同步</strong>的（<code>def</code>，不是 <code>async def</code>），它在线程池里跑；</li>
+<li>真正的瓶颈是 <strong>CPU</strong>：两个核就那么多算力，排队排的是算力，不是连接。</li>
+</ol>
+<p>这就是为什么我特意把每个请求的计算量放大到 64 条批推理（315 ms）。如果用单条推理（17 ms），HTTP 那 110 ms 开销会把一切盖住 —— 你会测到一个"看起来并行"的结果，而那只是因为<strong>根本没在算东西</strong>。</p>
+<h4 id="P3%EF%BC%9A%E4%B8%A4%E4%B8%AA%E6%8C%87%E6%A0%87%E6%96%B9%E5%90%91%E7%9B%B8%E5%8F%8D%EF%BC%8C%E8%BF%99%E6%89%8D%E6%98%AF%E7%9C%9F%E6%AD%A3%E8%A6%81%E5%81%9A%E7%9A%84%E5%86%B3%E5%AE%9A">P3：两个指标方向相反，这才是真正要做的决定<a class="anchor-link" href="#P3%EF%BC%9A%E4%B8%A4%E4%B8%AA%E6%8C%87%E6%A0%87%E6%96%B9%E5%90%91%E7%9B%B8%E5%8F%8D%EF%BC%8C%E8%BF%99%E6%89%8D%E6%98%AF%E7%9C%9F%E6%AD%A3%E8%A6%81%E5%81%9A%E7%9A%84%E5%86%B3%E5%AE%9A">¶</a></h4><table>
+<thead>
+<tr>
+<th></th>
+<th><code>concurrency_limit=2</code></th>
+<th><code>concurrency_limit=8</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>墙钟（吞吐）</td>
+<td>2.35 s</td>
+<td><strong>2.20 s</strong> ✅</td>
+</tr>
+<tr>
+<td>人均等待</td>
+<td><strong>1.57 s</strong> ✅</td>
+<td>2.13 s</td>
+</tr>
+<tr>
+<td>最慢的人</td>
+<td>2.35 s</td>
+<td><strong>2.20 s</strong> ✅</td>
+</tr>
+<tr>
+<td>体验的性质</td>
+<td>有人很快、有人很慢</td>
+<td>所有人<strong>一样慢</strong></td>
+</tr>
+</tbody>
+</table>
+<p>限额小 = 先来的先算完，平均等待短，但队尾的人等得久；限额大 = 所有人一起慢慢算，大家几乎同时拿到结果。</p>
+<p><strong>所以这个参数是在"平均快"和"公平且可预期"之间选。</strong> 我在本节的第一版里写的是"调到 8 只会让所有人一起变慢，而且总时间更长"—— 后半句被数据推翻了（总时间 2.20 &lt; 2.35），前半句说对了但说漏了它的另一面。</p>
+<p>还有一个量级上的结论：<strong>最好的配置（2.20 s）也只比"完全串行"（2.52 s）快 13%。</strong> 也就是说一次批推理本来就几乎吃满了两个核，队列参数能捡回来的只有那 13%。在 2 vCPU 上，<strong>调队列不是优化手段，减少每请求的计算量才是</strong>。</p>
+<h4 id="%E9%98%9F%E5%A4%B4%E9%98%BB%E5%A1%9E%EF%BC%9A%E5%AE%83%E4%B8%8D%E6%98%AF%E8%87%AA%E5%8A%A8%E5%8F%91%E7%94%9F%E7%9A%84%EF%BC%8C%E4%B9%9F%E4%B8%8D%E4%BC%9A%E8%87%AA%E5%8A%A8%E9%81%BF%E5%85%8D">队头阻塞：它不是自动发生的，也不会自动避免<a class="anchor-link" href="#%E9%98%9F%E5%A4%B4%E9%98%BB%E5%A1%9E%EF%BC%9A%E5%AE%83%E4%B8%8D%E6%98%AF%E8%87%AA%E5%8A%A8%E5%8F%91%E7%94%9F%E7%9A%84%EF%BC%8C%E4%B9%9F%E4%B8%8D%E4%BC%9A%E8%87%AA%E5%8A%A8%E9%81%BF%E5%85%8D">¶</a></h4><pre><code>臂        fast 单独跑    排在 slow(3s) 后面    倍数
+A（各自独立额度）    127 ms         135 ms        1.1x
+B（共享 concurrency_id='cpu'，额度 1）
+                 122 ms        2789 ms       22.8x
+</code></pre>
+<p>两个臂的代码差别只有一处：<code>.click(..., concurrency_id="cpu", concurrency_limit=1)</code>。</p>
+<ul>
+<li><strong>臂 A</strong>（Gradio 默认）：<code>slow</code> 和 <code>fast</code> 是两个独立端点，各有自己的额度，所以 3 秒的慢请求几乎没影响快请求（+9 ms）。我在本节第一版里断言"慢的会定义快的体验"——<strong>在默认配置下这是错的</strong>。</li>
+<li><strong>臂 B</strong>：一旦共享额度且额度为 1，<code>fast</code> 被拖慢 <strong>22.8 倍</strong> —— 它必须等 <code>slow</code> 那 3 秒跑完。</li>
+</ul>
+<p>所以正确的说法是双向的：</p>
+<blockquote>
+<p>队头阻塞<strong>不会自动发生</strong>（默认各端点独立），也<strong>不会自动避免</strong>（你一限额就可能造出它）。
+而在 2 vCPU 上你<strong>必须</strong>限额（否则 N 个并发请求一起抢两个核），于是你就必须显式决定<strong>谁和谁共享额度</strong>。</p>
+</blockquote>
+<p>实践上的配法：把吃 CPU 的端点放进同一个 <code>concurrency_id</code> 并给够额度；把慢的、可以让人等的端点（比如长文本生成）单独放一个 id、额度 1，这样它排队排的是它自己，不是别人。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c011"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="4.-%E9%98%9F%E5%88%97%E5%8F%82%E6%95%B0%E9%80%9F%E6%9F%A5%EF%BC%8C%E4%BB%A5%E5%8F%8A%E5%85%8D%E8%B4%B9%E5%88%9B%E7%A9%BA%E9%97%B4%E4%B8%8A%E8%AF%A5%E6%80%8E%E4%B9%88%E5%A1%AB">4. 队列参数速查，以及免费创空间上该怎么填<a class="anchor-link" href="#4.-%E9%98%9F%E5%88%97%E5%8F%82%E6%95%B0%E9%80%9F%E6%9F%A5%EF%BC%8C%E4%BB%A5%E5%8F%8A%E5%85%8D%E8%B4%B9%E5%88%9B%E7%A9%BA%E9%97%B4%E4%B8%8A%E8%AF%A5%E6%80%8E%E4%B9%88%E5%A1%AB">¶</a></h2><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>写在哪</th>
+<th>作用</th>
+<th>免费创空间（2 vCPU）建议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>concurrency_limit</code></td>
+<td>事件监听器（<code>.click(...)</code>）或 <code>Interface(...)</code></td>
+<td><strong>这个端点</strong>同时最多跑几个</td>
+<td>看你优化哪个指标：<strong>人均等待</strong>最短 → 约等于核数（<code>2</code>）；<strong>最后一个人等多久</strong>最短、且大家体验一致 → 放大到并发数。第 3 节的表格把这两个指标分开列了</td>
+</tr>
+<tr>
+<td><code>default_concurrency_limit</code></td>
+<td><code>demo.queue(...)</code></td>
+<td>没写 <code>concurrency_limit</code> 的端点的默认值</td>
+<td>显式写出来，不要靠默认</td>
+</tr>
+<tr>
+<td><code>max_size</code></td>
+<td><code>demo.queue(max_size=n)</code></td>
+<td>队列最长多少；满了直接拒绝</td>
+<td>设一个有限值，比如 <code>20</code>。不设 = 无限排队 = 用户等到超时</td>
+</tr>
+<tr>
+<td><code>concurrency_id</code></td>
+<td>事件监听器</td>
+<td>多个端点<strong>共享</strong>一份额度</td>
+<td>把所有吃 CPU 的端点设成同一个 id</td>
+</tr>
+<tr>
+<td><code>max_threads</code></td>
+<td><code>launch(max_threads=n)</code></td>
+<td>同步函数的线程池大小</td>
+<td>一般不用动</td>
+</tr>
+<tr>
+<td><code>api_open</code></td>
+<td><code>launch(api_open=False)</code></td>
+<td>关掉 <code>/info</code> 和程序化调用</td>
+<td>⚠️ 想减少 12.3 节那种暴露就设 <code>False</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>一条结论上的纪律</strong>：<code>concurrency_limit</code> 调不出 CPU 里没有的算力。第 3 节实测的四种配置里，墙钟最好和最差只差 <strong>1.34 倍</strong>，而且最好的那个也只比"完全串行"快 13% —— 因为这些请求是 CPU 密集的，两个核就那么多。</p>
+<p>但"调大没用"这个说法要分两个指标看，第 3 节的表格里它们<strong>方向相反</strong>：放大到 8 让<strong>最后一个人</strong>等得更短、而且所有人等得一样长；收到 2 让<strong>人均</strong>等待更短、但有人等得明显更久。所以这个参数是在"平均快"和"公平且可预期"之间选，不是在"快"和"慢"之间选。</p>
+<p>下面把"该填什么"写成代码，顺手验证 <code>max_size</code> 真的会拒绝请求。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c012">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ----- 免费创空间的推荐配置，并验证 max_size 真的生效</span>
+<span class="k">with</span> <span class="n">gr</span><span class="o">.</span><span class="n">Blocks</span><span class="p">()</span> <span class="k">as</span> <span class="n">d</span><span class="p">:</span>
+    <span class="n">i</span><span class="p">,</span> <span class="n">o</span> <span class="o">=</span> <span class="n">gr</span><span class="o">.</span><span class="n">Textbox</span><span class="p">(),</span> <span class="n">gr</span><span class="o">.</span><span class="n">Number</span><span class="p">()</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">gr</span><span class="o">.</span><span class="n">Button</span><span class="p">(</span><span class="s2">"预测"</span><span class="p">)</span>
+    <span class="n">b</span><span class="o">.</span><span class="n">click</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">1.5</span><span class="p">),</span> <span class="n">predict</span><span class="p">(</span><span class="n">x</span><span class="p">))[</span><span class="mi">1</span><span class="p">],</span> <span class="n">i</span><span class="p">,</span> <span class="n">o</span><span class="p">,</span>
+            <span class="n">api_name</span><span class="o">=</span><span class="s2">"predict"</span><span class="p">,</span>
+            <span class="n">concurrency_limit</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>            <span class="c1"># ← 2 vCPU</span>
+            <span class="n">concurrency_id</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">)</span>           <span class="c1"># ← 所有吃 CPU 的端点共享这份额度</span>
+<span class="n">d</span><span class="o">.</span><span class="n">queue</span><span class="p">(</span><span class="n">max_size</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">default_concurrency_limit</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>     <span class="c1"># ← 队列最多 3 个在等</span>
+<span class="n">_</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">launch</span><span class="p">(</span><span class="n">prevent_thread_lock</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">share</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                   <span class="n">server_name</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">server_port</span><span class="o">=</span><span class="n">free_port</span><span class="p">())</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">hit</span><span class="p">(</span><span class="n">i</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">SEQ</span><span class="p">,</span> <span class="n">api_name</span><span class="o">=</span><span class="s2">"/predict"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="s2">"ok"</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="mi">50</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="k">with</span> <span class="n">ThreadPoolExecutor</span><span class="p">(</span><span class="n">max_workers</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
+    <span class="n">outs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">ex</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">hit</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">)))</span>
+<span class="n">d</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"12 个并发打一个 concurrency_limit=2 / max_size=3 的服务:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">Counter</span><span class="p">(</span><span class="n">outs</span><span class="p">)</span><span class="o">.</span><span class="n">most_common</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2"> 次  </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">→ max_size 的意义：队列满了**立刻失败**，而不是让第 12 个人排队 9 秒。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   对用户来说，'现在人多请稍后'比'转圈十秒钟'是更好的体验。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c013"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="5.-%E6%9C%AC%E8%8A%82%E8%A6%81%E8%AE%B0%E4%BD%8F%E7%9A%84">5. 本节要记住的<a class="anchor-link" href="#5.-%E6%9C%AC%E8%8A%82%E8%A6%81%E8%AE%B0%E4%BD%8F%E7%9A%84">¶</a></h2><ol>
+<li><strong><code>share=True</code> 的服务跑在你本机，流量过第三方中继，72 小时过期，默认无鉴权。</strong> 它是"给同事看五分钟"的工具，不是部署方案。</li>
+<li><strong><code>auth=</code> 是真的服务端鉴权</strong>（实测裸 HTTP 被挡），但 <code>/info</code> 这类元数据端点要单独确认。要彻底关掉程序化调用用 <code>api_open=False</code>。</li>
+<li><strong>8 个并发请求的墙钟是单请求的 9.4 倍，不是 1 倍。</strong> 服务是 FastAPI，但你的函数是同步的、CPU 是有限的 —— "异步框架"不等于"并行执行"。</li>
+<li><strong><code>concurrency_limit</code> 调不出 CPU 里没有的算力</strong>（实测四种配置只差 1.34x），而且它在"人均等待"和"最后一个人等多久"之间是个<strong>取舍</strong>，不是单调的快慢。
+4b. <strong>测并发之前先把基准测对。</strong> 本节第一版用"头两次调用取平均、不热身"做基准，把基准放大了 <strong>5.2 倍</strong>，于是整张并发表格都在和一个假数字比，结论完全反了。</li>
+<li><strong>不同 <code>api_name</code> 共享队列额度。</strong> 一个慢端点会定义所有端点的体验 —— 用 <code>concurrency_id</code> 显式分组。</li>
+<li><strong><code>max_size</code> 要设。</strong> 快速失败比无限排队更尊重用户。</li>
+<li><strong>Demo 的瓶颈通常不是模型，是队列。</strong> 12.1 节测过框架开销占端到端的比例，本节测的是并发额度 —— 两次都是"模型之外的东西决定了体验"。</li>
+</ol>
+<p>下一节把它真的部署到魔搭创空间。</p>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../12-demo__12-4.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="12-demo__12.3-interface-components.html">← 12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a>
+<a class="next" href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11.7　大模型作科研助手：工具调用与 Agent — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../11-alignment__11-7.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a class="active" href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 11 章　对齐与推理模型 / 11.7　大模型作科研助手：工具调用与 Agent</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="11.7%E3%80%80%E5%A4%A7%E6%A8%A1%E5%9E%8B%E4%BD%9C%E7%A7%91%E7%A0%94%E5%8A%A9%E6%89%8B%EF%BC%9A%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8%E4%B8%8E-Agent">11.7　大模型作科研助手：工具调用与 Agent<a class="anchor-link" href="#11.7%E3%80%80%E5%A4%A7%E6%A8%A1%E5%9E%8B%E4%BD%9C%E7%A7%91%E7%A0%94%E5%8A%A9%E6%89%8B%EF%BC%9A%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8%E4%B8%8E-Agent">¶</a></h1><blockquote>
+<p>HF 课程无对应节，本课程新增。<strong>这一节是整章的答案。</strong></p>
+</blockquote>
+<p>前面六节的故事线是这样的：</p>
+<table>
+<thead>
+<tr>
+<th>节</th>
+<th>发现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11.1</td>
+<td>0.5B 模型<strong>算不对</strong> GC 含量、数不清 ATG，加长输出也救不回来</td>
+</tr>
+<tr>
+<td>11.3</td>
+<td><code>pass@k</code> 说明正确答案<strong>基本不在</strong>它的采样空间里</td>
+</tr>
+<tr>
+<td>11.5</td>
+<td>GRPO 能把格式刷好，<strong>但算不准这件事没解决</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>然后这一节说：那就别让它算。</strong></p>
+<pre><code>   ❌ 让模型算      "这段序列的 GC 含量是多少" → 模型心算 → 46%（错）
+   ✅ 让模型调用    "这段序列的 GC 含量是多少" → 模型写出 gc_content(...) → 程序算 → 53%（对）
+</code></pre>
+<blockquote>
+<p>⭐⭐ <strong>这一节的第一性原则：</strong>
+<strong>模型的工作是"决定做什么"，不是"做"。</strong></p>
+<p>判断方法又回到那个问题（7.9 / 8.1 / 11.3 都在问它）：<strong>这件事有闭式解吗？</strong></p>
+<ul>
+<li>有 → 写成工具，让模型<strong>调用</strong>它；</li>
+<li>没有 → 那才是模型该出手的地方。</li>
+</ul>
+<p>本章花了五节教你怎么用 RL 逼一个模型学会一件它本来就不该做的事。
+<strong>这不是浪费 —— 这是为了让你有资格说出"所以不该这么做"。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%B8%80%E3%80%81%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8%E7%9A%84%E6%9C%BA%E5%88%B6%EF%BC%9A%E5%AE%83%E4%BB%8D%E7%84%B6%E5%8F%AA%E6%98%AF%E5%9C%A8%E7%94%9F%E6%88%90%E6%96%87%E6%9C%AC">一、工具调用的机制：它仍然只是在生成文本<a class="anchor-link" href="#%E4%B8%80%E3%80%81%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8%E7%9A%84%E6%9C%BA%E5%88%B6%EF%BC%9A%E5%AE%83%E4%BB%8D%E7%84%B6%E5%8F%AA%E6%98%AF%E5%9C%A8%E7%94%9F%E6%88%90%E6%96%87%E6%9C%AC">¶</a></h2><p>工具调用听起来像个新能力，其实<strong>没有任何新机制</strong>：</p>
+<ol>
+<li>把工具的 JSON Schema 塞进<strong>系统提示</strong>（<code>apply_chat_template(tools=...)</code> 干的就是这件事）；</li>
+<li>模型生成一段<strong>约定格式的文本</strong>（Qwen 用 <code>&lt;tool_call&gt;{...}&lt;/tool_call&gt;</code>）；</li>
+<li><strong>你的代码</strong>把它解析出来，<strong>你的代码</strong>执行函数；</li>
+<li>把结果以 <code>role="tool"</code> 的消息追加回对话，让模型继续说。</li>
+</ol>
+<p><strong>第 3 步永远是你的程序在做，不是模型。</strong> 这句话有两个重要后果：</p>
+<table>
+<thead>
+<tr>
+<th>后果</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工具调用的可靠性 = <strong>格式可靠性</strong></td>
+<td>模型只需要生成正确的 JSON，不需要会算 —— 这对小模型是巨大的降维</td>
+</tr>
+<tr>
+<td>⚠️ <strong>安全边界在你这里</strong></td>
+<td>模型"要求"执行什么，和你<strong>真的</strong>执行什么，是两件事。见第五部分</td>
+</tr>
+</tbody>
+</table>
+<p>先看看 <code>tools=</code> 到底在模板里展开成了什么 —— 这是第 9.2 节那套功夫的直接应用。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">re</span><span class="o">,</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="o">,</span><span class="w"> </span><span class="nn">torch</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"."</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">verify_task</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">V</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">MODEL</span> <span class="o">=</span> <span class="s2">"Qwen/Qwen2.5-0.5B-Instruct"</span>
+<span class="n">DEV</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+       <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+<span class="n">tk</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">MODEL</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">MODEL</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span><span class="p">,</span> <span class="n">attn_implementation</span><span class="o">=</span><span class="s2">"eager"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+
+<span class="n">TOOL_BY_VALUE</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"function"</span><span class="p">,</span> <span class="s2">"function"</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"gc_content"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"计算一段 DNA 序列的 GC 含量（百分比，四舍五入到整数）"</span><span class="p">,</span>
+    <span class="s2">"parameters"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+                   <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"seq"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
+                                          <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"DNA 序列，只含 ATCG"</span><span class="p">}},</span>
+                   <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"seq"</span><span class="p">]}}}</span>
+
+<span class="n">TOOL_BY_REF</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"function"</span><span class="p">,</span> <span class="s2">"function"</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"gc_content_by_id"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"计算已载入序列的 GC 含量。seq_id 是用户消息里给出的序列编号。"</span><span class="p">,</span>
+    <span class="s2">"parameters"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+                   <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"seq_id"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
+                                             <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"序列编号，例如 S003"</span><span class="p">}},</span>
+                   <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"seq_id"</span><span class="p">]}}}</span>
+
+<span class="n">demo</span> <span class="o">=</span> <span class="n">tk</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span>
+    <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"S001 的 GC 含量是多少？"</span><span class="p">}],</span>
+    <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">TOOL_BY_REF</span><span class="p">],</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">add_generation_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"=== tools= 展开后的完整提示 ==="</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">demo</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"=== 提示长度 ==="</span><span class="p">)</span>
+<span class="n">n_with</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">(</span><span class="n">demo</span><span class="p">)[</span><span class="s2">"input_ids"</span><span class="p">])</span>
+<span class="n">n_without</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">(</span><span class="n">tk</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span>
+    <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"S001 的 GC 含量是多少？"</span><span class="p">}],</span>
+    <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">add_generation_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">))[</span><span class="s2">"input_ids"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"带 tools: </span><span class="si">{</span><span class="n">n_with</span><span class="si">}</span><span class="s2"> token | 不带: </span><span class="si">{</span><span class="n">n_without</span><span class="si">}</span><span class="s2"> token | 工具描述开销 </span><span class="si">{</span><span class="n">n_with</span><span class="o">-</span><span class="n">n_without</span><span class="si">}</span><span class="s2"> token"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<blockquote>
+<p>⚠️ <strong>工具描述是要花 token 的，而且每次请求都花。</strong>
+第 9.2 节量过对话模板的固定开销，这里是同一笔账的放大版 ——
+十个工具的 schema 轻松吃掉几百上千 token。
+<strong>推论</strong>：工具不是越多越好；该按场景做<strong>工具路由</strong>，只把相关的几个放进上下文。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c005"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%BA%8C%E3%80%81%E6%A0%B8%E5%BF%83%E5%AF%B9%E7%85%A7%E5%AE%9E%E9%AA%8C%EF%BC%9A%E8%87%AA%E5%B7%B1%E7%AE%97-vs-%E8%B0%83%E7%94%A8%E5%B7%A5%E5%85%B7">二、核心对照实验：自己算 vs 调用工具<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E6%A0%B8%E5%BF%83%E5%AF%B9%E7%85%A7%E5%AE%9E%E9%AA%8C%EF%BC%9A%E8%87%AA%E5%B7%B1%E7%AE%97-vs-%E8%B0%83%E7%94%A8%E5%B7%A5%E5%85%B7">¶</a></h2><p>三个臂，<strong>同一个模型、同一批 20 条序列</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>臂</th>
+<th>做法</th>
+<th>模型需要做对什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A 自己算</strong></td>
+<td>直接问答案</td>
+<td><strong>算术 + 逐碱基统计</strong></td>
+</tr>
+<tr>
+<td><strong>B 工具（按值传）</strong></td>
+<td>给 <code>gc_content(seq)</code></td>
+<td>生成 JSON + <strong>把 60 个碱基一字不错地抄进参数</strong></td>
+</tr>
+<tr>
+<td><strong>C 工具（按引用传）</strong></td>
+<td>给 <code>gc_content_by_id(seq_id)</code></td>
+<td>生成 JSON + 抄一个 4 字符编号</td>
+</tr>
+</tbody>
+</table>
+<p><strong>B 和 C 的对比是这一节最想让你看到的东西。</strong> 它测的是一个纯工程决策：</p>
+<blockquote>
+<p><strong>要不要让模型搬运数据？</strong></p>
+<p>B 让模型把序列原文抄进参数 —— 这是<strong>让模型当数据通道</strong>；
+C 只让它抄一个编号，数据留在程序侧 —— 这是<strong>让模型当控制流</strong>。</p>
+</blockquote>
+<p>逐层记录四个数：格式可解析 → 函数名对 → 参数对 → <strong>最终答案对</strong>。
+这样失败能定位到具体哪一层。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c006">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">chat</span><span class="p">(</span><span class="n">msgs</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mx</span><span class="o">=</span><span class="mi">160</span><span class="p">,</span> <span class="n">prefill</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">tk</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span><span class="n">msgs</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="n">tools</span><span class="p">,</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                               <span class="n">add_generation_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">+</span> <span class="n">prefill</span>
+    <span class="n">enc</span> <span class="o">=</span> <span class="n">tk</span><span class="p">([</span><span class="n">t</span><span class="p">],</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+        <span class="n">o</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">enc</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="n">mx</span><span class="p">,</span>
+                           <span class="n">pad_token_id</span><span class="o">=</span><span class="n">tk</span><span class="o">.</span><span class="n">pad_token_id</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">tk</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">o</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">enc</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]:],</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_call</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""从输出里抽第一个 {"name": ..., "arguments": {...}}"""</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s1">'\{[^</span><span class="si">{}</span><span class="s1">]*"name"\s*:\s*"([^"]+)"[^</span><span class="si">{}</span><span class="s1">]*"arguments"\s*:\s*(\{.*?\})\s*\}'</span><span class="p">,</span>
+                  <span class="n">text</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">S</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">m</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="s2">"arguments"</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">))}</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="s2">"arguments"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>   <span class="c1"># 名字对、参数不是合法 JSON</span>
+
+<span class="n">ITEMS</span> <span class="o">=</span> <span class="n">V</span><span class="o">.</span><span class="n">make_items</span><span class="p">(</span><span class="s2">"gc"</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">23</span><span class="p">)</span>
+<span class="n">REGISTRY</span> <span class="o">=</span> <span class="p">{</span><span class="sa">f</span><span class="s2">"S</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"seq"</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">it</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ITEMS</span><span class="p">)}</span>   <span class="c1"># 程序侧的数据</span>
+<span class="n">TOOLBOX</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"gc_content"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">seq</span><span class="p">:</span> <span class="n">V</span><span class="o">.</span><span class="n">t_gc</span><span class="p">(</span><span class="n">seq</span><span class="p">),</span>
+           <span class="s2">"gc_content_by_id"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">seq_id</span><span class="p">:</span> <span class="n">V</span><span class="o">.</span><span class="n">t_gc</span><span class="p">(</span><span class="n">REGISTRY</span><span class="p">[</span><span class="n">seq_id</span><span class="p">])}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">run_arm</span><span class="p">(</span><span class="n">arm</span><span class="p">):</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ITEMS</span><span class="p">);</span> <span class="n">ok</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">fmt</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">arg</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">final</span><span class="o">=</span><span class="mi">0</span><span class="p">);</span> <span class="n">samples</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">it</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ITEMS</span><span class="p">):</span>
+        <span class="n">sid</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"S</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">if</span> <span class="n">arm</span> <span class="o">==</span> <span class="s2">"A"</span><span class="p">:</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">chat</span><span class="p">([{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"你是生物信息学助手。直接给出答案，不要解释。"</span><span class="p">},</span>
+                        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">it</span><span class="p">[</span><span class="s2">"prompt"</span><span class="p">]}],</span> <span class="n">mx</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
+            <span class="n">samples</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">out</span><span class="p">[:</span><span class="mi">60</span><span class="p">])</span>
+            <span class="n">ok</span><span class="p">[</span><span class="s2">"final"</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">V</span><span class="o">.</span><span class="n">parse_int</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="o">==</span> <span class="n">it</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">])</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">arm</span> <span class="o">==</span> <span class="s2">"B"</span><span class="p">:</span>
+            <span class="n">user</span><span class="p">,</span> <span class="n">tools</span><span class="p">,</span> <span class="n">want</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"这段 DNA 的 GC 含量是多少？</span><span class="se">\n</span><span class="si">{</span><span class="n">it</span><span class="p">[</span><span class="s1">'seq'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                                 <span class="p">[</span><span class="n">TOOL_BY_VALUE</span><span class="p">],</span> <span class="s2">"gc_content"</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">user</span><span class="p">,</span> <span class="n">tools</span><span class="p">,</span> <span class="n">want</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"序列 </span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2"> 的 GC 含量是多少？（序列 </span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2"> 已载入系统）"</span><span class="p">,</span>
+                                 <span class="p">[</span><span class="n">TOOL_BY_REF</span><span class="p">],</span> <span class="s2">"gc_content_by_id"</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">chat</span><span class="p">([{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">user</span><span class="p">}],</span> <span class="n">tools</span><span class="o">=</span><span class="n">tools</span><span class="p">)</span>
+        <span class="n">samples</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">out</span><span class="p">[:</span><span class="mi">110</span><span class="p">])</span>
+        <span class="n">call</span> <span class="o">=</span> <span class="n">parse_call</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">call</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>                              <span class="k">continue</span>
+        <span class="n">ok</span><span class="p">[</span><span class="s2">"fmt"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">call</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">!=</span> <span class="n">want</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">call</span><span class="p">[</span><span class="s2">"arguments"</span><span class="p">],</span> <span class="nb">dict</span><span class="p">):</span> <span class="k">continue</span>
+        <span class="n">ok</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">a</span> <span class="o">=</span> <span class="n">call</span><span class="p">[</span><span class="s2">"arguments"</span><span class="p">]</span>
+        <span class="n">good</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"seq"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">==</span> <span class="n">it</span><span class="p">[</span><span class="s2">"seq"</span><span class="p">])</span> <span class="k">if</span> <span class="n">arm</span> <span class="o">==</span> <span class="s2">"B"</span> <span class="k">else</span> <span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"seq_id"</span><span class="p">)</span> <span class="o">==</span> <span class="n">sid</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">good</span><span class="p">:</span>                                  <span class="k">continue</span>
+        <span class="n">ok</span><span class="p">[</span><span class="s2">"arg"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">try</span><span class="p">:</span>                                          <span class="c1"># 真的执行工具</span>
+            <span class="n">res</span> <span class="o">=</span> <span class="n">TOOLBOX</span><span class="p">[</span><span class="n">want</span><span class="p">](</span><span class="o">**</span><span class="n">a</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">ok</span><span class="p">[</span><span class="s2">"final"</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">res</span> <span class="o">==</span> <span class="n">it</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="o">/</span> <span class="n">n</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">ok</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span> <span class="n">samples</span>
+
+<span class="n">rows</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">arm</span><span class="p">,</span> <span class="n">tag</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"自己算"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"B"</span><span class="p">,</span> <span class="s2">"工具·按值传序列"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"C"</span><span class="p">,</span> <span class="s2">"工具·按引用传 id"</span><span class="p">)]:</span>
+    <span class="n">rows</span><span class="p">[</span><span class="n">arm</span><span class="p">],</span> <span class="n">samples</span> <span class="o">=</span> <span class="n">run_arm</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">rows</span><span class="p">[</span><span class="n">arm</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"--- </span><span class="si">{</span><span class="n">arm</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2"> ---  格式 </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'fmt'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  函数名 </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span>
+          <span class="sa">f</span><span class="s2">"  参数 </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'arg'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  **最终正确率 </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'final'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">**"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">samples</span><span class="p">[:</span><span class="mi">2</span><span class="p">]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"     &gt;&gt;&gt;"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">s</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-22s</span><span class="s2"> </span><span class="si">%8s</span><span class="s2"> </span><span class="si">%8s</span><span class="s2"> </span><span class="si">%8s</span><span class="s2"> </span><span class="si">%12s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="s2">"臂"</span><span class="p">,</span> <span class="s2">"格式"</span><span class="p">,</span> <span class="s2">"函数名"</span><span class="p">,</span> <span class="s2">"参数"</span><span class="p">,</span> <span class="s2">"最终正确率"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">arm</span><span class="p">,</span> <span class="n">tag</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"自己算"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"B"</span><span class="p">,</span> <span class="s2">"工具·按值"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"C"</span><span class="p">,</span> <span class="s2">"工具·按引用"</span><span class="p">)]:</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">rows</span><span class="p">[</span><span class="n">arm</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-22s</span><span class="s2"> </span><span class="si">%8.3f</span><span class="s2"> </span><span class="si">%8.3f</span><span class="s2"> </span><span class="si">%8.3f</span><span class="s2"> </span><span class="si">%12.3f</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="n">r</span><span class="p">[</span><span class="s2">"fmt"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"arg"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"final"</span><span class="p">]))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c007"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="2.1%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A0.000-vs-1.000">2.1　实测：0.000 vs 1.000<a class="anchor-link" href="#2.1%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A0.000-vs-1.000">¶</a></h3><p>同一个 Qwen2.5-0.5B-Instruct，同一批 20 条 60bp 序列：</p>
+<table>
+<thead>
+<tr>
+<th>臂</th>
+<th>格式可解析</th>
+<th>函数名对</th>
+<th>参数对</th>
+<th><strong>最终正确率</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A 自己算</strong></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td><strong>0.000</strong></td>
+</tr>
+<tr>
+<td><strong>B 工具·按值传序列</strong></td>
+<td>1.000</td>
+<td>1.000</td>
+<td>1.000</td>
+<td><strong>1.000</strong></td>
+</tr>
+<tr>
+<td><strong>C 工具·按引用传 id</strong></td>
+<td>1.000</td>
+<td>1.000</td>
+<td>1.000</td>
+<td><strong>1.000</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>20 条全错 → 20 条全对。</strong> 这是本课程所有对照实验里差距最大的一次。</p>
+<h4 id="A-%E8%87%82%E7%9A%84%E8%BE%93%E5%87%BA%E6%9A%B4%E9%9C%B2%E4%BA%86%E6%9B%B4%E7%B3%9F%E7%9A%84%E4%BA%8B">A 臂的输出暴露了更糟的事<a class="anchor-link" href="#A-%E8%87%82%E7%9A%84%E8%BE%93%E5%87%BA%E6%9A%B4%E9%9C%B2%E4%BA%86%E6%9B%B4%E7%B3%9F%E7%9A%84%E4%BA%8B">¶</a></h4><pre><code>&gt;&gt;&gt; '35.2%'
+&gt;&gt;&gt; '35.2%'
+</code></pre>
+<p><strong>两条完全不同的序列，给了同一个答案。</strong> 再往下看，20 条里绝大多数是同一个数字。</p>
+<blockquote>
+<p>⭐⭐ <strong>这不是"算错了"，这是"没在算"。</strong>
+模型输出的是一个"GC 含量看起来该长什么样"的先验值，
+和输入的序列<strong>没有关系</strong>。</p>
+<p>这正好对上 11.1 §四 那张表：模型全面输给常数基线 ——
+因为<strong>它自己就是一个常数</strong>。
+而这件事只有看原始输出才能发现：0.000 的准确率可以是"每次都错一点"，
+也可以是"根本没看输入"，<strong>两者的处置完全不同。</strong></p>
+</blockquote>
+<h4 id="B-%E8%87%82%E7%9A%84%E6%84%8F%E5%A4%96%EF%BC%9A%E5%AE%83%E6%8A%8A-60-%E4%B8%AA%E7%A2%B1%E5%9F%BA%E4%B8%80%E5%AD%97%E4%B8%8D%E9%94%99%E5%9C%B0%E6%8A%84%E4%BA%86%E4%B8%8B%E6%9D%A5">B 臂的意外：它把 60 个碱基一字不错地抄了下来<a class="anchor-link" href="#B-%E8%87%82%E7%9A%84%E6%84%8F%E5%A4%96%EF%BC%9A%E5%AE%83%E6%8A%8A-60-%E4%B8%AA%E7%A2%B1%E5%9F%BA%E4%B8%80%E5%AD%97%E4%B8%8D%E9%94%99%E5%9C%B0%E6%8A%84%E4%BA%86%E4%B8%8B%E6%9D%A5">¶</a></h4><p>我原本预计 B 臂会在"参数对"这一列掉下来 —— 让一个 0.5B 模型逐字复制 60 个字符，
+直觉上很容易错一个。<strong>实测 1.000，一个都没错。</strong></p>
+<p>原因是两个：<strong>贪心解码</strong>（<code>do_sample=False</code>）+ <strong>复制是注意力最擅长的操作</strong>
+（第 7.19 节的归纳头：从上文找到对应位置照抄，这是 Transformer 的原生能力）。</p>
+<blockquote>
+<p>⭐ 所以这里要修正一个常见直觉：
+<strong>"让模型搬运数据"的失败模式不是抄错，是抄不完。</strong>
+60 个碱基没问题，6000 个就会撞上 <code>max_new_tokens</code> 和上下文长度 ——
+而那时的症状是<strong>截断</strong>，不是笔误。</p>
+</blockquote>
+<h4 id="%E9%82%A3-B-%E5%92%8C-C-%E8%BF%98%E6%9C%89%E5%8C%BA%E5%88%AB%E5%90%97%EF%BC%9F%E6%9C%89%EF%BC%8C%E8%80%8C%E4%B8%94%E6%98%AF%E5%B7%A5%E7%A8%8B%E4%B8%8A%E6%9B%B4%E8%A6%81%E7%B4%A7%E7%9A%84%E9%82%A3%E7%A7%8D">那 B 和 C 还有区别吗？有，而且是工程上更要紧的那种<a class="anchor-link" href="#%E9%82%A3-B-%E5%92%8C-C-%E8%BF%98%E6%9C%89%E5%8C%BA%E5%88%AB%E5%90%97%EF%BC%9F%E6%9C%89%EF%BC%8C%E8%80%8C%E4%B8%94%E6%98%AF%E5%B7%A5%E7%A8%8B%E4%B8%8A%E6%9B%B4%E8%A6%81%E7%B4%A7%E7%9A%84%E9%82%A3%E7%A7%8D">¶</a></h4><table>
+<thead>
+<tr>
+<th></th>
+<th>B 按值传</th>
+<th>C 按引用传</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>这次的正确率</td>
+<td>1.000</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>模型要生成的 token</td>
+<td>序列全文（60+）</td>
+<td>一个编号（4）</td>
+</tr>
+<tr>
+<td>序列长 6000 bp 时</td>
+<td>❌ 撞上长度上限</td>
+<td>✅ <strong>不变</strong></td>
+</tr>
+<tr>
+<td>成本</td>
+<td>和数据量成正比</td>
+<td><strong>常数</strong></td>
+</tr>
+<tr>
+<td>数据要不要进上下文</td>
+<td>要（两次：问题里 + 参数里）</td>
+<td><strong>只要一次</strong></td>
+</tr>
+<tr>
+<td>敏感数据</td>
+<td>流过模型</td>
+<td><strong>留在程序侧</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐⭐ <strong>把数据按引用传，不要让模型当数据通道。</strong>
+模型当<strong>控制流</strong>（决定调哪个工具、传哪个编号），
+你的代码当<strong>数据通路</strong>（数据从哪来、到哪去)。</p>
+<p>这一条在本课程的场景下尤其重要：
+<strong>生物序列动不动就是几千几万个碱基</strong>，按值传根本不可行。
+而且一旦接上真实实验数据库，"数据要不要流过模型"就从工程问题变成合规问题
+（见第五部分）。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%B8%89%E3%80%81%E5%AE%8C%E6%95%B4%E7%9A%84-Agent-%E5%BE%AA%E7%8E%AF%EF%BC%9A%E4%BA%94%E5%8D%81%E8%A1%8C">三、完整的 Agent 循环：五十行<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E5%AE%8C%E6%95%B4%E7%9A%84-Agent-%E5%BE%AA%E7%8E%AF%EF%BC%9A%E4%BA%94%E5%8D%81%E8%A1%8C">¶</a></h2><p>"Agent" 这个词听起来很大，拆开只有一个 <code>while</code>：</p>
+<pre><code>while True:
+    输出 = 模型(对话历史)
+    if 输出里有工具调用:
+        结果 = 执行(调用)                  ← 你的代码
+        对话历史.append(assistant 的调用)
+        对话历史.append(tool 的结果)
+    else:
+        return 输出                        ← 模型给出最终答案
+</code></pre>
+<p>真正难的三件事全在循环之外：</p>
+<table>
+<thead>
+<tr>
+<th>难点</th>
+<th>后果</th>
+<th>应对</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>终止条件</strong></td>
+<td>模型可能无限调用</td>
+<td>硬性 <code>max_turns</code>，必须有</td>
+</tr>
+<tr>
+<td><strong>错误处理</strong></td>
+<td>工具报错后模型容易卡死或瞎编</td>
+<td>把错误信息<strong>原样</strong>喂回去，让它改</td>
+</tr>
+<tr>
+<td><strong>上下文增长</strong></td>
+<td>每轮都在加消息</td>
+<td>工具结果要<strong>摘要</strong>，不能原样塞</td>
+</tr>
+</tbody>
+</table>
+<p>下面做一个两步任务：<strong>先取序列，再算 GC</strong> —— 必须调用两次工具才能答出来。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">TOOLS_AGENT</span> <span class="o">=</span> <span class="p">[</span>
+ <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"function"</span><span class="p">,</span> <span class="s2">"function"</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"get_sequence"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"按编号取出一条 DNA 序列的长度和前 10 个碱基。"</span><span class="p">,</span>
+    <span class="s2">"parameters"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+                   <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"seq_id"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"例如 S003"</span><span class="p">}},</span>
+                   <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"seq_id"</span><span class="p">]}}},</span>
+ <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"function"</span><span class="p">,</span> <span class="s2">"function"</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"gc_content_by_id"</span><span class="p">,</span>
+    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"按编号计算一条 DNA 序列的 GC 含量（整数百分比）。"</span><span class="p">,</span>
+    <span class="s2">"parameters"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
+                   <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"seq_id"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">}},</span> <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"seq_id"</span><span class="p">]}}},</span>
+<span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">tool_get_sequence</span><span class="p">(</span><span class="n">seq_id</span><span class="p">):</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">REGISTRY</span><span class="p">[</span><span class="n">seq_id</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"seq_id"</span><span class="p">:</span> <span class="n">seq_id</span><span class="p">,</span> <span class="s2">"length"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">),</span> <span class="s2">"head"</span><span class="p">:</span> <span class="n">s</span><span class="p">[:</span><span class="mi">10</span><span class="p">]}</span>   <span class="c1"># ⚠️ 只回摘要，不回全序列</span>
+
+<span class="n">AGENT_TOOLS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"get_sequence"</span><span class="p">:</span> <span class="n">tool_get_sequence</span><span class="p">,</span>
+               <span class="s2">"gc_content_by_id"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">seq_id</span><span class="p">:</span> <span class="p">{</span><span class="s2">"gc_percent"</span><span class="p">:</span> <span class="n">V</span><span class="o">.</span><span class="n">t_gc</span><span class="p">(</span><span class="n">REGISTRY</span><span class="p">[</span><span class="n">seq_id</span><span class="p">])}}</span>
+
+<span class="n">DEFAULT_SYS</span> <span class="o">=</span> <span class="s2">"你是生物信息学助手。需要数据时必须调用工具，不要自己估算。"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">max_turns</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sys_prompt</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="n">msgs</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">sys_prompt</span> <span class="ow">or</span> <span class="n">DEFAULT_SYS</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">}]</span>
+    <span class="n">trace</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">turn</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_turns</span><span class="p">):</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">chat</span><span class="p">(</span><span class="n">msgs</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="n">TOOLS_AGENT</span><span class="p">,</span> <span class="n">mx</span><span class="o">=</span><span class="mi">200</span><span class="p">)</span>
+        <span class="n">call</span> <span class="o">=</span> <span class="n">parse_call</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  [第</span><span class="si">{</span><span class="n">turn</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2">轮] 模型: </span><span class="si">{</span><span class="n">out</span><span class="p">[:</span><span class="mi">150</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">call</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>                                  <span class="c1"># 没有调用 → 当成最终答案</span>
+            <span class="k">return</span> <span class="n">out</span><span class="p">,</span> <span class="n">trace</span>
+        <span class="n">msgs</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">out</span><span class="p">})</span>
+        <span class="n">fn</span> <span class="o">=</span> <span class="n">AGENT_TOOLS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">call</span><span class="p">[</span><span class="s2">"name"</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">fn</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"没有名为 </span><span class="si">{</span><span class="n">call</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2"> 的工具，可用: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">AGENT_TOOLS</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">result</span> <span class="o">=</span> <span class="n">fn</span><span class="p">(</span><span class="o">**</span><span class="p">(</span><span class="n">call</span><span class="p">[</span><span class="s2">"arguments"</span><span class="p">]</span> <span class="ow">or</span> <span class="p">{}))</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>                        <span class="c1"># ⭐ 错误原样喂回去</span>
+                <span class="n">result</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
+        <span class="n">trace</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">call</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="n">call</span><span class="p">[</span><span class="s2">"arguments"</span><span class="p">],</span> <span class="n">result</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"           → 执行 </span><span class="si">{</span><span class="n">call</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="n">call</span><span class="p">[</span><span class="s1">'arguments'</span><span class="p">]</span><span class="si">}</span><span class="s2">) = </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">msgs</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)})</span>
+    <span class="k">return</span> <span class="s2">"（达到最大轮数仍未给出答案）"</span><span class="p">,</span> <span class="n">trace</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"两步任务：先取序列信息，再算 GC 含量</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">"="</span><span class="o">*</span><span class="mi">70</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">sid</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"S000"</span><span class="p">,</span> <span class="s2">"S001"</span><span class="p">,</span> <span class="s2">"S002"</span><span class="p">]:</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"序列 </span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2"> 有多长，它的 GC 含量是多少？"</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Q: </span><span class="si">{</span><span class="n">q</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">ans</span><span class="p">,</span> <span class="n">trace</span> <span class="o">=</span> <span class="n">agent</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  最终回答: </span><span class="si">{</span><span class="n">ans</span><span class="p">[:</span><span class="mi">150</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">truth</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">REGISTRY</span><span class="p">[</span><span class="n">sid</span><span class="p">]),</span> <span class="n">V</span><span class="o">.</span><span class="n">t_gc</span><span class="p">(</span><span class="n">REGISTRY</span><span class="p">[</span><span class="n">sid</span><span class="p">]))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  标准答案: 长度 </span><span class="si">{</span><span class="n">truth</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">, GC </span><span class="si">{</span><span class="n">truth</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">%   | 工具被调用 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">trace</span><span class="p">)</span><span class="si">}</span><span class="s2"> 次"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="3.1%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9AAgent-%E5%9C%A8%E7%AC%AC%E4%B8%80%E6%AD%A5%E4%B9%8B%E5%90%8E%E5%B0%B1%E5%81%9C%E4%BA%86">3.1　实测：Agent 在第一步之后就停了<a class="anchor-link" href="#3.1%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9AAgent-%E5%9C%A8%E7%AC%AC%E4%B8%80%E6%AD%A5%E4%B9%8B%E5%90%8E%E5%B0%B1%E5%81%9C%E4%BA%86">¶</a></h3><p>三条轨迹长得一模一样：</p>
+<pre><code>[第1轮] 模型: &lt;tool_call&gt;{"name": "get_sequence", "arguments": {"seq_id": "S000"}}&lt;/tool_call&gt;
+        → 执行得到 {'length': 60, 'head': 'CAACGGCTTC'}
+[第2轮] 模型: '序列 S000 的长度是 60 个碱基对。'          ← 答完了，GC 没问
+</code></pre>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 批量评估 Agent：两个数都对才算对</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">eval_agent</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">max_turns</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">sys_prompt</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">both</span> <span class="o">=</span> <span class="n">length_ok</span> <span class="o">=</span> <span class="n">gc_ok</span> <span class="o">=</span> <span class="n">called</span> <span class="o">=</span> <span class="n">turns</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">sid</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">split</span><span class="p">:</span>            <span class="c1"># 拆成两个单步问题 —— 不用 Agent</span>
+            <span class="n">qs</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"序列 </span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2"> 有多长？"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"序列 </span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2"> 的 GC 含量是多少？"</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">qs</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"序列 </span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2"> 有多长，它的 GC 含量是多少？"</span><span class="p">]</span>
+        <span class="n">nums</span><span class="p">,</span> <span class="n">tr_n</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">qs</span><span class="p">:</span>
+            <span class="n">ans</span><span class="p">,</span> <span class="n">trace</span> <span class="o">=</span> <span class="n">agent</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">max_turns</span><span class="o">=</span><span class="n">max_turns</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sys_prompt</span><span class="o">=</span><span class="n">sys_prompt</span><span class="p">)</span>
+            <span class="n">nums</span> <span class="o">+=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d+"</span><span class="p">,</span> <span class="n">ans</span><span class="p">)]</span>
+            <span class="n">tr_n</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">trace</span><span class="p">)</span>
+        <span class="n">L</span><span class="p">,</span> <span class="n">gc</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">REGISTRY</span><span class="p">[</span><span class="n">sid</span><span class="p">]),</span> <span class="n">V</span><span class="o">.</span><span class="n">t_gc</span><span class="p">(</span><span class="n">REGISTRY</span><span class="p">[</span><span class="n">sid</span><span class="p">])</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="p">(</span><span class="n">L</span> <span class="ow">in</span> <span class="n">nums</span><span class="p">),</span> <span class="p">(</span><span class="n">gc</span> <span class="ow">in</span> <span class="n">nums</span><span class="p">)</span>
+        <span class="n">length_ok</span> <span class="o">+=</span> <span class="n">a</span><span class="p">;</span> <span class="n">gc_ok</span> <span class="o">+=</span> <span class="n">b</span><span class="p">;</span> <span class="n">both</span> <span class="o">+=</span> <span class="p">(</span><span class="n">a</span> <span class="ow">and</span> <span class="n">b</span><span class="p">)</span>
+        <span class="n">called</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">tr_n</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">);</span> <span class="n">turns</span> <span class="o">+=</span> <span class="n">tr_n</span><span class="p">;</span> <span class="n">n</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">called</span><span class="o">=</span><span class="n">called</span><span class="o">/</span><span class="n">n</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">length_ok</span><span class="o">/</span><span class="n">n</span><span class="p">,</span> <span class="n">gc</span><span class="o">=</span><span class="n">gc_ok</span><span class="o">/</span><span class="n">n</span><span class="p">,</span> <span class="n">both</span><span class="o">=</span><span class="n">both</span><span class="o">/</span><span class="n">n</span><span class="p">,</span> <span class="n">turns</span><span class="o">=</span><span class="n">turns</span><span class="o">/</span><span class="n">n</span><span class="p">)</span>
+
+<span class="n">ids</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"S</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">)]</span>
+<span class="n">ag</span> <span class="o">=</span> <span class="n">eval_agent</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Agent 批量评估（</span><span class="si">%d</span><span class="s2"> 条，默认提示）:"</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  至少调用过一次工具      </span><span class="si">{</span><span class="n">ag</span><span class="p">[</span><span class="s1">'called'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  最终回答里出现正确长度   </span><span class="si">{</span><span class="n">ag</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  最终回答里出现正确 GC    </span><span class="si">{</span><span class="n">ag</span><span class="p">[</span><span class="s1">'gc'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  **两个都对**            </span><span class="si">{</span><span class="n">ag</span><span class="p">[</span><span class="s1">'both'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">对照：单步工具调用（§二 C 臂）最终正确率 </span><span class="si">{</span><span class="n">rows</span><span class="p">[</span><span class="s1">'C'</span><span class="p">][</span><span class="s1">'final'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      自己算（§二 A 臂）              </span><span class="si">{</span><span class="n">rows</span><span class="p">[</span><span class="s1">'A'</span><span class="p">][</span><span class="s1">'final'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      工具被调用的平均次数            </span><span class="si">{</span><span class="n">ag</span><span class="p">[</span><span class="s1">'turns'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">（这个任务需要 2 次）"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="3.3%E3%80%80%E5%A6%82%E6%9E%9C%E5%A4%9A%E6%AD%A5%E5%A4%B1%E8%B4%A5%E4%BA%86%EF%BC%8C%E4%B8%A4%E7%A7%8D%E4%BF%AE%E6%B3%95%EF%BC%88%E9%83%BD%E6%B5%8B%E4%B8%80%E9%81%8D%EF%BC%89">3.3　如果多步失败了，两种修法（都测一遍）<a class="anchor-link" href="#3.3%E3%80%80%E5%A6%82%E6%9E%9C%E5%A4%9A%E6%AD%A5%E5%A4%B1%E8%B4%A5%E4%BA%86%EF%BC%8C%E4%B8%A4%E7%A7%8D%E4%BF%AE%E6%B3%95%EF%BC%88%E9%83%BD%E6%B5%8B%E4%B8%80%E9%81%8D%EF%BC%89">¶</a></h3><p>多步任务最常见的失败不是工具调用错，而是<strong>模型拿第一个工具的结果就作答</strong> ——
+剩下那一半它直接编。两种修法，成本差很远：</p>
+<table>
+<thead>
+<tr>
+<th>修法</th>
+<th>做法</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A 加约束提示</strong></td>
+<td>在系统提示里写死"回答前必须确认每一项数据都来自工具"</td>
+<td>几乎为零，但不保证</td>
+</tr>
+<tr>
+<td><strong>B 拆成单步</strong></td>
+<td>你的代码把问题拆成两个单步问题，各调一次工具</td>
+<td>要写拆分逻辑，但<strong>确定性</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ B 其实就是第四部分那条纪律的应用：<strong>流程固定就别让模型决定顺序。</strong>
+"先取长度、再取 GC"是你已经知道的流程 —— 那它就该写在代码里，不是让模型去想。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">STRICT_SYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"你是生物信息学助手。需要数据时必须调用工具。"</span>
+              <span class="s2">"⚠️ 回答前必须确认问题里**每一项**数据都已经从工具拿到；"</span>
+              <span class="s2">"只要还有一项没拿到，就继续调用工具，不要作答，不要估算。"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-28s</span><span class="s2"> </span><span class="si">%10s</span><span class="s2"> </span><span class="si">%10s</span><span class="s2"> </span><span class="si">%10s</span><span class="s2"> </span><span class="si">%10s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="s2">"方案"</span><span class="p">,</span> <span class="s2">"长度对"</span><span class="p">,</span> <span class="s2">"GC对"</span><span class="p">,</span> <span class="s2">"两个都对"</span><span class="p">,</span> <span class="s2">"平均调用"</span><span class="p">))</span>
+<span class="n">res</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"默认提示（Agent）"</span><span class="p">,</span> <span class="n">ag</span><span class="p">)]</span>
+<span class="n">res</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"A 加约束提示（Agent）"</span><span class="p">,</span> <span class="n">eval_agent</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">sys_prompt</span><span class="o">=</span><span class="n">STRICT_SYS</span><span class="p">)))</span>
+<span class="n">res</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"B 拆成两个单步问题"</span><span class="p">,</span>   <span class="n">eval_agent</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="kc">True</span><span class="p">)))</span>
+<span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">res</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-28s</span><span class="s2"> </span><span class="si">%10.3f</span><span class="s2"> </span><span class="si">%10.3f</span><span class="s2"> </span><span class="si">%10.3f</span><span class="s2"> </span><span class="si">%10.2f</span><span class="s2">"</span>
+          <span class="o">%</span> <span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="n">r</span><span class="p">[</span><span class="s2">"length"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"gc"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"both"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"turns"</span><span class="p">]))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="3.4%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A%E5%8A%A0%E6%8F%90%E7%A4%BA%E5%AE%8C%E5%85%A8%E6%97%A0%E6%95%88%EF%BC%8C%E6%8B%86%E6%88%90%E5%8D%95%E6%AD%A5-100%25-%E6%9C%89%E6%95%88">3.4　实测：加提示完全无效，拆成单步 100% 有效<a class="anchor-link" href="#3.4%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A%E5%8A%A0%E6%8F%90%E7%A4%BA%E5%AE%8C%E5%85%A8%E6%97%A0%E6%95%88%EF%BC%8C%E6%8B%86%E6%88%90%E5%8D%95%E6%AD%A5-100%25-%E6%9C%89%E6%95%88">¶</a></h3><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>长度对</th>
+<th>GC 对</th>
+<th><strong>两个都对</strong></th>
+<th>平均调用次数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>默认提示（Agent）</td>
+<td>1.000</td>
+<td>0.250</td>
+<td><strong>0.250</strong></td>
+<td>1.00</td>
+</tr>
+<tr>
+<td><strong>A 加约束提示（Agent）</strong></td>
+<td>1.000</td>
+<td>0.250</td>
+<td><strong>0.250</strong></td>
+<td><strong>1.00</strong></td>
+</tr>
+<tr>
+<td><strong>B 拆成两个单步问题</strong></td>
+<td>1.000</td>
+<td><strong>1.000</strong></td>
+<td><strong>1.000</strong></td>
+<td><strong>2.00</strong></td>
+</tr>
+</tbody>
+</table>
+<p>A 臂的系统提示是这样写的：</p>
+<blockquote>
+<p>"⚠️ 回答前必须确认问题里<strong>每一项</strong>数据都已经从工具拿到；
+只要还有一项没拿到，就继续调用工具，不要作答，不要估算。"</p>
+</blockquote>
+<p><strong>结果：一个字的改善都没有。</strong> 0.250 → 0.250，调用次数 1.00 → 1.00。</p>
+<h4 id="%E8%BF%99%E4%B8%AA%22%E6%97%A0%E6%95%88%22%E6%AF%94-B-%E7%9A%84%22%E6%9C%89%E6%95%88%22%E6%9B%B4%E5%80%BC%E5%BE%97%E8%AE%B0%E4%BD%8F">这个"无效"比 B 的"有效"更值得记住<a class="anchor-link" href="#%E8%BF%99%E4%B8%AA%22%E6%97%A0%E6%95%88%22%E6%AF%94-B-%E7%9A%84%22%E6%9C%89%E6%95%88%22%E6%9B%B4%E5%80%BC%E5%BE%97%E8%AE%B0%E4%BD%8F">¶</a></h4><p>这是本章第二次看到同一个现象。11.1 节测到 <code>cot-prompt</code> 的输出是 <strong>1.0 token</strong> ——
+模型完全不执行"必须先逐个碱基地分析"。这里它同样不执行"必须确认每一项"。</p>
+<blockquote>
+<p>⭐⭐ <strong>小模型不执行元指令（关于"怎么回答"的指令），它只响应内容。</strong></p>
+<p>| 指令类型 | 0.5B 执行吗 | 本课程实测 |
+|---|---|---|
+| 内容指令（"这段 DNA 的 GC 含量是多少"） | ✅ | 全章 |
+| 格式指令（"只回答一个整数"） | ✅ 基本 | 11.1 解析率高 |
+| <strong>元指令</strong>（"先分析再答"、"确认完再答"） | ❌ <strong>不执行</strong> | 11.1 §3.1、本节 |</p>
+<p><strong>推论：提示工程在小模型上的天花板很低。</strong>
+很多人把"提示没效果"归因于提示写得不好，于是不停地改措辞 ——
+而本节的数据说明，这一类指令在这个规模上<strong>根本不被执行</strong>，改措辞是徒劳的。
+这也是 R1 论文"小模型不如直接蒸馏"那个结论的日常版本。</p>
+</blockquote>
+<h4 id="B-%E4%B8%BA%E4%BB%80%E4%B9%88-100%25-%E6%9C%89%E6%95%88%EF%BC%9A%E5%9B%A0%E4%B8%BA%E5%AE%83%E6%8A%8A%E4%B8%8D%E7%A1%AE%E5%AE%9A%E6%80%A7%E7%A7%BB%E5%87%BA%E4%BA%86%E6%A8%A1%E5%9E%8B">B 为什么 100% 有效：因为它把不确定性移出了模型<a class="anchor-link" href="#B-%E4%B8%BA%E4%BB%80%E4%B9%88-100%25-%E6%9C%89%E6%95%88%EF%BC%9A%E5%9B%A0%E4%B8%BA%E5%AE%83%E6%8A%8A%E4%B8%8D%E7%A1%AE%E5%AE%9A%E6%80%A7%E7%A7%BB%E5%87%BA%E4%BA%86%E6%A8%A1%E5%9E%8B">¶</a></h4><p>B 做的事只有一件：<strong>你的代码</strong>把"长度 + GC"拆成两个单步问题，各调一次工具。
+于是平均调用次数从 1.00 变成 2.00，两个都对的比例从 0.250 变成 <strong>1.000</strong>。</p>
+<blockquote>
+<p>⭐⭐ <strong>这就是第四部分那条纪律的实证：</strong>
+<strong>流程固定，就别让模型决定顺序。</strong></p>
+<p>"先取长度、再取 GC" 这个流程<strong>你已经知道了</strong>。
+把它交给模型，等于用一个概率模型去执行一件确定的事 ——
+换来的是 0.250 的正确率和一次额外的前向。</p>
+<p>⚠️ <strong>而这正是"Agent"最常见的误用。</strong> Agent 的价值在<strong>分支不确定</strong>
+（步骤数取决于中间结果、需要根据错误重试、要在很多工具里选）。
+把一个固定流程包装成 Agent，只会引入不确定性和十倍成本。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c015"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="3.2%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A%E6%89%B9%E9%87%8F%E8%AF%84%E4%BC%B0%E7%A1%AE%E8%AE%A4%E4%BA%86%E5%90%8C%E4%B8%80%E4%BB%B6%E4%BA%8B">3.2　实测：批量评估确认了同一件事<a class="anchor-link" href="#3.2%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A%E6%89%B9%E9%87%8F%E8%AF%84%E4%BC%B0%E7%A1%AE%E8%AE%A4%E4%BA%86%E5%90%8C%E4%B8%80%E4%BB%B6%E4%BA%8B">¶</a></h3><p>批量评估（12 条，默认提示）：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>至少调用过一次工具</td>
+<td><strong>1.000</strong></td>
+</tr>
+<tr>
+<td>最终回答里出现正确长度</td>
+<td><strong>1.000</strong></td>
+</tr>
+<tr>
+<td>最终回答里出现正确 GC</td>
+<td><strong>0.250</strong></td>
+</tr>
+<tr>
+<td><strong>两个都对</strong></td>
+<td><strong>0.250</strong></td>
+</tr>
+<tr>
+<td>工具被调用的平均次数</td>
+<td><strong>1.00</strong>（这个任务需要 2 次）</td>
+</tr>
+</tbody>
+</table>
+<p>对照：单步工具调用（§二 C 臂）<strong>1.000</strong>，自己算（A 臂）<strong>0.000</strong>。</p>
+<p><strong>单步任务 1.000，两步任务 0.250。</strong> 而失败的原因不是工具调用错了 ——
+格式、函数名、参数全对，<strong>它只是少调了一次就去作答了</strong>。</p>
+<p>那 0.250 是怎么来的？看 S001 那一条：</p>
+<blockquote>
+<p>"序列 S001 的长度是 60 个碱基对，其中 G 和 C 的比例是 45%。"</p>
+</blockquote>
+<p>标准答案正好是 45% —— <strong>它编对了。</strong>
+这个 0.250 里有多少是蒙的，我们区分不了，
+而这又回到 11.1 的教训：<strong>答案空间小的时候，蒙中的概率不低。</strong></p>
+<blockquote>
+<p>⭐⭐ <strong>多步 Agent 的头号失败模式不是"调错工具"，是"提前收工"。</strong>
+症状很有欺骗性：<strong>每一步都正确，只是步数不够</strong>，
+而缺的那一半被模型用先验补上了 —— 看起来像一个完整的回答。</p>
+<p><strong>诊断方法</strong>：记录<strong>工具被调用的次数</strong>，和任务需要的次数对比。
+本节那一列（1.00 vs 需要 2）一眼就能看出来，而只看正确率看不出来。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E5%9B%9B%E3%80%81%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E8%AF%A5%E4%B8%8A-Agent%EF%BC%8C%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E4%B8%8D%E8%AF%A5">四、什么时候该上 Agent，什么时候不该<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E8%AF%A5%E4%B8%8A-Agent%EF%BC%8C%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E4%B8%8D%E8%AF%A5">¶</a></h2><p>Agent 的每一轮都要<strong>完整重跑一次前向</strong>（上下文还更长了），所以成本是乘法级的。
+判据：</p>
+<table>
+<thead>
+<tr>
+<th>该上</th>
+<th>不该上</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>步骤数<strong>事先不知道</strong>（取决于中间结果）</td>
+<td>流程固定 → <strong>直接写脚本</strong>，不要让模型决定顺序</td>
+</tr>
+<tr>
+<td>需要<strong>根据错误重试</strong></td>
+<td>一次就能算完</td>
+</tr>
+<tr>
+<td>工具很多，需要<strong>选工具</strong></td>
+<td>只有一个工具 → 直接调，模型只负责抽参数</td>
+</tr>
+<tr>
+<td>要和人来回澄清</td>
+<td>批量处理一百万条 → 见第 10.8 节，Agent 在这个量级完全不可行</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐⭐ <strong>最常见的误用：把一个固定流程写成 Agent。</strong>
+"读文件 → 比对 → 统计 → 出图"这种流程，<strong>每一步都确定</strong>，
+让模型来决定顺序只会引入不确定性和十倍成本。
+<strong>Agent 的价值在"分支不确定"，不在"自动化"。</strong></p>
+</blockquote>
+<h3 id="%E5%9C%A8%E7%94%9F%E7%89%A9%E4%BF%A1%E6%81%AF%E5%AD%A6%E9%87%8C%E7%9C%9F%E6%AD%A3%E5%90%88%E9%80%82%E7%9A%84%E5%B7%A5%E5%85%B7%E9%9B%86">在生物信息学里真正合适的工具集<a class="anchor-link" href="#%E5%9C%A8%E7%94%9F%E7%89%A9%E4%BF%A1%E6%81%AF%E5%AD%A6%E9%87%8C%E7%9C%9F%E6%AD%A3%E5%90%88%E9%80%82%E7%9A%84%E5%B7%A5%E5%85%B7%E9%9B%86">¶</a></h3><table>
+<thead>
+<tr>
+<th>工具</th>
+<th>为什么适合</th>
+<th>对应章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>序列统计（GC、长度、组成）</td>
+<td>闭式解，模型算不准</td>
+<td>本节</td>
+</tr>
+<tr>
+<td>BLAST / 比对检索</td>
+<td>外部数据库，模型不可能记住</td>
+<td>——</td>
+</tr>
+<tr>
+<td>读码框 / ORF 查找</td>
+<td>闭式解（7.9 节那个 0.9823 的规则）</td>
+<td>7.9</td>
+</tr>
+<tr>
+<td>调用<strong>已训好的专用模型</strong></td>
+<td>⭐ 第 7.8 / 9.5 节的结论：专用小模型更准</td>
+<td>7.8 / 9.5</td>
+</tr>
+<tr>
+<td>查文献 / 读数据库</td>
+<td>事实性，模型会编</td>
+<td>——</td>
+</tr>
+<tr>
+<td>执行分析代码</td>
+<td>任意计算</td>
+<td>⚠️ 见第五部分</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐⭐ <strong>第四行是本课程前十章和这一节的接头处</strong>：
+9.5 节测出"专用小模型比指令微调的大模型准"。
+那个结论在 Agent 框架下不再是个遗憾 ——
+<strong>把专用小模型包成一个工具，让大模型调用它。</strong>
+大模型负责理解问题和组织流程，小模型负责出准确的数。
+<strong>这是目前生物领域最务实的架构。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c017"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%BA%94%E3%80%81%E2%9A%A0%EF%B8%8F-%E5%AE%89%E5%85%A8%E8%BE%B9%E7%95%8C%EF%BC%9A%E8%BF%99%E4%B8%80%E8%8A%82%E5%94%AF%E4%B8%80%E4%B8%8D%E8%83%BD%E7%9C%81%E7%9A%84%E9%83%A8%E5%88%86">五、⚠️ 安全边界：这一节唯一不能省的部分<a class="anchor-link" href="#%E4%BA%94%E3%80%81%E2%9A%A0%EF%B8%8F-%E5%AE%89%E5%85%A8%E8%BE%B9%E7%95%8C%EF%BC%9A%E8%BF%99%E4%B8%80%E8%8A%82%E5%94%AF%E4%B8%80%E4%B8%8D%E8%83%BD%E7%9C%81%E7%9A%84%E9%83%A8%E5%88%86">¶</a></h2><p>工具调用把"模型生成的文本"变成"被执行的动作"，风险的性质就变了。</p>
+<p><strong>三条硬规则：</strong></p>
+<table>
+<thead>
+<tr>
+<th>规则</th>
+<th>为什么</th>
+<th>反例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>工具参数必须校验</strong></td>
+<td>模型生成的 JSON 是<strong>不可信输入</strong>，和用户表单提交的数据同级</td>
+<td><code>seq_id</code> 直接拼进文件路径 → 路径穿越</td>
+</tr>
+<tr>
+<td><strong>永远不要 <code>eval</code>/<code>exec</code> 模型输出</strong></td>
+<td>这等于把执行权交给一个概率模型</td>
+<td>"让模型写分析代码然后跑" —— 要跑就跑在<strong>隔离环境</strong>里</td>
+</tr>
+<tr>
+<td><strong>有副作用的操作要人确认</strong></td>
+<td>删文件、写数据库、提交任务、花钱</td>
+<td>模型"决定"重跑一个 GPU 任务</td>
+</tr>
+</tbody>
+</table>
+<p>本节的 <code>agent()</code> 里体现了两条：</p>
+<ul>
+<li>工具用<strong>白名单字典</strong> <code>AGENT_TOOLS</code> 查找，而不是 <code>getattr(module, name)</code>；</li>
+<li><code>REGISTRY[seq_id]</code> 查不到会抛 <code>KeyError</code>，被捕获后以 <code>error</code> 消息喂回去 ——
+<strong>模型拿到的是错误信息，不是程序崩溃</strong>。</li>
+</ul>
+<blockquote>
+<p>⚠️ 但本节的实现<strong>不足以上生产</strong>，缺的东西要说清楚：
+参数没有做类型/范围校验、工具结果没有长度上限、没有超时、没有速率限制。
+<strong>这些不是"工程细节"，是工具调用的主要失效面。</strong></p>
+</blockquote>
+<p>另外一条和本课程数据有关的：</p>
+<blockquote>
+<p>本课程所有数据都是<strong>公开的生物序列数据</strong>，不涉及个人信息和湿实验记录。
+一旦你的工具接上真实的实验数据库、样本信息或患者数据，
+<strong>"模型能看到什么"就变成一个合规问题</strong> —— 那时工具的边界就是数据的边界。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E5%85%AD%E3%80%81%E6%9C%AC%E8%8A%82%E8%A6%81%E7%82%B9">六、本节要点<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E6%9C%AC%E8%8A%82%E8%A6%81%E7%82%B9">¶</a></h2>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c019"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<ol>
+<li>⭐⭐ <strong>模型的工作是"决定做什么"，不是"做"。</strong>
+实测：自己算 <strong>0.000</strong>，调用工具 <strong>1.000</strong>。这是本课程差距最大的一次对照。</li>
+<li>⭐⭐ <strong>0.000 的准确率要看原始输出才知道病因。</strong>
+A 臂对不同序列给出同一个 <code>35.2%</code> —— <strong>它不是算错，是没在算</strong>，
+输出的是一个先验值。这也解释了 11.1 的"模型全面输给常数基线"：<strong>它自己就是常数。</strong></li>
+<li><strong>工具调用没有新机制</strong>：schema 进系统提示、模型生成约定格式的文本、
+<strong>你的代码</strong>解析并执行、结果以 <code>role="tool"</code> 回灌。
+所以工具调用的可靠性 = <strong>格式可靠性</strong>，这对小模型是巨大的降维。</li>
+<li>⭐⭐ <strong>按引用传数据，不要让模型当数据通道。</strong>
+B 和 C 这次都是 1.000，但 C 的成本是<strong>常数</strong>（抄 4 个字符），
+B 的成本和数据量成正比（抄 60 个碱基，6000 个就不行了）。
+生物序列动不动几万个碱基 —— <strong>这一条在本领域是硬约束。</strong></li>
+<li>⚠️ <strong>多步 Agent 的头号失败是"提前收工"</strong>，不是调错工具。
+实测单步 1.000、两步 <strong>0.250</strong>，而工具调用次数 <strong>1.00 vs 需要 2</strong>。
+<strong>诊断要记录调用次数，只看正确率看不出来。</strong></li>
+<li>⚠️⚠️ <strong>小模型不执行元指令。</strong> 加约束提示后：0.250 → <strong>0.250</strong>，毫无改善。
+和 11.1 的 <code>cot-prompt</code> 输出 1.0 token 是同一个现象。
+<strong>提示工程在小模型上的天花板很低，不停改措辞是徒劳的。</strong></li>
+<li>⭐⭐ <strong>拆成单步 → 1.000。流程固定就别让模型决定顺序。</strong>
+Agent 的价值在"分支不确定"，不在"自动化"。</li>
+<li>⭐⭐ <strong>把第 7.8/9.5 节那个遗憾变成架构</strong>：9.5 实测专用小模型 MCC 0.7448
+高于指令微调的 0.5507。<strong>那就把专用模型包成工具让大模型调用</strong> ——
+准确率归小模型，理解问题和组织流程归大模型。
+<strong>这是目前生物领域最务实的架构。</strong></li>
+<li>⚠️ <strong>工具描述要花 token</strong>：本节一个工具的 schema 就是 <strong>167 token</strong>，每次请求都花。
+十个工具轻松上千 —— <strong>按场景做工具路由，不要全塞进去。</strong></li>
+<li>⚠️ <strong>安全边界</strong>：工具参数是不可信输入必须校验；<strong>永远不要 <code>eval</code> 模型输出</strong>；
+有副作用的操作要人确认；工具用<strong>白名单字典</strong>查找而不是 <code>getattr</code>。
+本节的实现<strong>不足以上生产</strong>（没有类型校验、没有超时、没有结果长度上限）——
+这些不是工程细节，是工具调用的主要失效面。</li>
+</ol>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../11-alignment__11-7.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="11-alignment__11.6-dpo.html">← 11.6　DPO 偏好优化：把序列设计变成偏好问题</a>
+<a class="next" href="11-alignment__11.8-summary.html">11.8　本章小结与小测验 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

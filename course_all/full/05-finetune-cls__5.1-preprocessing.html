@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5.1　数据预处理 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../05-finetune-cls__5-1.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a class="active" href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 5 章　分类微调：第一个完整训练 / 5.1　数据预处理</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="5.1%E3%80%80%E6%95%B0%E6%8D%AE%E9%A2%84%E5%A4%84%E7%90%86">5.1　数据预处理<a class="anchor-link" href="#5.1%E3%80%80%E6%95%B0%E6%8D%AE%E9%A2%84%E5%A4%84%E7%90%86">¶</a></h1><blockquote>
+<p>第 5 章　分类微调：第一个完整训练
+对应 HF 课程 3.2「预处理数据」
+上一节：<a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5 k-mer vs BPE 实证对比</a></p>
+</blockquote>
+<hr/>
+<h2 id="%E7%AC%AC-5-%E7%AB%A0%E8%A6%81%E5%81%9A%E4%BB%80%E4%B9%88">第 5 章要做什么<a class="anchor-link" href="#%E7%AC%AC-5-%E7%AB%A0%E8%A6%81%E5%81%9A%E4%BB%80%E4%B9%88">¶</a></h2><p><strong>训练你的第一个真模型。</strong></p>
+<p>前四章打的全是地基：Transformer 原理（第 2 章）、数据处理（第 3 章）、分词（第 4 章）。
+这一章把它们串起来，完整走一遍<strong>微调</strong>流程。</p>
+<h3 id="%E4%BB%BB%E5%8A%A1%EF%BC%9A%E6%A0%B8%E5%BF%83%E5%90%AF%E5%8A%A8%E5%AD%90%E8%AF%86%E5%88%AB">任务：核心启动子识别<a class="anchor-link" href="#%E4%BB%BB%E5%8A%A1%EF%BC%9A%E6%A0%B8%E5%BF%83%E5%90%AF%E5%8A%A8%E5%AD%90%E8%AF%86%E5%88%AB">¶</a></h3><pre><code>输入：一段 300 bp 的 DNA 序列
+输出：它是不是核心启动子？（二分类）
+</code></pre>
+<p>这是课程的<strong>主线任务</strong> —— 第 4.5 节做分词对比时用的就是它，
+第 7.8 节还会回来用更完整的方式做一遍。</p>
+<h3 id="%E4%B8%BA%E4%BB%80%E4%B9%88%E4%BB%8E%22%E5%BE%AE%E8%B0%83%22%E5%BC%80%E5%A7%8B%EF%BC%8C%E8%80%8C%E4%B8%8D%E6%98%AF%22%E4%BB%8E%E9%9B%B6%E8%AE%AD%E7%BB%83%22">为什么从"微调"开始，而不是"从零训练"<a class="anchor-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%BB%8E%22%E5%BE%AE%E8%B0%83%22%E5%BC%80%E5%A7%8B%EF%BC%8C%E8%80%8C%E4%B8%8D%E6%98%AF%22%E4%BB%8E%E9%9B%B6%E8%AE%AD%E7%BB%83%22">¶</a></h3><table>
+<thead>
+<tr>
+<th></th>
+<th>从零预训练</th>
+<th>微调</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据需求</td>
+<td>百万级</td>
+<td><strong>几千条就行</strong></td>
+</tr>
+<tr>
+<td>算力需求</td>
+<td>多卡几天</td>
+<td><strong>单卡几分钟</strong></td>
+</tr>
+<tr>
+<td>效果</td>
+<td>取决于数据量</td>
+<td><strong>通常更好</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>迁移学习</strong>是深度学习最实用的思想：
+别人花大算力在海量数据上学到的"序列理解能力"，
+你只要在自己的小数据上调一调，就能拿来用。</p>
+<p>第 7 章我们会从零预训练，到时候你就能对比出微调有多划算。</p>
+</blockquote>
+<h3 id="%E6%9C%AC%E7%AB%A0%E5%9B%9B%E8%8A%82">本章四节<a class="anchor-link" href="#%E6%9C%AC%E7%AB%A0%E5%9B%9B%E8%8A%82">¶</a></h3><table>
+<thead>
+<tr>
+<th>节</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>5.1</strong>（本节）</td>
+<td>数据预处理：分词、动态 padding、字段命名</td>
+</tr>
+<tr>
+<td>5.2</td>
+<td>用 <code>Trainer</code> 微调 + 评估指标怎么选</td>
+</tr>
+<tr>
+<td>5.3</td>
+<td>手写训练循环，看清 <code>Trainer</code> 做了什么</td>
+</tr>
+<tr>
+<td>5.4</td>
+<td>读懂学习曲线，诊断训练问题</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E3%80%81%E5%8A%A0%E8%BD%BD%E6%95%B0%E6%8D%AE">一、加载数据<a class="anchor-link" href="#%E4%B8%80%E3%80%81%E5%8A%A0%E8%BD%BD%E6%95%B0%E6%8D%AE">¶</a></h2><p>用第 3 章学的 <code>datasets</code> 库。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataset_snapshot_download</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+
+<span class="n">d</span> <span class="o">=</span> <span class="n">dataset_snapshot_download</span><span class="p">(</span><span class="s2">"RflyUT/biollm-gene-instruction"</span><span class="p">,</span>
+                              <span class="n">allow_patterns</span><span class="o">=</span><span class="p">[</span><span class="s2">"core_promoter_300.jsonl"</span><span class="p">])</span>
+<span class="n">raw</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"json"</span><span class="p">,</span> <span class="n">data_files</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">d</span><span class="si">}</span><span class="s2">/core_promoter_300.jsonl"</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"train"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"原始数据: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> 条"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"字段: </span><span class="si">{</span><span class="n">raw</span><span class="o">.</span><span class="n">column_names</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"一条样本:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">raw</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)[:</span><span class="mi">70</span><span class="p">]</span><span class="si">}{</span><span class="s1">'...'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">70</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">标签分布: </span><span class="si">{</span><span class="nb">dict</span><span class="p">(</span><span class="n">Counter</span><span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="s1">'output'</span><span class="p">]))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">lens</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">"input"</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">)]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"序列长度: 全部 </span><span class="si">{</span><span class="nb">set</span><span class="p">(</span><span class="n">lens</span><span class="p">)</span><span class="si">}</span><span class="s2"> bp"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<blockquote>
+<p>📌 <strong>这份数据是"指令格式"的</strong>（<code>instruction</code> / <code>input</code> / <code>output</code>），
+原本是给第 9 章指令微调用的。</p>
+<p>做分类任务，我们只需要 <code>input</code>（序列）和 <code>output</code>（标签）两个字段，
+而且要把文本标签转成整数。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 转成标准的分类数据集格式 ----------</span>
+<span class="n">LABEL_NAMES</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Non-promoter"</span><span class="p">,</span> <span class="s2">"promoter"</span><span class="p">]</span>
+<span class="n">LABEL2ID</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">LABEL_NAMES</span><span class="p">)}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">to_classification</span><span class="p">(</span><span class="n">example</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"seq"</span><span class="p">:</span> <span class="n">example</span><span class="p">[</span><span class="s2">"input"</span><span class="p">],</span> <span class="s2">"label"</span><span class="p">:</span> <span class="n">LABEL2ID</span><span class="p">[</span><span class="n">example</span><span class="p">[</span><span class="s2">"output"</span><span class="p">]]}</span>
+
+<span class="n">ds</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">to_classification</span><span class="p">,</span> <span class="n">remove_columns</span><span class="o">=</span><span class="n">raw</span><span class="o">.</span><span class="n">column_names</span><span class="p">)</span>
+
+<span class="c1"># 转成 ClassLabel 类型（3.1 节讲过：分层抽样和 Trainer 都需要）</span>
+<span class="n">ds</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">cast_column</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,</span> <span class="nb">__import__</span><span class="p">(</span><span class="s2">"datasets"</span><span class="p">)</span><span class="o">.</span><span class="n">ClassLabel</span><span class="p">(</span><span class="n">names</span><span class="o">=</span><span class="n">LABEL_NAMES</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">ds</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">label 的类型: </span><span class="si">{</span><span class="n">ds</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="s1">'label'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"第一条: seq=</span><span class="si">{</span><span class="n">ds</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'seq'</span><span class="p">][:</span><span class="mi">50</span><span class="p">]</span><span class="si">}</span><span class="s2">...  label=</span><span class="si">{</span><span class="n">ds</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'label'</span><span class="p">]</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">LABEL_NAMES</span><span class="p">[</span><span class="n">ds</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'label'</span><span class="p">]]</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c006">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 划分数据集 ----------</span>
+<span class="c1"># ⚠️ 3.3 节的教训：生物序列不能随便随机划分</span>
+<span class="c1">#    但这份数据的序列是从基因组不同位置取的独立片段，</span>
+<span class="c1">#    而且我们先做一次同源性体检再决定</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">kmer_set</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">6</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">-</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">jaccard</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">a</span> <span class="o">&amp;</span> <span class="n">b</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">a</span> <span class="o">|</span> <span class="n">b</span><span class="p">)</span> <span class="k">if</span> <span class="n">a</span> <span class="ow">and</span> <span class="n">b</span> <span class="k">else</span> <span class="mf">0.0</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">random</span><span class="o">,</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">sample_idx</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ds</span><span class="p">)),</span> <span class="mi">300</span><span class="p">)</span>
+<span class="n">sets</span> <span class="o">=</span> <span class="p">[</span><span class="n">kmer_set</span><span class="p">(</span><span class="n">ds</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">"seq"</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">sample_idx</span><span class="p">]</span>
+<span class="n">sims</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">jaccard</span><span class="p">(</span><span class="n">sets</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">sets</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+                 <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">300</span><span class="p">)</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="mi">300</span><span class="p">)])</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"同源性体检（抽样 300 条，两两比较）:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  相似度中位数 : </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">sims</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  &gt;0.3 的比例  : </span><span class="si">{</span><span class="p">(</span><span class="n">sims</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0.3</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.4%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  &gt;0.5 的比例  : </span><span class="si">{</span><span class="p">(</span><span class="n">sims</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0.5</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.4%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  最大相似度   : </span><span class="si">{</span><span class="n">sims</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">dup</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ds</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ds</span><span class="p">[</span><span class="s2">"seq"</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">完全重复的序列: </span><span class="si">{</span><span class="n">dup</span><span class="si">}</span><span class="s2"> 条 (</span><span class="si">{</span><span class="n">dup</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">ds</span><span class="p">)</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"""</span>
+<span class="s2">结论:</span>
+<span class="s2">  · 同源性【很低】—— 最大相似度才 </span><span class="si">{</span><span class="n">sims</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">，没有一对超过 0.3</span>
+<span class="s2">    这合理：启动子序列取自基因组不同位置，彼此本来就不相关</span>
+<span class="s2">  · 完全重复 </span><span class="si">{</span><span class="n">dup</span><span class="si">}</span><span class="s2"> 条，占 </span><span class="si">{</span><span class="n">dup</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">ds</span><span class="p">)</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">，可以忽略</span>
+<span class="s2">    （如果占比高，就要按 3.3 节的方法做分组划分了）</span>
+
+<span class="si">{</span><span class="s1">'✅ 这份数据可以放心随机划分'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sims</span><span class="o">&gt;</span><span class="mf">0.5</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0.001</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="n">dup</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">ds</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0.01</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'⚠️ 需要按同源性聚类划分'</span><span class="si">}</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># 规模控制：取子集让实验能在 CPU/单卡上快速跑完</span>
+<span class="n">N</span> <span class="o">=</span> <span class="mi">4000</span>
+<span class="n">small</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">N</span><span class="p">))</span>
+
+<span class="n">split</span> <span class="o">=</span> <span class="n">small</span><span class="o">.</span><span class="n">train_test_split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">stratify_by_column</span><span class="o">=</span><span class="s2">"label"</span><span class="p">)</span>
+<span class="n">train_ds</span><span class="p">,</span> <span class="n">eval_ds</span> <span class="o">=</span> <span class="n">split</span><span class="p">[</span><span class="s2">"train"</span><span class="p">],</span> <span class="n">split</span><span class="p">[</span><span class="s2">"test"</span><span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"训练集 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">train_ds</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> 条"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"验证集 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">eval_ds</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> 条"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">标签比例:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  训练集: </span><span class="si">{</span><span class="nb">dict</span><span class="p">(</span><span class="n">Counter</span><span class="p">(</span><span class="n">train_ds</span><span class="p">[</span><span class="s1">'label'</span><span class="p">]))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  验证集: </span><span class="si">{</span><span class="nb">dict</span><span class="p">(</span><span class="n">Counter</span><span class="p">(</span><span class="n">eval_ds</span><span class="p">[</span><span class="s1">'label'</span><span class="p">]))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  → 分层抽样保证了比例一致 ✅"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%8C%E3%80%81%E5%88%86%E8%AF%8D">二、分词<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E5%88%86%E8%AF%8D">¶</a></h2><p>用 DNABERT-2 的分词器（第 4 章讲过，它是 BPE，词表 4096）。</p>
+<p><strong>铁律重申</strong>（2.2 节、4.1 节都强调过）：
+<strong>用哪个模型，就必须用它配套的分词器。</strong></p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span>
+
+<span class="n">MODEL_NAME</span> <span class="o">=</span> <span class="s2">"RflyUT/DNABERT-2-117M"</span>
+<span class="n">tok</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">MODEL_NAME</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"分词器: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">tok</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"词表大小: </span><span class="si">{</span><span class="n">tok</span><span class="o">.</span><span class="n">vocab_size</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"特殊 token: </span><span class="si">{</span><span class="n">tok</span><span class="o">.</span><span class="n">all_special_tokens</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">demo</span> <span class="o">=</span> <span class="n">train_ds</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"seq"</span><span class="p">]</span>
+<span class="n">enc</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="n">demo</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"原序列 (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">demo</span><span class="p">)</span><span class="si">}</span><span class="s2"> bp): </span><span class="si">{</span><span class="n">demo</span><span class="p">[:</span><span class="mi">60</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"token 数: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">enc</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">])</span><span class="si">}</span><span class="s2">  (压缩比 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">demo</span><span class="p">)</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">enc</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">])</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"前 10 个 token: </span><span class="si">{</span><span class="n">tok</span><span class="o">.</span><span class="n">convert_ids_to_tokens</span><span class="p">(</span><span class="n">enc</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">][:</span><span class="mi">10</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"输出字段: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">enc</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c010">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 批量分词 ----------</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">tokenize_fn</span><span class="p">(</span><span class="n">batch</span><span class="p">):</span>
+    <span class="c1"># ⚠️ 这里【不做 padding】—— 留给 DataCollator 动态处理，下面会解释为什么</span>
+    <span class="k">return</span> <span class="n">tok</span><span class="p">(</span><span class="n">batch</span><span class="p">[</span><span class="s2">"seq"</span><span class="p">],</span> <span class="n">truncation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">128</span><span class="p">)</span>
+
+<span class="n">train_tok</span> <span class="o">=</span> <span class="n">train_ds</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">tokenize_fn</span><span class="p">,</span> <span class="n">batched</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>
+                         <span class="n">remove_columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"seq"</span><span class="p">])</span>
+<span class="n">eval_tok</span> <span class="o">=</span> <span class="n">eval_ds</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">tokenize_fn</span><span class="p">,</span> <span class="n">batched</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>
+                       <span class="n">remove_columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"seq"</span><span class="p">])</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">train_tok</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">第一条:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">train_tok</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">&lt;16</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)[:</span><span class="mi">64</span><span class="p">]</span><span class="si">}{</span><span class="s1">'...'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">64</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">lens</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">train_tok</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">token 长度分布: min=</span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">lens</span><span class="p">)</span><span class="si">}</span><span class="s2"> max=</span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="n">lens</span><span class="p">)</span><span class="si">}</span><span class="s2"> 均值=</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">lens</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c011"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<blockquote>
+<h3 id="%F0%9F%93%8C-%E4%B8%BA%E4%BB%80%E4%B9%88-remove_columns=%5B%22seq%22%5D">📌 为什么 <code>remove_columns=["seq"]</code><a class="anchor-link" href="#%F0%9F%93%8C-%E4%B8%BA%E4%BB%80%E4%B9%88-remove_columns=%5B%22seq%22%5D">¶</a></h3><p>原始的 <code>seq</code> 字段模型用不到，留着会：</p>
+<ol>
+<li>占内存（每条 300 字符）</li>
+<li><strong>让 <code>Trainer</code> 报错</strong> —— 它会尝试把所有字段转成张量，字符串转不了</li>
+</ol>
+<p>但注意：<strong><code>label</code> 字段必须留着</strong>，否则没法算损失。</p>
+</blockquote>
+<h2 id="%E4%B8%89%E3%80%81%E5%8A%A8%E6%80%81-padding%EF%BC%9A%E4%B8%80%E4%B8%AA%E5%80%BC%E5%BE%97%E7%90%86%E8%A7%A3%E7%9A%84%E4%BC%98%E5%8C%96">三、动态 padding：一个值得理解的优化<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E5%8A%A8%E6%80%81-padding%EF%BC%9A%E4%B8%80%E4%B8%AA%E5%80%BC%E5%BE%97%E7%90%86%E8%A7%A3%E7%9A%84%E4%BC%98%E5%8C%96">¶</a></h2><p>批处理需要所有序列等长（2.2 节讲过）。有两种 padding 策略：</p>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>做法</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>固定 padding</strong></td>
+<td>全部补到 <code>max_length</code></td>
+<td>浪费：短序列补一堆 <code>[PAD]</code></td>
+</tr>
+<tr>
+<td><strong>动态 padding</strong></td>
+<td>每个 batch 补到<strong>该批最长</strong></td>
+<td>几乎无浪费</td>
+</tr>
+</tbody>
+</table>
+<p>🤗 Transformers 提供 <code>DataCollatorWithPadding</code> 来做动态 padding。</p>
+<p><strong>我们来量化它能省多少。</strong></p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c012">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataCollatorWithPadding</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+<span class="n">collator</span> <span class="o">=</span> <span class="n">DataCollatorWithPadding</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">=</span><span class="n">tok</span><span class="p">)</span>
+
+<span class="c1"># 取一个 batch 试试</span>
+<span class="n">batch_items</span> <span class="o">=</span> <span class="p">[</span><span class="n">train_tok</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">)]</span>
+<span class="n">batch</span> <span class="o">=</span> <span class="n">collator</span><span class="p">(</span><span class="n">batch_items</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"DataCollatorWithPadding 的输出:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">batch</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">&lt;16</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">  dtype=</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">orig_lens</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">train_tok</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">"input_ids"</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">)]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">这 8 条的原始长度: </span><span class="si">{</span><span class="n">orig_lens</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"补齐到: </span><span class="si">{</span><span class="n">batch</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">  (= 本批最长的那条)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">注意 label 被自动改名成了 'labels' ✅"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 量化动态 padding 的收益 ----------</span>
+<span class="n">BATCH_SIZE</span> <span class="o">=</span> <span class="mi">32</span>
+<span class="n">MAX_LEN</span> <span class="o">=</span> <span class="mi">128</span>
+
+<span class="n">all_lens</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">train_tok</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]])</span>
+
+<span class="c1"># 固定 padding：每个 token 位置都要算</span>
+<span class="n">fixed_total</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">all_lens</span><span class="p">)</span> <span class="o">*</span> <span class="n">MAX_LEN</span>
+
+<span class="c1"># 动态 padding：每批补到该批最长</span>
+<span class="n">dynamic_total</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">all_lens</span><span class="p">),</span> <span class="n">BATCH_SIZE</span><span class="p">):</span>
+    <span class="n">chunk</span> <span class="o">=</span> <span class="n">all_lens</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="n">BATCH_SIZE</span><span class="p">]</span>
+    <span class="n">dynamic_total</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span> <span class="o">*</span> <span class="n">chunk</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+
+<span class="c1"># 排序后再分批（length grouping）：相近长度放一起，padding 更少</span>
+<span class="n">sorted_lens</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">all_lens</span><span class="p">)</span>
+<span class="n">grouped_total</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">sorted_lens</span><span class="p">),</span> <span class="n">BATCH_SIZE</span><span class="p">):</span>
+    <span class="n">chunk</span> <span class="o">=</span> <span class="n">sorted_lens</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="n">BATCH_SIZE</span><span class="p">]</span>
+    <span class="n">grouped_total</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span> <span class="o">*</span> <span class="n">chunk</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+
+<span class="n">real_total</span> <span class="o">=</span> <span class="n">all_lens</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'策略'</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}{</span><span class="s1">'总 token 位置'</span><span class="si">:</span><span class="s2">&lt;16</span><span class="si">}{</span><span class="s1">'浪费比例'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="s1">'相对固定padding'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">72</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">total</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"固定 padding (max_length=128)"</span><span class="p">,</span> <span class="n">fixed_total</span><span class="p">),</span>
+                    <span class="p">(</span><span class="s2">"动态 padding"</span><span class="p">,</span> <span class="n">dynamic_total</span><span class="p">),</span>
+                    <span class="p">(</span><span class="s2">"动态 padding + 按长度分组"</span><span class="p">,</span> <span class="n">grouped_total</span><span class="p">)]:</span>
+    <span class="n">waste</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">real_total</span> <span class="o">/</span> <span class="n">total</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}{</span><span class="n">total</span><span class="si">:</span><span class="s2">&lt;16,</span><span class="si">}{</span><span class="n">waste</span><span class="si">:</span><span class="s2">&lt;12.1%</span><span class="si">}{</span><span class="n">total</span><span class="o">/</span><span class="n">fixed_total</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'真实 token（理论下限）'</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}{</span><span class="n">real_total</span><span class="si">:</span><span class="s2">&lt;16,</span><span class="si">}{</span><span class="mi">0</span><span class="si">:</span><span class="s2">&lt;12.1%</span><span class="si">}{</span><span class="n">real_total</span><span class="o">/</span><span class="n">fixed_total</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"""</span>
+<span class="s2">→ 动态 padding 节省了 </span><span class="si">{</span><span class="mi">1</span><span class="o">-</span><span class="n">dynamic_total</span><span class="o">/</span><span class="n">fixed_total</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> 的计算，比想象的多。</span>
+
+<span class="s2">但注意收益的【来源】：</span>
+<span class="s2">  这批序列都是 300 bp，分词后只有 </span><span class="si">{</span><span class="n">all_lens</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> 个 token 左右，</span>
+<span class="s2">  而我们把 max_length 设成了 </span><span class="si">{</span><span class="n">MAX_LEN</span><span class="si">}</span><span class="s2"> —— 【一半以上是白填的】。</span>
+
+<span class="s2">  换句话说，这 </span><span class="si">{</span><span class="mi">1</span><span class="o">-</span><span class="n">dynamic_total</span><span class="o">/</span><span class="n">fixed_total</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> 的节省主要来自"修正了 max_length 设得过大"，</span>
+<span class="s2">  而不是来自序列长度的差异（它们本来就定长）。</span>
+
+<span class="s2">📌 两条经验:</span>
+<span class="s2">   1. max_length 不要凭感觉设，先统计一下真实 token 长度分布</span>
+<span class="s2">   2. 用动态 padding，它会自动兜住 max_length 设大了的情况</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<blockquote>
+<h3 id="%F0%9F%94%AC-%E6%8D%A2%E4%B8%80%E4%BB%BD%E9%95%BF%E5%BA%A6%E4%B8%8D%E9%BD%90%E7%9A%84%E6%95%B0%E6%8D%AE%E7%9C%8B%E7%9C%8B%E5%B7%AE%E8%B7%9D">🔬 换一份长度不齐的数据看看差距<a class="anchor-link" href="#%F0%9F%94%AC-%E6%8D%A2%E4%B8%80%E4%BB%BD%E9%95%BF%E5%BA%A6%E4%B8%8D%E9%BD%90%E7%9A%84%E6%95%B0%E6%8D%AE%E7%9C%8B%E7%9C%8B%E5%B7%AE%E8%B7%9D">¶</a></h3><p>本课程的启动子数据是定长的，体现不出动态 padding 的价值。
+用蛋白质数据（长度 50~3000）对比一下。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">d_prot</span> <span class="o">=</span> <span class="n">dataset_snapshot_download</span><span class="p">(</span><span class="s2">"RflyUT/biollm-dna-protein-interaction"</span><span class="p">)</span>
+<span class="n">pair</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"json"</span><span class="p">,</span> <span class="n">data_files</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">d_prot</span><span class="si">}</span><span class="s2">/dna_protein_full.json"</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"train"</span><span class="p">)</span>
+
+<span class="n">prot_lens</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">pair</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">"sentence2"</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3000</span><span class="p">)])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"蛋白质序列长度: min=</span><span class="si">{</span><span class="n">prot_lens</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="si">}</span><span class="s2"> max=</span><span class="si">{</span><span class="n">prot_lens</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">}</span><span class="s2"> "</span>
+      <span class="sa">f</span><span class="s2">"中位=</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">prot_lens</span><span class="p">))</span><span class="si">}</span><span class="s2"> 均值=</span><span class="si">{</span><span class="n">prot_lens</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">MAXL</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">prot_lens</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+<span class="n">fixed</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">prot_lens</span><span class="p">)</span> <span class="o">*</span> <span class="n">MAXL</span>
+<span class="n">dyn</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">prot_lens</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">32</span><span class="p">])</span> <span class="o">*</span> <span class="n">prot_lens</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">32</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+          <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">prot_lens</span><span class="p">),</span> <span class="mi">32</span><span class="p">))</span>
+<span class="n">srt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">prot_lens</span><span class="p">)</span>
+<span class="n">grp</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">srt</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">32</span><span class="p">])</span> <span class="o">*</span> <span class="n">srt</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">32</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+          <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">srt</span><span class="p">),</span> <span class="mi">32</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="si">{</span><span class="s1">'策略'</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}{</span><span class="s1">'相对固定 padding'</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}{</span><span class="s1">'节省'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">58</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'固定 padding'</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}{</span><span class="s1">'100.0%'</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}{</span><span class="s1">'—'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'动态 padding'</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}{</span><span class="n">dyn</span><span class="o">/</span><span class="n">fixed</span><span class="si">:</span><span class="s2">&lt;18.1%</span><span class="si">}{</span><span class="mi">1</span><span class="o">-</span><span class="n">dyn</span><span class="o">/</span><span class="n">fixed</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'动态 + 按长度分组'</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}{</span><span class="n">grp</span><span class="o">/</span><span class="n">fixed</span><span class="si">:</span><span class="s2">&lt;18.1%</span><span class="si">}{</span><span class="mi">1</span><span class="o">-</span><span class="n">grp</span><span class="o">/</span><span class="n">fixed</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">→ 长度不齐的数据上，动态 padding 能省掉 2/3 以上的计算！</span>
+
+<span class="s2">   这不只是省时间 —— 注意力是 O(n²)，序列短一半，</span>
+<span class="s2">   注意力的计算量就少 3/4。</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%9B%9B%E3%80%81%E5%AD%97%E6%AE%B5%E5%91%BD%E5%90%8D%EF%BC%9A%E4%B8%89%E4%B8%AA%E5%BF%85%E8%B8%A9%E7%9A%84%E5%9D%91">四、字段命名：三个必踩的坑<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E5%AD%97%E6%AE%B5%E5%91%BD%E5%90%8D%EF%BC%9A%E4%B8%89%E4%B8%AA%E5%BF%85%E8%B8%A9%E7%9A%84%E5%9D%91">¶</a></h2><p><code>Trainer</code> 对字段名有<strong>约定</strong>，不符合就会以各种奇怪的方式失败。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">"Trainer 期望的字段名:</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">conventions</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"input_ids"</span><span class="p">,</span>      <span class="s2">"✅ 必需"</span><span class="p">,</span> <span class="s2">"分词器自动产生"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"attention_mask"</span><span class="p">,</span> <span class="s2">"✅ 必需"</span><span class="p">,</span> <span class="s2">"分词器自动产生"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"labels"</span><span class="p">,</span>         <span class="s2">"⚠️ 注意"</span><span class="p">,</span> <span class="s2">"【复数】！label 单数会被忽略"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"token_type_ids"</span><span class="p">,</span> <span class="s2">"可选"</span><span class="p">,</span>   <span class="s2">"序列对任务才有"</span><span class="p">),</span>
+<span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'字段名'</span><span class="si">:</span><span class="s2">&lt;20</span><span class="si">}{</span><span class="s1">'状态'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="s1">'说明'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">conventions</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;20</span><span class="si">}{</span><span class="n">status</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="n">note</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">三个最常见的坑:</span>
+
+<span class="s2">1. 【label vs labels】</span>
+<span class="s2">   数据集里叫 label（单数），Trainer 要 labels（复数）。</span>
+<span class="s2">   好消息：DataCollatorWithPadding 会自动改名。</span>
+<span class="s2">   坏消息：如果你自己写 collator，很容易漏掉。</span>
+
+<span class="s2">2. 【忘记删掉字符串字段】</span>
+<span class="s2">   seq 这类字符串字段留在数据集里，Trainer 转张量时会报错。</span>
+
+<span class="s2">3. 【label 类型不对】</span>
+<span class="s2">   分类任务 label 必须是整数（int64）。</span>
+<span class="s2">   如果是 float，模型会以为这是回归任务，损失函数用错。</span>
+<span class="s2">"""</span><span class="p">)</span>
+
+<span class="c1"># 验证 collator 确实改名了</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">验证: collator 输出的键 = </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="s1">'✅ 已自动改名为 labels'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="s1">'labels'</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">batch</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'❌'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  labels 的 dtype: </span><span class="si">{</span><span class="n">batch</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">]</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">  "</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'✅ 整数，分类任务正确'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">batch</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">]</span><span class="o">.</span><span class="n">dtype</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">torch</span><span class="o">.</span><span class="n">int64</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'⚠️'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%94%E3%80%81%E5%BA%8F%E5%88%97%E5%AF%B9%E7%9A%84%E5%A4%84%E7%90%86%EF%BC%88%E7%AC%AC-7.10-%E8%8A%82%E9%A2%84%E5%91%8A%EF%BC%89">五、序列对的处理（第 7.10 节预告）<a class="anchor-link" href="#%E4%BA%94%E3%80%81%E5%BA%8F%E5%88%97%E5%AF%B9%E7%9A%84%E5%A4%84%E7%90%86%EF%BC%88%E7%AC%AC-7.10-%E8%8A%82%E9%A2%84%E5%91%8A%EF%BC%89">¶</a></h2><p>HF 官方课程第 3 章用的是 <strong>MRPC</strong>（判断两个句子是否同义）——
+典型的<strong>序列对</strong>任务。</p>
+<p>本课程对应的是 <code>biollm-dna-protein-interaction</code>（判断 DNA 和蛋白质是否配对），
+会在第 7.10 节做。这里先看分词器怎么处理序列对。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c019">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span> <span class="k">as</span> <span class="n">AT</span>
+<span class="n">esm_tok</span> <span class="o">=</span> <span class="n">AT</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"facebook/esm2_t12_35M_UR50D"</span><span class="p">)</span>
+
+<span class="n">s1</span> <span class="o">=</span> <span class="s2">"MKTVRQERLK"</span>
+<span class="n">s2</span> <span class="o">=</span> <span class="s2">"SIVRILERSK"</span>
+
+<span class="n">single</span> <span class="o">=</span> <span class="n">esm_tok</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+<span class="n">double</span> <span class="o">=</span> <span class="n">esm_tok</span><span class="p">(</span><span class="n">s1</span><span class="p">,</span> <span class="n">s2</span><span class="p">)</span>        <span class="c1"># 传两个参数 = 序列对</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"单条序列:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  tokens: </span><span class="si">{</span><span class="n">esm_tok</span><span class="o">.</span><span class="n">convert_ids_to_tokens</span><span class="p">(</span><span class="n">single</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  字段  : </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">single</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">序列对:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  tokens: </span><span class="si">{</span><span class="n">esm_tok</span><span class="o">.</span><span class="n">convert_ids_to_tokens</span><span class="p">(</span><span class="n">double</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  字段  : </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">double</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">if</span> <span class="s2">"token_type_ids"</span> <span class="ow">in</span> <span class="n">double</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  token_type_ids: </span><span class="si">{</span><span class="n">double</span><span class="p">[</span><span class="s1">'token_type_ids'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"  → 0 表示第一条，1 表示第二条，模型靠它区分"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"  ⚠️ 这个分词器不产生 token_type_ids"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"     ESM2 是单序列模型，没有为序列对设计"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">📌 关键提醒:</span>
+
+<span class="s2">   不是所有模型都支持序列对。ESM2 作为蛋白质模型，</span>
+<span class="s2">   它的预训练任务里【没有序列对】，所以也没有 token_type_ids。</span>
+
+<span class="s2">   强行拼两条序列喂进去，模型不会报错，但它不知道哪里是分界。</span>
+
+<span class="s2">   第 7.10 节会讲怎么处理这种情况（提示：双塔编码 + 拼接）。</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c020"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%85%AD%E3%80%81%E5%AE%8C%E6%95%B4%E9%A2%84%E5%A4%84%E7%90%86%E6%B5%81%E7%A8%8B">六、完整预处理流程<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E5%AE%8C%E6%95%B4%E9%A2%84%E5%A4%84%E7%90%86%E6%B5%81%E7%A8%8B">¶</a></h2><p>把这一节的内容整理成一个可复用的函数。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c021">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">hfds</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">prepare_classification_data</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">,</span> <span class="n">text_col</span><span class="o">=</span><span class="s2">"seq"</span><span class="p">,</span>
+                                <span class="n">label_col</span><span class="o">=</span><span class="s2">"label"</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+                                <span class="n">test_size</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""分类任务的标准预处理流程</span>
+
+<span class="sd">    返回：train_ds, eval_ds, collator</span>
+<span class="sd">    """</span>
+    <span class="c1"># 1) 确保 label 是 ClassLabel（分层抽样和 Trainer 都需要）</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">features</span><span class="p">[</span><span class="n">label_col</span><span class="p">],</span> <span class="n">hfds</span><span class="o">.</span><span class="n">ClassLabel</span><span class="p">):</span>
+        <span class="n">dataset</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">class_encode_column</span><span class="p">(</span><span class="n">label_col</span><span class="p">)</span>
+
+    <span class="c1"># 2) 划分（分层，保证类别比例）</span>
+    <span class="n">sp</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">train_test_split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="n">test_size</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
+                                  <span class="n">stratify_by_column</span><span class="o">=</span><span class="n">label_col</span><span class="p">)</span>
+
+    <span class="c1"># 3) 分词（不 padding，留给 collator）</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_tok</span><span class="p">(</span><span class="n">batch</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">tokenizer</span><span class="p">(</span><span class="n">batch</span><span class="p">[</span><span class="n">text_col</span><span class="p">],</span> <span class="n">truncation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="n">max_length</span><span class="p">)</span>
+
+    <span class="n">cols_to_drop</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">dataset</span><span class="o">.</span><span class="n">column_names</span> <span class="k">if</span> <span class="n">c</span> <span class="o">!=</span> <span class="n">label_col</span><span class="p">]</span>
+    <span class="n">train</span> <span class="o">=</span> <span class="n">sp</span><span class="p">[</span><span class="s2">"train"</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">_tok</span><span class="p">,</span> <span class="n">batched</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">remove_columns</span><span class="o">=</span><span class="n">cols_to_drop</span><span class="p">)</span>
+    <span class="n">test</span> <span class="o">=</span> <span class="n">sp</span><span class="p">[</span><span class="s2">"test"</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">_tok</span><span class="p">,</span> <span class="n">batched</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">remove_columns</span><span class="o">=</span><span class="n">cols_to_drop</span><span class="p">)</span>
+
+    <span class="c1"># 4) 动态 padding 的 collator</span>
+    <span class="n">coll</span> <span class="o">=</span> <span class="n">DataCollatorWithPadding</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">=</span><span class="n">tokenizer</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">train</span><span class="p">,</span> <span class="n">test</span><span class="p">,</span> <span class="n">coll</span>
+
+
+<span class="n">train_final</span><span class="p">,</span> <span class="n">eval_final</span><span class="p">,</span> <span class="n">collator</span> <span class="o">=</span> <span class="n">prepare_classification_data</span><span class="p">(</span>
+    <span class="n">small</span><span class="p">,</span> <span class="n">tok</span><span class="p">,</span> <span class="n">text_col</span><span class="o">=</span><span class="s2">"seq"</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">128</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"预处理完成:</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  训练集: </span><span class="si">{</span><span class="n">train_final</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  验证集: </span><span class="si">{</span><span class="n">eval_final</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># 模拟一个训练 batch，确认能直接喂给模型</span>
+<span class="n">sample_batch</span> <span class="o">=</span> <span class="n">collator</span><span class="p">([</span><span class="n">train_final</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">)])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">一个训练 batch:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">sample_batch</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">&lt;16</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">✅ 数据准备就绪，下一节就能开始训练了"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c022">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># 最后验证：这个 batch 真的能喂给模型吗？</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForSequenceClassification</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForSequenceClassification</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">MODEL_NAME</span><span class="p">,</span> <span class="n">num_labels</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+<span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">sample_batch</span><span class="p">)</span>
+
+<span class="n">logits</span> <span class="o">=</span> <span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="k">else</span> <span class="n">out</span><span class="o">.</span><span class="n">logits</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"模型前向通过 ✅"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  输入 input_ids : </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">sample_batch</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  输出 logits    : </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">  (batch=4, 类别=2)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⚠️ 注意加载模型时的警告 —— 它在说分类头是【随机初始化】的，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   这正是微调要训练的部分。第 5.2 节详细解释。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c023"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%B0%8F%E7%BB%93">小结<a class="anchor-link" href="#%E5%B0%8F%E7%BB%93">¶</a></h2><h3 id="%E9%A2%84%E5%A4%84%E7%90%86%E4%BA%94%E6%AD%A5">预处理五步<a class="anchor-link" href="#%E9%A2%84%E5%A4%84%E7%90%86%E4%BA%94%E6%AD%A5">¶</a></h3><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>做什么</th>
+<th>关键点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 格式转换</td>
+<td>原始格式 → <code>seq</code> + <code>label</code></td>
+<td>label 转整数</td>
+</tr>
+<tr>
+<td>2. 类型转换</td>
+<td><code>label</code> → <code>ClassLabel</code></td>
+<td>分层抽样和 Trainer 都需要</td>
+</tr>
+<tr>
+<td>3. 划分</td>
+<td><code>train_test_split(stratify_by_column=...)</code></td>
+<td><strong>先做同源性体检</strong></td>
+</tr>
+<tr>
+<td>4. 分词</td>
+<td><code>map(batched=True)</code>，<strong>不 padding</strong></td>
+<td>删掉字符串字段</td>
+</tr>
+<tr>
+<td>5. Collator</td>
+<td><code>DataCollatorWithPadding</code></td>
+<td>动态 padding + 自动改名 labels</td>
+</tr>
+</tbody>
+</table>
+<h3 id="%E4%B8%89%E4%B8%AA%E5%BF%85%E8%B8%A9%E7%9A%84%E5%9D%91">三个必踩的坑<a class="anchor-link" href="#%E4%B8%89%E4%B8%AA%E5%BF%85%E8%B8%A9%E7%9A%84%E5%9D%91">¶</a></h3><table>
+<thead>
+<tr>
+<th>坑</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>label</code> 没改成 <code>labels</code></td>
+<td>Trainer 找不到标签</td>
+</tr>
+<tr>
+<td>字符串字段没删</td>
+<td>转张量时报错</td>
+</tr>
+<tr>
+<td>label 是 float</td>
+<td>模型当成回归任务，损失算错</td>
+</tr>
+</tbody>
+</table>
+<h3 id="%E5%8A%A8%E6%80%81-padding-%E7%9A%84%E6%94%B6%E7%9B%8A">动态 padding 的收益<a class="anchor-link" href="#%E5%8A%A8%E6%80%81-padding-%E7%9A%84%E6%94%B6%E7%9B%8A">¶</a></h3><table>
+<thead>
+<tr>
+<th>数据</th>
+<th>节省</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定长序列（本节的启动子）</td>
+<td>很少</td>
+</tr>
+<tr>
+<td><strong>变长序列（真实蛋白质）</strong></td>
+<td><strong>2/3 以上</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="%E4%B8%8B%E4%B8%80%E6%AD%A5">下一步<a class="anchor-link" href="#%E4%B8%8B%E4%B8%80%E6%AD%A5">¶</a></h2><p>数据准备好了，开始训练。</p>
+<p>👉 <strong><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></strong></p>
+<hr/>
+<h3 id="%E7%BB%83%E4%B9%A0">练习<a class="anchor-link" href="#%E7%BB%83%E4%B9%A0">¶</a></h3><ol>
+<li>把 <code>max_length</code> 从 128 改成 64 和 256，看 token 被截断的比例分别是多少。截断会丢失启动子的关键信息吗？</li>
+<li>自己写一个 collator（不用 <code>DataCollatorWithPadding</code>），实现动态 padding。注意处理 <code>label</code> → <code>labels</code> 的改名。</li>
+<li>对 <code>biollm-dna-protein-interaction</code> 数据集做同源性体检（用 3.3 节的方法），判断它能不能随机划分。</li>
+<li>实现"按长度分组"的 batch 采样器：把长度相近的样本放进同一批。在蛋白质数据上，它比随机分批快多少？</li>
+</ol>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../05-finetune-cls__5-1.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="04-tokenizer__4.6-interview-questions.html">← 4.6　常见面试题：分词器</a>
+<a class="next" href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

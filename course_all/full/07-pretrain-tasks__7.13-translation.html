@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？ — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../07-pretrain-tasks__7-13.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a class="active" href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 7 章　从零预训练与任务全景 / 7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="7.13%E3%80%80%E5%BA%8F%E5%88%97%22%E7%BF%BB%E8%AF%91%22%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%83%BD%E8%87%AA%E5%B7%B1%E5%AD%A6%E4%BC%9A%E5%AF%86%E7%A0%81%E5%AD%90%E8%A1%A8%E5%90%97%EF%BC%9F">7.13　序列"翻译"：模型能自己学会密码子表吗？<a class="anchor-link" href="#7.13%E3%80%80%E5%BA%8F%E5%88%97%22%E7%BF%BB%E8%AF%91%22%EF%BC%9A%E6%A8%A1%E5%9E%8B%E8%83%BD%E8%87%AA%E5%B7%B1%E5%AD%A6%E4%BC%9A%E5%AF%86%E7%A0%81%E5%AD%90%E8%A1%A8%E5%90%97%EF%BC%9F">¶</a></h1><blockquote>
+<p>第 7 章　从零预训练与任务全景 —— <strong>7.B 下游任务全景</strong>
+对应 HF 课程 7.4「翻译」
+上一节：<a href="07-pretrain-tasks__7.12-regression.html">7.12 回归</a></p>
+</blockquote>
+<hr/>
+<p>前面五节的输出分别是：一个类别、每位置一个类别、两条序列一个类别、
+多个类别、一个实数。这一节的输出是<strong>一整条序列</strong>。</p>
+<pre><code>7.13  DNA 序列 → 蛋白质序列        ← 真正的 seq2seq
+</code></pre>
+<p>生物学上，这件事叫<strong>翻译（translation）</strong> —— 而且它和 NLP 的"翻译"
+是一个绝妙的对应：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>机器翻译</th>
+<th>生物学翻译</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>源语言</td>
+<td>英文</td>
+<td>DNA（4 个字母）</td>
+</tr>
+<tr>
+<td>目标语言</td>
+<td>中文</td>
+<td>蛋白质（20 个字母）</td>
+</tr>
+<tr>
+<td>对应规则</td>
+<td>模糊、有歧义、依赖上下文</td>
+<td><strong>确定的查找表，64 行</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>最后一行是关键区别，也是本节全部的乐趣所在。</strong></p>
+<p>机器翻译里没有"正确答案表"，所以我们只能用 BLEU 这种模糊指标。
+而生物学翻译有一张<strong>完全确定的密码子表</strong> —— 这意味着：</p>
+<blockquote>
+<p>我们可以精确地检查"模型到底学到了什么"。</p>
+</blockquote>
+<p>这把一个普通的 seq2seq 练习，变成了一个小小的<strong>可解释性实验</strong>。</p>
+<h3 id="%E6%9C%AC%E8%8A%82%E8%A6%81%E7%82%B9">本节要点<a class="anchor-link" href="#%E6%9C%AC%E8%8A%82%E8%A6%81%E7%82%B9">¶</a></h3><ol>
+<li><code>EncoderDecoderModel</code>：把两个<strong>不同词表</strong>的预训练模型拼成一个 seq2seq</li>
+<li><strong>交叉注意力</strong>是随机初始化的 —— 这是拼接方案的真实代价</li>
+<li>⭐ <strong>模型能不能学会密码子表？</strong> 我们会逐个密码子查</li>
+<li>⭐ <strong>同义密码子</strong>：6 个密码子都编码亮氨酸，模型是学会了规则还是记住了频率</li>
+<li>⭐ <strong>读码框</strong>：比密码子表难得多的一件事，因为它需要"知道从哪里开始数"</li>
+<li>生成任务的指标：为什么这里<strong>不该</strong>用 BLEU</li>
+<li><strong>一个确定性任务上的成功，不能外推到真实任务</strong></li>
+</ol>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E3%80%81%E6%95%B0%E6%8D%AE%EF%BC%9A%E7%A1%AE%E5%AE%9A%E4%BA%86-CDS-%E5%8C%BA%E9%97%B4%E7%9A%84-DNA-%E8%9B%8B%E7%99%BD%E8%B4%A8%E5%AF%B9">一、数据：确定了 CDS 区间的 DNA-蛋白质对<a class="anchor-link" href="#%E4%B8%80%E3%80%81%E6%95%B0%E6%8D%AE%EF%BC%9A%E7%A1%AE%E5%AE%9A%E4%BA%86-CDS-%E5%8C%BA%E9%97%B4%E7%9A%84-DNA-%E8%9B%8B%E7%99%BD%E8%B4%A8%E5%AF%B9">¶</a></h2><p>7.9 节我们从 DNA-蛋白质配对数据里<strong>反推</strong>出了 CDS 区间
+（在 3 个读码框里找翻译结果等于给定蛋白的子串），
+并用"ATG 开头 + 终止密码子结尾"验证了推导的正确性。</p>
+<p>这一节直接用那份数据（<code>cds_span.jsonl</code>）：每条给出 DNA、蛋白质、
+以及 CDS 的精确起止位置。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">random</span><span class="o">,</span><span class="w"> </span><span class="nn">collections</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">snapshot_download</span>
+
+<span class="n">DS</span> <span class="o">=</span> <span class="n">snapshot_download</span><span class="p">(</span><span class="s2">"RflyUT/biollm-dna-protein-interaction"</span><span class="p">,</span> <span class="n">repo_type</span><span class="o">=</span><span class="s2">"dataset"</span><span class="p">)</span>
+<span class="n">cds</span> <span class="o">=</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">l</span><span class="p">)</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">DS</span><span class="p">,</span> <span class="s2">"cds_span.jsonl"</span><span class="p">))]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"条数 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">cds</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ATG 起始 </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="s1">'has_atg'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">cds</span><span class="p">])</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">   "</span>
+      <span class="sa">f</span><span class="s2">"终止密码子结尾 </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="s1">'has_stop'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">cds</span><span class="p">])</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"蛋白质长度 median </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'protein'</span><span class="p">])</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">cds</span><span class="p">]))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">r0</span> <span class="o">=</span> <span class="n">cds</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">一条样本:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  CDS 前 30bp : </span><span class="si">{</span><span class="n">r0</span><span class="p">[</span><span class="s1">'dna'</span><span class="p">][</span><span class="n">r0</span><span class="p">[</span><span class="s1">'cds_start'</span><span class="p">]:</span><span class="n">r0</span><span class="p">[</span><span class="s1">'cds_start'</span><span class="p">]</span><span class="o">+</span><span class="mi">30</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  蛋白前 10 残基: </span><span class="si">{</span><span class="n">r0</span><span class="p">[</span><span class="s1">'protein'</span><span class="p">][:</span><span class="mi">10</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  手工核对: ATG-&gt;M, 之后每 3 个碱基一个残基"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%8C%E3%80%81%E4%B8%A4%E4%B8%AA%E9%9A%BE%E5%BA%A6%E5%AE%8C%E5%85%A8%E4%B8%8D%E5%90%8C%E7%9A%84%E4%BB%BB%E5%8A%A1">二、两个难度完全不同的任务<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E4%B8%A4%E4%B8%AA%E9%9A%BE%E5%BA%A6%E5%AE%8C%E5%85%A8%E4%B8%8D%E5%90%8C%E7%9A%84%E4%BB%BB%E5%8A%A1">¶</a></h2><p>我们把任务拆成两档，<strong>因为它们考的不是一回事</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>输入</th>
+<th>难点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>任务 A：翻译已对齐的 CDS</strong></td>
+<td>已经切好的 CDS（从 ATG 开始）</td>
+<td>只需学会 64 行查找表，<strong>纯局部</strong></td>
+</tr>
+<tr>
+<td><strong>任务 B：翻译整条序列</strong></td>
+<td>完整 DNA（CDS 位置未知）</td>
+<td>还要<strong>先找到读码框</strong>，需要全局定位</td>
+</tr>
+</tbody>
+</table>
+<p>直觉上 A 应该很容易：一个 3→1 的确定映射，连上下文都不需要。
+B 要难得多：模型得先判断"从第几个碱基开始数"，数错一个就全盘错位。</p>
+<p><strong>先做 A，再做 B，对比它们的差距</strong> —— 这个差距本身就是本节最有信息量的结果。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># 标准遗传密码表</span>
+<span class="n">B</span> <span class="o">=</span> <span class="s2">"TCAG"</span>
+<span class="n">AA</span> <span class="o">=</span> <span class="s2">"FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"</span>
+<span class="n">CODON</span> <span class="o">=</span> <span class="p">{</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span> <span class="o">+</span> <span class="n">c</span><span class="p">:</span> <span class="n">AA</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span> <span class="ow">in</span>
+         <span class="nb">enumerate</span><span class="p">((</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">B</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">B</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">B</span><span class="p">)}</span>
+<span class="n">AA2CODONS</span> <span class="o">=</span> <span class="n">collections</span><span class="o">.</span><span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">CODON</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">AA2CODONS</span><span class="p">[</span><span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"密码子表的结构（同义密码子的数量分布）:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">({</span><span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">AA2CODONS</span><span class="o">.</span><span class="n">values</span><span class="p">()},</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="n">group</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">AA2CODONS</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">==</span> <span class="n">n</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> 个密码子编码同一个氨基酸: </span><span class="si">{</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">group</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">→ 亮氨酸(L)/精氨酸(R)/丝氨酸(S) 各有 6 个同义密码子，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  甲硫氨酸(M)/色氨酸(W) 只有 1 个。这个结构后面要用到。"</span><span class="p">)</span>
+
+<span class="n">MAX_AA</span> <span class="o">=</span> <span class="mi">100</span>            <span class="c1"># 蛋白质截断到 100 个残基，笔记本上训得动</span>
+<span class="n">MAX_DNA</span> <span class="o">=</span> <span class="n">MAX_AA</span> <span class="o">*</span> <span class="mi">3</span> <span class="o">+</span> <span class="mi">3</span>
+
+<span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span> <span class="n">random</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">cds</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">prep</span><span class="p">(</span><span class="n">r</span><span class="p">):</span>
+    <span class="n">s</span><span class="p">,</span> <span class="n">e</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="s2">"cds_start"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"cds_end"</span><span class="p">]</span>
+    <span class="n">dna_cds</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="s2">"dna"</span><span class="p">][</span><span class="n">s</span><span class="p">:</span><span class="n">e</span><span class="p">][:</span><span class="n">MAX_DNA</span><span class="p">]</span>                  <span class="c1"># 任务 A：已对齐的 CDS</span>
+    <span class="n">dna_full</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="s2">"dna"</span><span class="p">][</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">s</span> <span class="o">-</span> <span class="mi">60</span><span class="p">):</span><span class="n">e</span><span class="p">][:</span><span class="n">MAX_DNA</span> <span class="o">+</span> <span class="mi">60</span><span class="p">]</span>   <span class="c1"># 任务 B：带上游一段</span>
+    <span class="n">prot</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="s2">"protein"</span><span class="p">][:</span><span class="n">MAX_AA</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">dna_cds</span><span class="p">,</span> <span class="n">dna_full</span><span class="p">,</span> <span class="n">prot</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="n">prep</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">cds</span><span class="p">]</span>
+<span class="n">n_te</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mf">0.15</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+<span class="n">test_d</span><span class="p">,</span> <span class="n">train_d</span> <span class="o">=</span> <span class="n">data</span><span class="p">[:</span><span class="n">n_te</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="n">n_te</span><span class="p">:]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">训练 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">train_d</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">  测试 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">test_d</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%89%E3%80%81%E6%9E%B6%E6%9E%84%EF%BC%9A%E6%8A%8A%E4%B8%A4%E4%B8%AA%E6%A8%A1%E5%9E%8B%E6%8B%BC%E6%88%90%E4%B8%80%E4%B8%AA-seq2seq">三、架构：把两个模型拼成一个 seq2seq<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E6%9E%B6%E6%9E%84%EF%BC%9A%E6%8A%8A%E4%B8%A4%E4%B8%AA%E6%A8%A1%E5%9E%8B%E6%8B%BC%E6%88%90%E4%B8%80%E4%B8%AA-seq2seq">¶</a></h2><p>7.10 我们得到一个结论：</p>
+<blockquote>
+<p><strong>只有双塔架构能让两条序列用不同的词表。</strong></p>
+</blockquote>
+<p>生成任务里，这个结论的对应物就是 <strong>编码器-解码器（encoder-decoder）</strong>：</p>
+<pre><code>     DNA 序列                             蛋白质序列
+        │                                     ↑
+   ┌────▼─────┐                        ┌──────┴──────┐
+   │ 编码器    │                        │   解码器     │
+   │ DNA-BERT  │   ──交叉注意力──►      │  蛋白质 LM   │
+   │ 词表:DNA  │                        │ 词表:氨基酸  │
+   └───────────┘                        └─────────────┘
+</code></pre>
+<p><strong>编码器用 DNA 词表，解码器用氨基酸词表</strong> —— 字母表冲突的问题自动消失了，
+不需要 7.10 里那种加前缀的变通。</p>
+<p><code>transformers</code> 提供了现成的拼接 API：</p>
+<div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">EncoderDecoderModel</span><span class="o">.</span><span class="n">from_encoder_decoder_pretrained</span><span class="p">(</span><span class="n">DNA_BB</span><span class="p">,</span> <span class="n">PROT_BB</span><span class="p">)</span>
+</pre></div>
+<p>它做三件事：</p>
+<ol>
+<li>加载编码器权重</li>
+<li>加载解码器权重，并把它改成因果模式（<code>is_decoder=True</code>）</li>
+<li><strong>给解码器的每一层插入交叉注意力层</strong> —— 这些层是<strong>随机初始化</strong>的</li>
+</ol>
+<blockquote>
+<p>⚠️ <strong>第 3 条是这个方案的真实代价。</strong>
+交叉注意力是编码器和解码器之间<strong>唯一</strong>的信息通道，
+而它在训练开始时是纯噪声。换句话说：</p>
+<p><strong>刚拼好的模型，解码器根本"看不见"编码器。</strong></p>
+<p>它一开始只能当个无条件语言模型，靠蛋白质的先验分布瞎猜；
+必须训练足够步数，交叉注意力才会真正建立起连接。</p>
+<p>这也解释了一个常见现象：拼接式 seq2seq 的训练曲线常常<strong>前期很平</strong>，
+然后突然开始下降 —— 那是交叉注意力"接通"的时刻。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">EncoderDecoderModel</span><span class="p">,</span>
+                          <span class="n">Seq2SeqTrainer</span><span class="p">,</span> <span class="n">Seq2SeqTrainingArguments</span><span class="p">,</span>
+                          <span class="n">DataCollatorForSeq2Seq</span><span class="p">)</span>
+
+<span class="n">DNA_BB</span><span class="p">,</span> <span class="n">PROT_BB</span> <span class="o">=</span> <span class="s2">"RflyUT/biollm-dna-bert-small"</span><span class="p">,</span> <span class="s2">"RflyUT/biollm-protein-lm-small"</span>
+<span class="n">dtok</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">DNA_BB</span><span class="p">)</span>
+<span class="n">ptok</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">PROT_BB</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"编码器词表 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">dtok</span><span class="p">)</span><span class="si">}</span><span class="s2">（DNA 子词）   解码器词表 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ptok</span><span class="p">)</span><span class="si">}</span><span class="s2">（单残基）"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">build_model</span><span class="p">():</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">EncoderDecoderModel</span><span class="o">.</span><span class="n">from_encoder_decoder_pretrained</span><span class="p">(</span><span class="n">DNA_BB</span><span class="p">,</span> <span class="n">PROT_BB</span><span class="p">)</span>
+    <span class="n">m</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">decoder_start_token_id</span> <span class="o">=</span> <span class="n">ptok</span><span class="o">.</span><span class="n">cls_token_id</span>
+    <span class="n">m</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">eos_token_id</span> <span class="o">=</span> <span class="n">ptok</span><span class="o">.</span><span class="n">sep_token_id</span>
+    <span class="n">m</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">pad_token_id</span> <span class="o">=</span> <span class="n">ptok</span><span class="o">.</span><span class="n">pad_token_id</span>
+    <span class="n">m</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">vocab_size</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">decoder</span><span class="o">.</span><span class="n">vocab_size</span>
+    <span class="c1"># ⚠️ 必须同时写 generation_config，不能只写 config：</span>
+    <span class="c1"># Trainer 在初始化时会拿 tokenizer 去“对齐” generation_config，</span>
+    <span class="c1"># 而这两个分词器没有设 bos/eos，于是会把它们设成 None（看训练时的那条警告）。</span>
+    <span class="c1"># 结果：train/eval 全正常，一调 generate() 就报</span>
+    <span class="c1">#   ValueError: `decoder_start_token_id` or `bos_token_id` has to be defined</span>
+    <span class="n">m</span><span class="o">.</span><span class="n">generation_config</span><span class="o">.</span><span class="n">decoder_start_token_id</span> <span class="o">=</span> <span class="n">ptok</span><span class="o">.</span><span class="n">cls_token_id</span>
+    <span class="n">m</span><span class="o">.</span><span class="n">generation_config</span><span class="o">.</span><span class="n">bos_token_id</span> <span class="o">=</span> <span class="n">ptok</span><span class="o">.</span><span class="n">cls_token_id</span>
+    <span class="n">m</span><span class="o">.</span><span class="n">generation_config</span><span class="o">.</span><span class="n">eos_token_id</span> <span class="o">=</span> <span class="n">ptok</span><span class="o">.</span><span class="n">sep_token_id</span>
+    <span class="n">m</span><span class="o">.</span><span class="n">generation_config</span><span class="o">.</span><span class="n">pad_token_id</span> <span class="o">=</span> <span class="n">ptok</span><span class="o">.</span><span class="n">pad_token_id</span>
+    <span class="k">return</span> <span class="n">m</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">build_model</span><span class="p">()</span>
+<span class="n">n_cross</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">decoder</span><span class="o">.</span><span class="n">named_parameters</span><span class="p">()</span>
+              <span class="k">if</span> <span class="s2">"crossattention"</span> <span class="ow">in</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">n_all</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">总参数 </span><span class="si">{</span><span class="n">n_all</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"其中交叉注意力 </span><span class="si">{</span><span class="n">n_cross</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">  (</span><span class="si">{</span><span class="n">n_cross</span><span class="o">/</span><span class="n">n_all</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">)  ← 这部分是随机初始化的"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">MAX_SRC</span><span class="p">,</span> <span class="n">MAX_TGT</span> <span class="o">=</span> <span class="mi">320</span><span class="p">,</span> <span class="n">MAX_AA</span> <span class="o">+</span> <span class="mi">2</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_ds</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">which</span><span class="p">):</span>
+    <span class="n">src</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">which</span> <span class="o">==</span> <span class="s2">"A"</span> <span class="k">else</span> <span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">]</span>
+    <span class="n">tgt</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">]</span>
+    <span class="n">enc</span> <span class="o">=</span> <span class="n">dtok</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">truncation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="n">MAX_SRC</span><span class="p">)</span>
+    <span class="n">lab</span> <span class="o">=</span> <span class="n">ptok</span><span class="p">(</span><span class="n">tgt</span><span class="p">,</span> <span class="n">truncation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="n">MAX_TGT</span><span class="p">)</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"input_ids"</span><span class="p">:</span> <span class="n">enc</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">],</span> <span class="s2">"attention_mask"</span><span class="p">:</span> <span class="n">enc</span><span class="p">[</span><span class="s2">"attention_mask"</span><span class="p">],</span>
+         <span class="s2">"labels"</span><span class="p">:</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]}</span>
+    <span class="k">return</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+
+<span class="n">dsA_tr</span><span class="p">,</span> <span class="n">dsA_te</span> <span class="o">=</span> <span class="n">make_ds</span><span class="p">(</span><span class="n">train_d</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">),</span> <span class="n">make_ds</span><span class="p">(</span><span class="n">test_d</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"任务 A 数据就绪。源长度 median "</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">dsA_tr</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">]]))</span><span class="si">}</span><span class="s2"> tokens，"</span>
+      <span class="sa">f</span><span class="s2">"目标长度 median </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">dsA_tr</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">]]))</span><span class="si">}</span><span class="s2"> tokens"</span><span class="p">)</span>
+
+<span class="n">collator</span> <span class="o">=</span> <span class="n">DataCollatorForSeq2Seq</span><span class="p">(</span><span class="n">ptok</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">label_pad_token_id</span><span class="o">=-</span><span class="mi">100</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">train_seq2seq</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">ds_tr</span><span class="p">,</span> <span class="n">ds_te</span><span class="p">,</span> <span class="n">tag</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">):</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">Seq2SeqTrainingArguments</span><span class="p">(</span>
+        <span class="n">output_dir</span><span class="o">=</span><span class="sa">f</span><span class="s2">"s2s_</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">num_train_epochs</span><span class="o">=</span><span class="n">epochs</span><span class="p">,</span>
+        <span class="n">per_device_train_batch_size</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">per_device_eval_batch_size</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+        <span class="n">learning_rate</span><span class="o">=</span><span class="n">lr</span><span class="p">,</span> <span class="n">warmup_ratio</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">eval_strategy</span><span class="o">=</span><span class="s2">"epoch"</span><span class="p">,</span>
+        <span class="n">save_strategy</span><span class="o">=</span><span class="s2">"no"</span><span class="p">,</span> <span class="n">logging_steps</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">report_to</span><span class="o">=</span><span class="p">[],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">disable_tqdm</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">tr</span> <span class="o">=</span> <span class="n">Seq2SeqTrainer</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">m</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="n">args</span><span class="p">,</span> <span class="n">train_dataset</span><span class="o">=</span><span class="n">ds_tr</span><span class="p">,</span>
+                        <span class="n">eval_dataset</span><span class="o">=</span><span class="n">ds_te</span><span class="p">,</span> <span class="n">data_collator</span><span class="o">=</span><span class="n">collator</span><span class="p">,</span>
+                        <span class="n">processing_class</span><span class="o">=</span><span class="n">ptok</span><span class="p">)</span>
+    <span class="n">tr</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">tr</span>
+
+<span class="n">trA</span> <span class="o">=</span> <span class="n">train_seq2seq</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">dsA_tr</span><span class="p">,</span> <span class="n">dsA_te</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">训练 loss 曲线（注意前期是否有一段平台 —— 那是交叉注意力在接通）:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">trA</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">log_history</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"loss"</span> <span class="ow">in</span> <span class="n">h</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  step </span><span class="si">{</span><span class="n">h</span><span class="p">[</span><span class="s1">'step'</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2">  loss </span><span class="si">{</span><span class="n">h</span><span class="p">[</span><span class="s1">'loss'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%9B%9B%E3%80%81%E8%AF%84%E4%BC%B0%EF%BC%9A%E4%B8%8D%E8%A6%81%E7%94%A8-BLEU">四、评估：不要用 BLEU<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E8%AF%84%E4%BC%B0%EF%BC%9A%E4%B8%8D%E8%A6%81%E7%94%A8-BLEU">¶</a></h2><p>这个任务有<strong>唯一正确答案</strong>，所以我们可以用远比 BLEU 精确的指标。</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>为什么合适 / 不合适</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BLEU</td>
+<td>❌ 为"有多种合法译法"设计的。这里只有一种正确答案，BLEU 的 n-gram 平滑反而掩盖错误</td>
+</tr>
+<tr>
+<td><strong>逐位置精确率</strong></td>
+<td>✅ 第 i 个残基对不对</td>
+</tr>
+<tr>
+<td><strong>整条完全正确率</strong></td>
+<td>✅ 最严格，也最接近"能不能用"</td>
+</tr>
+<tr>
+<td><strong>按密码子分组的准确率</strong></td>
+<td>⭐ 这才是能告诉我们"学到了什么"的指标</td>
+</tr>
+</tbody>
+</table>
+<p>我们用<strong>教师强制</strong>（teacher forcing）来算逐位置准确率 ——
+也就是给模型正确的前缀，只看它下一步预测对不对。</p>
+<blockquote>
+<p>💡 <strong>为什么用教师强制而不是自由生成？</strong>
+7.1 节我们分析过<strong>曝光偏差</strong>：自由生成时一步错会导致后面全错，
+分数会把"模型的知识"和"错误累积"混在一起。</p>
+<p>想知道"模型会不会查密码子表"，就要<strong>隔离掉错误累积</strong> —— 用教师强制。
+想知道"模型实际能不能用"，才去看自由生成。<strong>两个都要看。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c010">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+<span class="n">DEV</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+       <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+
+<span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">teacher_forcing_eval</span><span class="p">(</span><span class="n">trainer_</span><span class="p">,</span> <span class="n">ds</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">which</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">600</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""返回 (逐位置准确率, 每个密码子的 (正确数, 总数))"""</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">trainer_</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+    <span class="n">codon_stat</span> <span class="o">=</span> <span class="n">collections</span><span class="o">.</span><span class="n">defaultdict</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+    <span class="n">pos_ok</span> <span class="o">=</span> <span class="n">pos_tot</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">exact</span> <span class="o">=</span> <span class="n">exact_tot</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">limit</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">ds</span><span class="p">)),</span> <span class="mi">16</span><span class="p">):</span>
+        <span class="n">batch</span> <span class="o">=</span> <span class="p">[</span><span class="n">ds</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">16</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">limit</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">ds</span><span class="p">))))]</span>
+        <span class="n">ii</span> <span class="o">=</span> <span class="p">[</span><span class="n">b</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">]</span>
+        <span class="n">ll</span> <span class="o">=</span> <span class="p">[</span><span class="n">b</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">]</span>
+        <span class="n">ml</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">ii</span><span class="p">);</span> <span class="n">mt</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">ll</span><span class="p">)</span>
+        <span class="n">inp</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">),</span> <span class="n">ml</span><span class="p">),</span> <span class="n">dtok</span><span class="o">.</span><span class="n">pad_token_id</span><span class="p">)</span>
+        <span class="n">att</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">),</span> <span class="n">ml</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span>
+        <span class="n">lab</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">),</span> <span class="n">mt</span><span class="p">),</span> <span class="o">-</span><span class="mi">100</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">ii</span><span class="p">,</span> <span class="n">ll</span><span class="p">)):</span>
+            <span class="n">inp</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="p">:</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">a</span><span class="p">);</span> <span class="n">att</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="p">:</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">1</span>
+            <span class="n">lab</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="p">:</span><span class="nb">len</span><span class="p">(</span><span class="n">b_</span><span class="p">)]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">b_</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">m</span><span class="p">(</span><span class="n">input_ids</span><span class="o">=</span><span class="n">inp</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">),</span> <span class="n">attention_mask</span><span class="o">=</span><span class="n">att</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">),</span> <span class="n">labels</span><span class="o">=</span><span class="n">lab</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">))</span>
+        <span class="n">pred</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">logits</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">)):</span>
+            <span class="n">row</span> <span class="o">=</span> <span class="n">rows</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="n">k</span><span class="p">]</span>
+            <span class="n">prot</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+            <span class="n">dna</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">which</span> <span class="o">==</span> <span class="s2">"A"</span> <span class="k">else</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="c1"># labels = [CLS] + 残基... ；logits[t] 预测 labels[t+1]</span>
+            <span class="n">seq_ok</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">prot</span><span class="p">)):</span>
+                <span class="k">if</span> <span class="n">t</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&gt;=</span> <span class="n">lab</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">or</span> <span class="n">lab</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">t</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="o">-</span><span class="mi">100</span><span class="p">:</span>
+                    <span class="k">break</span>
+                <span class="n">ok</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">pred</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">t</span><span class="p">]</span> <span class="o">==</span> <span class="n">lab</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">t</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span>
+                <span class="n">pos_ok</span> <span class="o">+=</span> <span class="n">ok</span><span class="p">;</span> <span class="n">pos_tot</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">seq_ok</span> <span class="o">&amp;=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ok</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">which</span> <span class="o">==</span> <span class="s2">"A"</span><span class="p">:</span>
+                    <span class="n">cod</span> <span class="o">=</span> <span class="n">dna</span><span class="p">[</span><span class="mi">3</span> <span class="o">*</span> <span class="n">t</span><span class="p">:</span><span class="mi">3</span> <span class="o">*</span> <span class="n">t</span> <span class="o">+</span> <span class="mi">3</span><span class="p">]</span>
+                    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">cod</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+                        <span class="n">codon_stat</span><span class="p">[</span><span class="n">cod</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+                        <span class="n">codon_stat</span><span class="p">[</span><span class="n">cod</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="n">ok</span>
+            <span class="n">exact</span> <span class="o">+=</span> <span class="n">seq_ok</span><span class="p">;</span> <span class="n">exact_tot</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">pos_ok</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">pos_tot</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">exact</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">exact_tot</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">codon_stat</span>
+
+<span class="n">accA</span><span class="p">,</span> <span class="n">exactA</span><span class="p">,</span> <span class="n">codstatA</span> <span class="o">=</span> <span class="n">teacher_forcing_eval</span><span class="p">(</span><span class="n">trA</span><span class="p">,</span> <span class="n">dsA_te</span><span class="p">,</span> <span class="n">test_d</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"任务 A（已对齐 CDS）教师强制:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  逐残基准确率   </span><span class="si">{</span><span class="n">accA</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  整条完全正确率 </span><span class="si">{</span><span class="n">exactA</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">对照基线:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  瞎猜（20 种氨基酸均匀）        </span><span class="si">{</span><span class="mi">1</span><span class="o">/</span><span class="mi">20</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">freq_aa</span> <span class="o">=</span> <span class="n">collections</span><span class="o">.</span><span class="n">Counter</span><span class="p">(</span><span class="n">c</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">train_d</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+<span class="n">tot_aa</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">freq_aa</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+<span class="n">base_major</span> <span class="o">=</span> <span class="n">freq_aa</span><span class="o">.</span><span class="n">most_common</span><span class="p">(</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">tot_aa</span>      <span class="c1"># 后面还要用这条基线</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  永远猜最常见的氨基酸（</span><span class="si">{</span><span class="n">freq_aa</span><span class="o">.</span><span class="n">most_common</span><span class="p">(</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">） </span><span class="si">{</span><span class="n">base_major</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐ 模型比“永远猜 </span><span class="si">{</span><span class="n">freq_aa</span><span class="o">.</span><span class="n">most_common</span><span class="p">(</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">”强了 </span><span class="si">{</span><span class="n">accA</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">base_major</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c011"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%94%E3%80%81%E2%AD%90-%E6%A8%A1%E5%9E%8B%E5%88%B0%E5%BA%95%E5%AD%A6%E4%BC%9A%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%9A%E9%80%90%E4%B8%AA%E5%AF%86%E7%A0%81%E5%AD%90%E6%9F%A5">五、⭐ 模型到底学会了什么：逐个密码子查<a class="anchor-link" href="#%E4%BA%94%E3%80%81%E2%AD%90-%E6%A8%A1%E5%9E%8B%E5%88%B0%E5%BA%95%E5%AD%A6%E4%BC%9A%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%9A%E9%80%90%E4%B8%AA%E5%AF%86%E7%A0%81%E5%AD%90%E6%9F%A5">¶</a></h2><p>整体准确率是一个数。把它<strong>按密码子拆开</strong>，才能回答真正的问题。</p>
+<p>我们看三件事：</p>
+<ol>
+<li><strong>哪些密码子学会了，哪些没学会</strong></li>
+<li><strong>准确率和密码子在训练数据里的频率有关吗？</strong>
+（有关 → 偏向"记住高频"；无关 → 偏向"学会了规则"）</li>
+<li><strong>同义密码子之间一致吗？</strong>
+亮氨酸有 6 个密码子，如果模型学的是"规则"，这 6 个应该都对；
+如果学的是"频率记忆"，罕见的那几个会掉队。</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c012">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">train_codon_freq</span> <span class="o">=</span> <span class="n">collections</span><span class="o">.</span><span class="n">Counter</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">train_d</span><span class="p">:</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">])):</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="mi">3</span><span class="o">*</span><span class="n">t</span><span class="p">:</span><span class="mi">3</span><span class="o">*</span><span class="n">t</span><span class="o">+</span><span class="mi">3</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+            <span class="n">train_codon_freq</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+<span class="n">tot_c</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">train_codon_freq</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+
+<span class="n">recs</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">cod</span><span class="p">,</span> <span class="p">(</span><span class="n">ok</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span> <span class="ow">in</span> <span class="n">codstatA</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;=</span> <span class="mi">10</span><span class="p">:</span>
+        <span class="n">recs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">cod</span><span class="p">,</span> <span class="n">CODON</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cod</span><span class="p">,</span> <span class="s2">"?"</span><span class="p">),</span> <span class="n">ok</span> <span class="o">/</span> <span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span>
+                     <span class="n">train_codon_freq</span><span class="p">[</span><span class="n">cod</span><span class="p">]</span> <span class="o">/</span> <span class="n">tot_c</span><span class="p">))</span>
+<span class="n">recs</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"统计到 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">recs</span><span class="p">)</span><span class="si">}</span><span class="s2"> 个密码子（测试集出现 &gt;= 10 次）</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'最差的 8 个'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="s1">'氨基酸'</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}{</span><span class="s1">'准确率'</span><span class="si">:</span><span class="s2">&gt;9</span><span class="si">}{</span><span class="s1">'测试n'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}{</span><span class="s1">'训练频率'</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">cod</span><span class="p">,</span> <span class="n">aa</span><span class="p">,</span> <span class="n">acc</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">[:</span><span class="mi">8</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">cod</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}{</span><span class="n">aa</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}{</span><span class="n">acc</span><span class="si">:</span><span class="s2">&gt;9.3f</span><span class="si">}{</span><span class="n">n</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}{</span><span class="n">f</span><span class="si">:</span><span class="s2">&gt;10.4%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="si">{</span><span class="s1">'最好的 8 个'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="s1">'氨基酸'</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}{</span><span class="s1">'准确率'</span><span class="si">:</span><span class="s2">&gt;9</span><span class="si">}{</span><span class="s1">'测试n'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}{</span><span class="s1">'训练频率'</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">cod</span><span class="p">,</span> <span class="n">aa</span><span class="p">,</span> <span class="n">acc</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">[</span><span class="o">-</span><span class="mi">8</span><span class="p">:]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">cod</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}{</span><span class="n">aa</span><span class="si">:</span><span class="s2">&gt;7</span><span class="si">}{</span><span class="n">acc</span><span class="si">:</span><span class="s2">&gt;9.3f</span><span class="si">}{</span><span class="n">n</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}{</span><span class="n">f</span><span class="si">:</span><span class="s2">&gt;10.4%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">spearmanr</span>
+<span class="n">rho</span><span class="p">,</span> <span class="n">pv</span> <span class="o">=</span> <span class="n">spearmanr</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">],</span> <span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐ 密码子的「训练频率」与「准确率」的 Spearman 相关: "</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">rho</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">  (p = </span><span class="si">{</span><span class="n">pv</span><span class="si">:</span><span class="s2">.4g</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   相关为正且显著 -&gt; 模型更像是**记住了高频密码子**"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   相关接近 0     -&gt; 模型更像是**学会了规则**（频率无关）"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 同义密码子一致性：学规则 vs 记频率的决定性探针</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"同义密码子组内的准确率（只看有 &gt;=4 个同义密码子的氨基酸）:</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">accmap</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span> <span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">}</span>
+<span class="n">fmap</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span> <span class="n">r</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">}</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'氨基酸'</span><span class="si">:</span><span class="s2">&lt;8</span><span class="si">}{</span><span class="s1">'同义密码子数'</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}{</span><span class="s1">'组内准确率 min'</span><span class="si">:</span><span class="s2">&gt;16</span><span class="si">}{</span><span class="s1">'max'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}{</span><span class="s1">'极差'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">54</span><span class="p">)</span>
+<span class="n">spreads</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">aa</span><span class="p">,</span> <span class="n">cods</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">AA2CODONS</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+    <span class="k">if</span> <span class="n">aa</span> <span class="o">==</span> <span class="s2">"*"</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">cods</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
+        <span class="k">continue</span>
+    <span class="n">vals</span> <span class="o">=</span> <span class="p">[(</span><span class="n">c</span><span class="p">,</span> <span class="n">accmap</span><span class="p">[</span><span class="n">c</span><span class="p">])</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cods</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">accmap</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">vals</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">continue</span>
+    <span class="n">a_min</span><span class="p">,</span> <span class="n">a_max</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">v</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">vals</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">v</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">vals</span><span class="p">)</span>
+    <span class="n">spreads</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a_max</span> <span class="o">-</span> <span class="n">a_min</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">aa</span><span class="si">:</span><span class="s2">&lt;8</span><span class="si">}{</span><span class="nb">len</span><span class="p">(</span><span class="n">vals</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}{</span><span class="n">a_min</span><span class="si">:</span><span class="s2">&gt;16.3f</span><span class="si">}{</span><span class="n">a_max</span><span class="si">:</span><span class="s2">&gt;8.3f</span><span class="si">}{</span><span class="n">a_max</span><span class="o">-</span><span class="n">a_min</span><span class="si">:</span><span class="s2">&gt;8.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">spreads</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">平均组内极差: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">spreads</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"  极差接近 0  -&gt; 同义密码子表现一致 = **学会了映射规则**"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"  极差很大    -&gt; 组内有的会有的不会 = **按频率记忆**"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="p">[</span><span class="s2">"font.sans-serif"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Heiti TC"</span><span class="p">,</span> <span class="s2">"PingFang SC"</span><span class="p">,</span> <span class="s2">"Microsoft YaHei"</span><span class="p">,</span>
+                                   <span class="s2">"Arial Unicode MS"</span><span class="p">,</span> <span class="s2">"DejaVu Sans"</span><span class="p">]</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">rcParams</span><span class="p">[</span><span class="s2">"axes.unicode_minus"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">7.6</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="o">*</span> <span class="mi">100</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">],</span> <span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">],</span> <span class="n">s</span><span class="o">=</span><span class="mi">26</span><span class="p">,</span>
+           <span class="n">color</span><span class="o">=</span><span class="s2">"#4a7a9b"</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">.75</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">cod</span><span class="p">,</span> <span class="n">aa</span><span class="p">,</span> <span class="n">acc</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">[:</span><span class="mi">5</span><span class="p">]:</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">cod</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="n">aa</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span> <span class="p">(</span><span class="n">f</span> <span class="o">*</span> <span class="mi">100</span><span class="p">,</span> <span class="n">acc</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+                <span class="n">xytext</span><span class="o">=</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="o">-</span><span class="mi">9</span><span class="p">),</span> <span class="n">textcoords</span><span class="o">=</span><span class="s2">"offset points"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xscale</span><span class="p">(</span><span class="s2">"log"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"该密码子在训练集中的频率 (%，对数轴)"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"该密码子的预测准确率"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"频率 vs 准确率   Spearman ρ = </span><span class="si">{</span><span class="n">rho</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s2">":"</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s2">"#999"</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c014">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 自由生成（不给正确前缀）：看条件通路有没有接通</span>
+<span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">free_generate</span><span class="p">(</span><span class="n">trainer_</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">which</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">6</span><span class="p">):</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">trainer_</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+    <span class="n">outs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">[:</span><span class="n">k</span><span class="p">]:</span>
+        <span class="n">src</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">which</span> <span class="o">==</span> <span class="s2">"A"</span> <span class="k">else</span> <span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">enc</span> <span class="o">=</span> <span class="n">dtok</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">truncation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="n">MAX_SRC</span><span class="p">,</span>
+                   <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span>
+        <span class="n">g</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">enc</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span> <span class="o">+</span> <span class="mi">2</span><span class="p">,</span> <span class="n">MAX_TGT</span><span class="p">),</span>
+                       <span class="n">num_beams</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">pred</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">ptok</span><span class="o">.</span><span class="n">convert_ids_to_tokens</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+                       <span class="k">if</span> <span class="n">t</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ptok</span><span class="o">.</span><span class="n">all_special_tokens</span><span class="p">)</span>
+        <span class="n">outs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">pred</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">outs</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"自由生成对比（左=真实，右=生成）:</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">tot_match</span> <span class="o">=</span> <span class="n">tot_len</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">for</span> <span class="n">truth</span><span class="p">,</span> <span class="n">pred</span> <span class="ow">in</span> <span class="n">free_generate</span><span class="p">(</span><span class="n">trA</span><span class="p">,</span> <span class="n">test_d</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">):</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">truth</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">pred</span><span class="p">))</span>
+    <span class="n">match</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">truth</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="n">pred</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">k</span><span class="p">))</span>
+    <span class="n">tot_match</span> <span class="o">+=</span> <span class="n">match</span><span class="p">;</span> <span class="n">tot_len</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">truth</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  真实 </span><span class="si">{</span><span class="n">truth</span><span class="p">[:</span><span class="mi">40</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  生成 </span><span class="si">{</span><span class="n">pred</span><span class="p">[:</span><span class="mi">40</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"       前 </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> 位对了 </span><span class="si">{</span><span class="n">match</span><span class="si">}</span><span class="s2"> 个</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"自由生成的逐位置准确率 ≈ </span><span class="si">{</span><span class="n">tot_match</span><span class="o">/</span><span class="nb">max</span><span class="p">(</span><span class="n">tot_len</span><span class="p">,</span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"教师强制的逐位置准确率   = </span><span class="si">{</span><span class="n">accA</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># ⭐ 决定性诊断：不同的 DNA 输入，会不会生成**同一条**蛋白？</span>
+<span class="c1"># 如果会，说明交叉注意力没接通 —— 解码器在无视编码器，只按自己的语言模型往下写。</span>
+<span class="c1"># 这个检查比任何准确率都直接，而且两行代码。</span>
+<span class="n">outs</span> <span class="o">=</span> <span class="n">free_generate</span><span class="p">(</span><span class="n">trA</span><span class="p">,</span> <span class="n">test_d</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">preds</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">outs</span><span class="p">]</span>
+<span class="n">uniq</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">preds</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐ 12 条不同的 DNA 输入 -&gt; </span><span class="si">{</span><span class="n">uniq</span><span class="si">}</span><span class="s2"> 条不同的生成结果"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">uniq</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">preds</span><span class="p">):</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_c</span>
+    <span class="k">for</span> <span class="n">pred</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">_c</span><span class="o">.</span><span class="n">Counter</span><span class="p">(</span><span class="n">preds</span><span class="p">)</span><span class="o">.</span><span class="n">most_common</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   有 </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> 条输入生成了完全相同的输出: </span><span class="si">{</span><span class="n">pred</span><span class="p">[:</span><span class="mi">40</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   生成结果里最长的单残基重复串: "</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="nb">max</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">g</span><span class="p">))</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="nb">__import__</span><span class="p">(</span><span class="s1">'itertools'</span><span class="p">)</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">p</span><span class="p">)),</span><span class="w"> </span><span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">preds</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   （真实蛋白序列里几乎不会出现长连续重复）"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 任务 B：不给对齐的 CDS，模型还得自己找读码框</span>
+<span class="n">dsB_tr</span><span class="p">,</span> <span class="n">dsB_te</span> <span class="o">=</span> <span class="n">make_ds</span><span class="p">(</span><span class="n">train_d</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">),</span> <span class="n">make_ds</span><span class="p">(</span><span class="n">test_d</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">)</span>
+<span class="n">modelB</span> <span class="o">=</span> <span class="n">build_model</span><span class="p">()</span>
+<span class="n">trB</span> <span class="o">=</span> <span class="n">train_seq2seq</span><span class="p">(</span><span class="n">modelB</span><span class="p">,</span> <span class="n">dsB_tr</span><span class="p">,</span> <span class="n">dsB_te</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">)</span>
+<span class="n">accB</span><span class="p">,</span> <span class="n">exactB</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">teacher_forcing_eval</span><span class="p">(</span><span class="n">trB</span><span class="p">,</span> <span class="n">dsB_te</span><span class="p">,</span> <span class="n">test_d</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="si">{</span><span class="s1">'任务'</span><span class="si">:</span><span class="s2">&lt;34</span><span class="si">}{</span><span class="s1">'逐残基准确率'</span><span class="si">:</span><span class="s2">&gt;14</span><span class="si">}{</span><span class="s1">'整条正确率'</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'A  已对齐的 CDS（只需查表）'</span><span class="si">:</span><span class="s2">&lt;34</span><span class="si">}{</span><span class="n">accA</span><span class="si">:</span><span class="s2">&gt;14.4f</span><span class="si">}{</span><span class="n">exactA</span><span class="si">:</span><span class="s2">&gt;12.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'B  完整序列（还要找读码框）'</span><span class="si">:</span><span class="s2">&lt;34</span><span class="si">}{</span><span class="n">accB</span><span class="si">:</span><span class="s2">&gt;14.4f</span><span class="si">}{</span><span class="n">exactB</span><span class="si">:</span><span class="s2">&gt;12.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">差距: </span><span class="si">{</span><span class="n">accA</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">accB</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2"> 逐残基准确率"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"参照：永远猜最常见氨基酸的基线 = </span><span class="si">{</span><span class="n">base_major</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⚠️ 读这个差距之前先看上面一行。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"如果两个任务都在“永远猜最常见氨基酸”附近，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"那么它们的差距**什么也说明不了** —— 两个都没学到东西的模型，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"比出来的差距只是噪声。只有当至少一边明显超过基线时，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"这个差距才能解读成“定位读码框比查表难多少”。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c713res"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%85%AD%E3%80%81%E5%AE%9E%E6%B5%8B%E7%BB%93%E6%9E%9C%EF%BC%9A%E6%A8%A1%E5%9E%8B%E5%AD%A6%E4%BC%9A%E4%BA%86%E5%AF%86%E7%A0%81%E5%AD%90%E8%A1%A8%E7%9A%84%E4%B8%80%E8%A1%8C%EF%BC%8C%E5%85%B6%E4%BD%99-19-%E8%A1%8C%E6%B2%A1%E5%AD%A6%E4%BC%9A">六、实测结果：模型学会了密码子表的<strong>一行</strong>，其余 19 行没学会<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E5%AE%9E%E6%B5%8B%E7%BB%93%E6%9E%9C%EF%BC%9A%E6%A8%A1%E5%9E%8B%E5%AD%A6%E4%BC%9A%E4%BA%86%E5%AF%86%E7%A0%81%E5%AD%90%E8%A1%A8%E7%9A%84%E4%B8%80%E8%A1%8C%EF%BC%8C%E5%85%B6%E4%BD%99-19-%E8%A1%8C%E6%B2%A1%E5%AD%A6%E4%BC%9A">¶</a></h2><p>三遍跑下来（第三遍改了诊断代码，三遍的训练配置相同）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>第一遍</th>
+<th>第二遍</th>
+<th>第三遍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>任务 A 教师强制 逐残基准确率</td>
+<td>0.1376</td>
+<td>0.1377</td>
+<td>0.1384</td>
+</tr>
+<tr>
+<td>整条完全正确率</td>
+<td>0.0000</td>
+<td>0.0000</td>
+<td>0.0000</td>
+</tr>
+</tbody>
+</table>
+<p>对照基线：</p>
+<table>
+<thead>
+<tr>
+<th>基线</th>
+<th>准确率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>瞎猜（20 种氨基酸均匀）</td>
+<td>0.0500</td>
+</tr>
+<tr>
+<td><strong>永远猜最常见的氨基酸（L）</strong></td>
+<td><strong>0.1280</strong></td>
+</tr>
+<tr>
+<td>模型</td>
+<td>0.1376 / 0.1377 / 0.1384</td>
+</tr>
+</tbody>
+</table>
+<p><strong>模型比"永远猜 L"强了 +0.0096 ~ +0.0104</strong>，三遍一致，但量级极小。
+<strong>整条完全正确率是 0.0000 —— 741 条测试序列，一条都没对。</strong></p>
+<p>所以第一个结论很干脆：<strong>模型没有学会密码子表。</strong>
+但"没学会"不是终点，下面两个探针告诉我们它到底学到了什么。</p>
+<h3 id="6.1%E3%80%80%E9%80%90%E5%AF%86%E7%A0%81%E5%AD%90%E7%9C%8B%EF%BC%9A%E5%8F%AA%E6%9C%89%E4%BA%AE%E6%B0%A8%E9%85%B8">6.1　逐密码子看：只有亮氨酸<a class="anchor-link" href="#6.1%E3%80%80%E9%80%90%E5%AF%86%E7%A0%81%E5%AD%90%E7%9C%8B%EF%BC%9A%E5%8F%AA%E6%9C%89%E4%BA%AE%E6%B0%A8%E9%85%B8">¶</a></h3><table>
+<thead>
+<tr>
+<th>最好的 8 个</th>
+<th>氨基酸</th>
+<th>准确率</th>
+<th></th>
+<th>最差的 8 个</th>
+<th>氨基酸</th>
+<th>准确率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TTG</td>
+<td><strong>L</strong></td>
+<td><strong>0.560</strong></td>
+<td></td>
+<td>TGG</td>
+<td>W</td>
+<td>0.000</td>
+</tr>
+<tr>
+<td>CTC</td>
+<td><strong>L</strong></td>
+<td><strong>0.542</strong></td>
+<td></td>
+<td>CAT</td>
+<td>H</td>
+<td>0.002</td>
+</tr>
+<tr>
+<td>CTA</td>
+<td><strong>L</strong></td>
+<td><strong>0.538</strong></td>
+<td></td>
+<td>GAC</td>
+<td>D</td>
+<td>0.003</td>
+</tr>
+<tr>
+<td>TTA</td>
+<td><strong>L</strong></td>
+<td><strong>0.524</strong></td>
+<td></td>
+<td>GAT</td>
+<td>D</td>
+<td>0.003</td>
+</tr>
+<tr>
+<td>CTG</td>
+<td><strong>L</strong></td>
+<td><strong>0.521</strong></td>
+<td></td>
+<td>GTG</td>
+<td>V</td>
+<td>0.003</td>
+</tr>
+<tr>
+<td>CTT</td>
+<td><strong>L</strong></td>
+<td><strong>0.521</strong></td>
+<td></td>
+<td>GTT</td>
+<td>V</td>
+<td>0.006</td>
+</tr>
+<tr>
+<td>TGC</td>
+<td>C</td>
+<td>0.302</td>
+<td></td>
+<td>GTC</td>
+<td>V</td>
+<td>0.007</td>
+</tr>
+<tr>
+<td>GCG</td>
+<td>A</td>
+<td>0.274</td>
+<td></td>
+<td>ATG</td>
+<td>M</td>
+<td>0.008</td>
+</tr>
+</tbody>
+</table>
+<p><strong>前六名全是亮氨酸的六个密码子，而且分数都在 0.52–0.56。</strong>
+剩下的 55 个密码子基本是 0。</p>
+<p>注意 <code>TGG → W</code> 是 <strong>0.000</strong>，而色氨酸<strong>只有这一个密码子</strong> ——
+这是整张表里最容易的一格（一对一，没有同义歧义），模型一次都没做对。
+<code>ATG → M</code> 同样是一对一，0.008。</p>
+<p><strong>"最容易的格子全错，最复杂的格子（6 个同义密码子）反而对了一半"
+—— 这个形状本身就说明学到的不是映射规则。</strong></p>
+<h3 id="6.2%E3%80%80%E4%B8%A4%E4%B8%AA%E6%8E%A2%E9%92%88%EF%BC%9A%E6%98%AF%22%E5%AD%A6%E8%A7%84%E5%88%99%22%E8%BF%98%E6%98%AF%22%E8%AE%B0%E9%A2%91%E7%8E%87%22%EF%BC%9F">6.2　两个探针：是"学规则"还是"记频率"？<a class="anchor-link" href="#6.2%E3%80%80%E4%B8%A4%E4%B8%AA%E6%8E%A2%E9%92%88%EF%BC%9A%E6%98%AF%22%E5%AD%A6%E8%A7%84%E5%88%99%22%E8%BF%98%E6%98%AF%22%E8%AE%B0%E9%A2%91%E7%8E%87%22%EF%BC%9F">¶</a></h3><p><strong>探针一：密码子训练频率 vs 准确率的相关性</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>第一遍</th>
+<th>第二遍</th>
+<th>第三遍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spearman(训练频率, 准确率)</td>
+<td>+0.1388</td>
+<td>+0.1405</td>
+<td>+0.1005</td>
+</tr>
+<tr>
+<td>p 值</td>
+<td>0.286</td>
+<td>0.280</td>
+<td>0.441</td>
+</tr>
+</tbody>
+</table>
+<p><strong>三遍都不显著</strong>（p 远大于 0.05）。所以<strong>不是简单的"背高频密码子"</strong> ——
+<code>ATG</code> 的训练频率是 3.59%（排很前面），准确率 0.008；
+<code>TTA</code> 的频率只有 0.80%，准确率 0.524。频率解释不了这个分布。</p>
+<p><strong>探针二：同义密码子组内的一致性</strong></p>
+<table>
+<thead>
+<tr>
+<th>氨基酸</th>
+<th>同义密码子数</th>
+<th>组内极差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L</strong></td>
+<td>6</td>
+<td><strong>0.039</strong> ← 最小</td>
+</tr>
+<tr>
+<td>P</td>
+<td>4</td>
+<td>0.021</td>
+</tr>
+<tr>
+<td>T</td>
+<td>4</td>
+<td>0.046</td>
+</tr>
+<tr>
+<td>V</td>
+<td>4</td>
+<td>0.005</td>
+</tr>
+<tr>
+<td>G</td>
+<td>4</td>
+<td>0.082</td>
+</tr>
+<tr>
+<td>S</td>
+<td>6</td>
+<td>0.095</td>
+</tr>
+<tr>
+<td>R</td>
+<td>6</td>
+<td>0.094</td>
+</tr>
+<tr>
+<td><strong>A</strong></td>
+<td>4</td>
+<td><strong>0.201</strong> ← 最大</td>
+</tr>
+</tbody>
+</table>
+<p>平均组内极差 0.073（三遍 0.074 / 0.073 / 0.073，很稳）。</p>
+<p><strong>这个探针给出的答案是分裂的，而这恰恰是信息：</strong></p>
+<ul>
+<li><strong>亮氨酸（L）的 6 个同义密码子，极差只有 0.039，而且全在 0.52 以上。</strong>
+六个长得完全不同的三联体（<code>TTA</code> <code>TTG</code> <code>CTT</code> <code>CTC</code> <code>CTA</code> <code>CTG</code>）
+表现高度一致 —— <strong>这是"学会了这一行映射"的样子</strong>，不是记忆。</li>
+<li><strong>丙氨酸（A）的 4 个密码子极差 0.201</strong>（0.073 到 0.274），
+<strong>V 的四个全在 0.005 以下</strong> —— 这些是"没学会"。</li>
+</ul>
+<blockquote>
+<p>⭐ <strong>所以准确的说法是：模型学会了密码子表的 20 行里的 1 行。</strong>
+不是"学了一点点规则"，也不是"背了高频词"，
+而是<strong>在一个氨基酸上真的学成了映射，在其余 19 个上完全没有。</strong></p>
+<p>为什么是 L？它是训练集里最常见的氨基酸（12.8%），而且有 6 个密码子 ——
+<strong>它的梯度信号是最强的</strong>。模型把全部容量押在了回报最高的那一行上。</p>
+</blockquote>
+<h3 id="6.3%E3%80%80%E8%87%AA%E7%94%B1%E7%94%9F%E6%88%90%EF%BC%9A%E7%9C%8B%E4%B8%80%E7%9C%BC%E5%B0%B1%E7%9F%A5%E9%81%93%E5%93%AA%E9%87%8C%E5%9D%8F%E4%BA%86">6.3　自由生成：看一眼就知道哪里坏了<a class="anchor-link" href="#6.3%E3%80%80%E8%87%AA%E7%94%B1%E7%94%9F%E6%88%90%EF%BC%9A%E7%9C%8B%E4%B8%80%E7%9C%BC%E5%B0%B1%E7%9F%A5%E9%81%93%E5%93%AA%E9%87%8C%E5%9D%8F%E4%BA%86">¶</a></h3><table>
+<thead>
+<tr>
+<th></th>
+<th>第一遍</th>
+<th>第三遍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自由生成逐位置准确率</td>
+<td>0.1468</td>
+<td>0.1195</td>
+</tr>
+<tr>
+<td>教师强制逐位置准确率</td>
+<td>0.1377</td>
+<td>0.1384</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>📌 <strong>这里我原来写错了一句话。</strong> 代码里本来打印的是
+"两者的差距就是<strong>曝光偏差</strong>"。但第一遍自由生成（0.1468）
+<strong>高于</strong>教师强制（0.1377)，而曝光偏差只会让自由生成更差 ——
+这句话当时就讲不通。第三遍又反过来（0.1195 &lt; 0.1384）。
+<strong>两遍符号相反，说明这个差距本身就是噪声，不是曝光偏差。</strong>
+已经把那句断言换成了下面这个真正有信息的诊断。</p>
+</blockquote>
+<p>生成样例（左真实，右生成）：</p>
+<pre><code>真实 MGDRETSNHSDMTDFILVGFRVSPELHILLFLLFLLVYAM
+生成 MENSNSSSSSSSSSSSSSSSSSSSSSSSSSFLLLLLLLLL
+
+真实 MASCSIEDVLAKAERDEAEKLKSITVLKELDLEFDPGLLL
+生成 MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+
+真实 MTDRYTIHSQLEHLQSKYIGTGHADTTKWEWLVNQHRDSY
+生成 MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+</code></pre>
+<p>诊断输出：</p>
+<pre><code>⭐ 12 条不同的 DNA 输入 -&gt; 11 条不同的生成结果
+   有 2 条输入生成了完全相同的输出: MENSNSSSSSSSSSSS...
+   生成结果里最长的单残基重复串: 100
+</code></pre>
+<p><strong>最长单残基重复串 = 100，也就是整个生成窗口都是同一个残基。</strong>
+真实蛋白序列里几乎不会出现这种连续重复。再加上"不同输入产生相同输出"
+（第一遍有 3 条输入撞成同一条），结论是：</p>
+<blockquote>
+<p><strong>解码器在很大程度上无视编码器。</strong> 它没有在"翻译"，
+而是在用自己的语言模型往下写一个退化的序列。</p>
+</blockquote>
+<p>机制上这完全说得通：<strong>交叉注意力那 1,582,080 个参数（占 12.6%）是随机初始化的</strong>，
+编码器和解码器各自预训练过，但<strong>连接它们的那一层没有</strong>。
+4,200 条训练样本、4 个 epoch，不够把它训起来。
+看 loss 曲线也能看出来：从 3.22 降到 2.47 之后基本不动了。</p>
+<blockquote>
+<p>⭐⭐ <strong>这个诊断值得单独记住，因为它两行代码、不需要任何指标：</strong>
+<strong>给模型几个不同的输入，看它会不会生成相同的东西。</strong></p>
+<p>对任何 encoder-decoder / 条件生成模型都适用：</p>
+<ul>
+<li>不同输入 → 相同输出 = <strong>条件通路断了</strong>（交叉注意力没训起来、输入被截断、
+或者干脆接错了）</li>
+<li>输出里有长连续重复 = <strong>解码退化</strong>（模型落进了一个高频 token 的吸引子）</li>
+</ul>
+<p>这两件事在准确率上都只表现为"分数低"，<strong>但行动完全不同</strong> ——
+前者要去修连接（加训、换初始化、先冻结解码器只训交叉注意力），
+后者要去改解码策略或损失。</p>
+</blockquote>
+<h3 id="6.4%E3%80%80%E4%BB%BB%E5%8A%A1-A-vs-%E4%BB%BB%E5%8A%A1-B%EF%BC%9A%E8%BF%99%E4%B8%AA%E5%B7%AE%E8%B7%9D%E8%AF%BB%E4%B8%8D%E5%87%BA%E4%B8%9C%E8%A5%BF">6.4　任务 A vs 任务 B：这个差距读不出东西<a class="anchor-link" href="#6.4%E3%80%80%E4%BB%BB%E5%8A%A1-A-vs-%E4%BB%BB%E5%8A%A1-B%EF%BC%9A%E8%BF%99%E4%B8%AA%E5%B7%AE%E8%B7%9D%E8%AF%BB%E4%B8%8D%E5%87%BA%E4%B8%9C%E8%A5%BF">¶</a></h3><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>逐残基准确率</th>
+<th>整条正确率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A　已对齐的 CDS（只需查表）</td>
+<td>0.1384</td>
+<td>0.0000</td>
+</tr>
+<tr>
+<td>B　完整序列（还要找读码框）</td>
+<td>0.1364</td>
+<td>0.0000</td>
+</tr>
+<tr>
+<td>参照：永远猜 L</td>
+<td><strong>0.1280</strong></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>差 <strong>+0.0020</strong>（三遍 +0.0014 / +0.0012 / +0.0020）。</p>
+<blockquote>
+<p>📌 <strong>这里是本节第二处我原来写错的地方。</strong> 代码里本来直接打印
+"这个差距量化了一件事：<strong>定位读码框比查密码子表难多少</strong>"。</p>
+<p>但看上面那一行参照：<strong>两个任务都在"永远猜 L"附近</strong>
+（比基线各高 0.0104 和 0.0084）。
+<strong>两个都没学到东西的模型，比出来的差距什么也说明不了。</strong></p>
+<p>这和 7.10 §七第 3 条是同一条纪律：
+<strong>只有当至少一边明显超过基线时，两者的差距才可以解读。</strong>
+已经把那句断言换成了"先看基线再读差距"的提示。</p>
+</blockquote>
+<p><strong>所以关于"定位读码框有多难"，本节没有给出答案。</strong>
+要回答它，得先有一个在任务 A 上<strong>真的学会了</strong>的模型 ——
+按 §6.3 的分析，那意味着先把交叉注意力训起来（更多数据、更多 epoch，
+或者分阶段训练）。这是下一步该做的，本节没有做。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%83%E3%80%81%E5%B0%8F%E7%BB%93">七、小结<a class="anchor-link" href="#%E4%B8%83%E3%80%81%E5%B0%8F%E7%BB%93">¶</a></h2><p><strong>带走的要点</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>EncoderDecoderModel.from_encoder_decoder_pretrained</code> 能把<strong>两个不同词表</strong>的模型拼成 seq2seq —— 跨模态生成的标准做法</td>
+</tr>
+<tr>
+<td>2</td>
+<td>⭐ <strong>交叉注意力是随机初始化的</strong>（本节 1,582,080 个参数，占 12.6%），它是两侧唯一的通道。本节实测：4,200 条样本 × 4 epoch <strong>没能把它训起来</strong> —— 生成结果里出现长度 100 的单残基重复串、不同输入撞出相同输出，<strong>解码器在很大程度上无视编码器</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>解码器输入要<strong>右移</strong>（<code>decoder_start_token_id</code>），<code>labels</code> 不用自己移位 —— 和 7.2 里 CLM 的道理一样</td>
+</tr>
+<tr>
+<td>3b</td>
+<td>⚠️ <strong>自己拼的 <code>EncoderDecoderModel</code>，特殊 token 要写两份：<code>config</code> 和 <code>generation_config</code>。</strong> 只写 <code>config</code> 的话，<code>Trainer</code> 初始化时会拿 tokenizer 去"对齐" <code>generation_config</code>，把 bos/eos 设成 <code>None</code>（训练时那条警告就是它）。后果是 <strong>train/eval 全正常，一调 <code>generate()</code> 就报 <code>decoder_start_token_id or bos_token_id has to be defined</code></strong> —— 这个坑本课程踩了两次（这里和 7.14）</td>
+</tr>
+<tr>
+<td>4</td>
+<td>⭐ 任务有确定答案时，<strong>不要用 BLEU</strong>。逐位置精确匹配 + 按密码子分组的准确率，信息量大得多</td>
+</tr>
+<tr>
+<td>5</td>
+<td>⭐ <strong>把指标拆开看。</strong> 整体准确率是一个数（0.138，只比"永远猜 L"的 0.128 高 0.010），按密码子拆开才看出真相：<strong>亮氨酸的 6 个密码子全在 0.52–0.56，其余 55 个基本是 0</strong></td>
+</tr>
+<tr>
+<td>5b</td>
+<td>⭐⭐ <strong>结论是"学会了 20 行里的 1 行"，不是"学了一点点"。</strong> 两个探针都指向这个：频率相关不显著（Spearman +0.10∼+0.14，p 0.28–0.44，三遍都不显著 → 不是背高频），而 L 的组内极差只有 0.039、A 的是 0.201（→ L 真的成了映射，A 没有）。<strong>最容易的格子 <code>TGG→W</code>（一对一、无同义歧义）是 0.000</strong></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>同义密码子</strong>是检验"规则 vs 记忆"的天然探针：同一个氨基酸的 6 个密码子，准确率是否一致</td>
+</tr>
+<tr>
+<td>7</td>
+<td>⚠️ <strong>"读码框比密码子表难得多"这句话本节没能验证。</strong> 任务 A 0.1384 / 任务 B 0.1364，差 +0.0020，而两者都在"永远猜 L"（0.1280）附近 —— <strong>两个都没学到东西的模型，比出来的差距什么也说明不了</strong>（和 7.10 同一条纪律）。要回答它，先得有一个在任务 A 上真的学会了的模型</td>
+</tr>
+<tr>
+<td>7b</td>
+<td>⭐⭐ <strong>两行代码的生成诊断：给几个不同的输入，看会不会生成相同的东西。</strong> 不同输入→相同输出 = <strong>条件通路断了</strong>（交叉注意力没训起来 / 输入被截断 / 接错了）；输出里长连续重复 = <strong>解码退化</strong>。两者在准确率上都只表现为"分数低"，<strong>但行动完全不同</strong></td>
+</tr>
+<tr>
+<td>7c</td>
+<td>⚠️ <strong>本节原来还有一句错的：</strong> 代码里断言"自由生成和教师强制的差距就是曝光偏差"。实测第一遍自由生成 <strong>0.1468 &gt; 教师强制 0.1377</strong>（曝光偏差只会让自由生成更差，讲不通），第三遍又反过来 0.1195 &lt; 0.1384 —— <strong>符号相反，所以这个差距本身是噪声</strong>。已换成上面那个诊断</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>确定性任务上的成功不能外推。</strong> 模型学会查 64 行表，不代表它能学会没有表的生物学规律</td>
+</tr>
+</tbody>
+</table>
+<p><strong>本节方法论</strong></p>
+<p>这一节示范了一种在"模型到底学到了什么"上<strong>不靠猜</strong>的办法：</p>
+<pre><code>找一个有已知确定答案的任务
+  → 训练模型
+  → 把答案按结构拆开（按密码子、按氨基酸、按位置）
+  → 逐组对比模型表现
+  → 看它的错误模式是否符合"学会了规则"的预期
+</code></pre>
+<p>这就是<strong>机制可解释性（mechanistic interpretability）</strong> 的基本思路，
+第 7.19 节看注意力时还会用到它。</p>
+<blockquote>
+<p>⭐ <strong>而本节最值得带走的是：这套做法在模型"失败"的时候最有用。</strong>
+整体准确率 0.138、整条正确率 0.0000 —— 单看这两个数，
+本节就是一次失败的实验，没有任何可写的东西。
+把答案按密码子拆开之后，它变成了一个<strong>具体的、可解释的、甚至可预测的</strong>结论：
+模型把容量全押在了回报最高的那一行上。</p>
+<p><strong>失败的实验里也有结构，前提是你愿意把指标拆开看。</strong></p>
+</blockquote>
+<hr/>
+<p>👉 <strong>下一节：<a href="07-pretrain-tasks__7.14-description-generation.html">7.14 描述生成</a></strong> ——
+输出从"有唯一正确答案的序列"变成<strong>自由文本</strong>，
+于是指标问题会变得非常棘手。</p>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../07-pretrain-tasks__7-13.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="07-pretrain-tasks__7.12-regression.html">← 7.12　回归：输出一个连续值</a>
+<a class="next" href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

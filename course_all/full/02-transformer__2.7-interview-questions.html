@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2.7　常见面试题：Transformer 原理 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../02-transformer__2-7.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a class="active" href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 2 章　Transformer 原理与 Transformers 库 / 2.7　常见面试题：Transformer 原理</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=85cbb06f"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="2.7%E3%80%80%E5%B8%B8%E8%A7%81%E9%9D%A2%E8%AF%95%E9%A2%98%EF%BC%9ATransformer-%E5%8E%9F%E7%90%86">2.7　常见面试题：Transformer 原理<a class="anchor-link" href="#2.7%E3%80%80%E5%B8%B8%E8%A7%81%E9%9D%A2%E8%AF%95%E9%A2%98%EF%BC%9ATransformer-%E5%8E%9F%E7%90%86">¶</a></h1><blockquote>
+<p><strong>这是整门课面试题密度最高的一章。</strong> 下面 10 道，每一道都在真实面试里反复出现过。</p>
+</blockquote>
+<p>但光背答案没用 —— 面试官的第二问几乎总是「那你实际遇到过什么问题」。
+所以每道题的答案都带第二层：<strong>本课程实测</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>题数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>面试高频题</td>
+<td>10</td>
+</tr>
+<tr>
+<td>竞赛 / 动手题</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=ddfcc8b5"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E3%80%81%E9%9D%A2%E8%AF%95%E9%AB%98%E9%A2%91%E9%A2%98%EF%BC%8810-%E9%A2%98%EF%BC%89">一、面试高频题（10 题）<a class="anchor-link" href="#%E4%B8%80%E3%80%81%E9%9D%A2%E8%AF%95%E9%AB%98%E9%A2%91%E9%A2%98%EF%BC%8810-%E9%A2%98%EF%BC%89">¶</a></h2><p>先自己答，写下来。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=e26e26e1">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">QUIZ</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">q</span><span class="o">=</span><span class="s2">"自注意力里为什么要除以 √d_k？不除会怎样？"</span><span class="p">,</span>
+        <span class="n">a</span><span class="o">=</span><span class="s2">"控制点积的方差。设 q、k 各分量独立、均值 0 方差 1，则 q·k 是 d_k 项之和，方差约为 d_k，典型量级 √d_k。维度越大点积越大，softmax 被推到**极端尖锐**的区域，那里梯度接近 0 ——即梯度消失。除以 √d_k 把方差拉回约 1。⚠️ 两个常见错点：①缩放因子是 **Key 维度**的平方根，**和序列长度无关**；②embedding 乘 √d_model 是另一回事（也是为了数值稳定，但位置和含义不同）。"</span><span class="p">,</span>
+        <span class="n">ref</span><span class="o">=</span><span class="s2">"2.3 节"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">q</span><span class="o">=</span><span class="s2">"多头注意力比单头好在哪？h 个头会让参数量变成 h 倍吗？"</span><span class="p">,</span>
+        <span class="n">a</span><span class="o">=</span><span class="s2">"不会。标准实现把 d_model 切成 h 份，每头的维度 d_k = d_model / h，所以 Q/K/V/O 四个投影矩阵的总参数量**和单头一样**是 4·d_model²。好处是让不同头去关注不同的关系子空间（局部/远距、不同类型的依赖），代价是每个头的表示维度变小。面试追问：**头数不是越多越好** —— d_k 太小时单头表达力不足；而且很多头被证明是冗余的、可裁剪。"</span><span class="p">,</span>
+        <span class="n">ref</span><span class="o">=</span><span class="s2">"2.3 节"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">q</span><span class="o">=</span><span class="s2">"自注意力的时间和显存复杂度是多少？这对长序列意味着什么？"</span><span class="p">,</span>
+        <span class="n">a</span><span class="o">=</span><span class="s2">"对序列长度 n、维度 d：注意力矩阵是 n×n，时间 O(n²·d)，**显存 O(n²)**（还要乘头数和层数）。所以长度翻倍、注意力显存变 4 倍。这是所有长序列工作的出发点：稀疏/局部注意力、线性注意力、状态空间模型（Mamba / HyenaDNA / Caduceus）、FlashAttention（后者不改复杂度，改的是**不把 n×n 矩阵写进显存**）。"</span><span class="p">,</span>
+        <span class="n">m</span><span class="o">=</span><span class="s2">"第 14.1 节算过这笔账：512 → 16384 是 **1024 倍**。所以 OOM 要**先算再改**，而 `max_length` 应该**最后**改 —— 因为**截断是静默的**。⚠️ 第 13.5 节想实测「线性 vs 二次」，结果**没测出来**，拟合指数是 0.95 / 0.61 / nan / **−0.17**（长度越长还越快）。三个原因都是设计问题，其中一个是 x 轴用了碱基数而 BPE 压缩了 4.7 倍。诚实的写法是标**未测出**，不是拿 0.95 和 −0.17 讲故事。"</span><span class="p">,</span>
+        <span class="n">ref</span><span class="o">=</span><span class="s2">"2.3 节 / 13.5 节 / 14.1 节"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">q</span><span class="o">=</span><span class="s2">"Transformer 为什么需要位置编码？正弦、可学习、RoPE、ALiBi 各自的取舍是什么？"</span><span class="p">,</span>
+        <span class="n">a</span><span class="o">=</span><span class="s2">"因为自注意力对输入顺序是**置换等变**的：打乱 token 顺序，输出只是跟着一起打乱，模型本身看不到顺序。四种做法：**正弦**无参数、理论上可外推，实际外推一般；**可学习绝对位置**最简单，但**超过训练长度就没有对应的向量**，硬上限；**RoPE** 把位置变成 Q/K 的旋转，相对位置信息天然带入，是现在的主流，可配 NTK/YaRN 等插值做长度扩展；**ALiBi** 直接在注意力分数上加一个随距离线性衰减的偏置，外推性好、实现极简。"</span><span class="p">,</span>
+        <span class="n">m</span><span class="o">=</span><span class="s2">"第 13.1 / 13.2 节实测到一个很值钱的区别：**同一个 `max_position_embeddings=512`，两种含义** ——DNABERT 一代（可学习位置）是**硬上限**，520 token 直接 `RuntimeError`；二代（ALiBi）只是偏置矩阵的初始尺寸，超了会自动扩。⚠️ 另一条：ALiBi 的掩码损失在 128→2048 全程平稳（相对 512 是 1.000/0.961/0.947），看起来外推成立 —— 但 `bits/char` 对比**均匀猜 2.0** 是正的，**模型比乱猜还差**。**平稳的曲线必须先确认它不是平稳在地板上。**"</span><span class="p">,</span>
+        <span class="n">ref</span><span class="o">=</span><span class="s2">"2.4 节 / 13.1 节 / 13.2 节"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">q</span><span class="o">=</span><span class="s2">"为什么 Transformer 用 LayerNorm 而不是 BatchNorm？Pre-LN 和 Post-LN 的区别？"</span><span class="p">,</span>
+        <span class="n">a</span><span class="o">=</span><span class="s2">"BatchNorm 沿 batch 维统计，而 NLP 的 batch 里序列**长度不等、有填充**，统计量会被 padding 和 batch 构成污染；推理时 batch=1 更没有有效统计。LayerNorm 在**单个样本的特征维**上归一化，与 batch 无关。**Post-LN**（原论文：残差相加后再 norm）训练不稳，深层需要 warmup；**Pre-LN**（先 norm 再进子层）梯度更稳、几乎是现在的默认。RMSNorm 进一步去掉均值中心化和偏置，更省算力。"</span><span class="p">,</span>
+        <span class="n">ref</span><span class="o">=</span><span class="s2">"2.4 节"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">q</span><span class="o">=</span><span class="s2">"编码器、解码器、编码器-解码器三种架构，怎么选？"</span><span class="p">,</span>
+        <span class="n">a</span><span class="o">=</span><span class="s2">"按任务的**输入输出结构**选，不按流行度：**仅编码器**（BERT / ESM）双向可见，适合给定输入打标签 —— 分类、序列标注、回归、打分；**仅解码器**（GPT / ProtGPT2）因果可见，适合自回归生成，也是现在做通用对话的形态；**编码器-解码器**（T5 / BART）适合输入输出都是序列且**长度不一致**的任务 —— 翻译、摘要。⚠️ 实践提醒：仅解码器模型靠提示词也能做分类，但那时你是在测**它会不会按格式输出**，这和它会不会这个任务是两件事。"</span><span class="p">,</span>
+        <span class="n">m</span><span class="o">=</span><span class="s2">"第 13.6 节把这件事量出来了：同一个 0.5B 模型，base 臂准确率 **0.0083**（可解析率只有 1.7%），加一句格式提示变 **0.4250**（可解析 100%），而真做了 SFT 是 **0.4083** ⇒ **格式占了 SFT 全部增益的 104.2%，SFT 反而比一句提示词还低**。"</span><span class="p">,</span>
+        <span class="n">ref</span><span class="o">=</span><span class="s2">"2.5 节 / 13.6 节"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">q</span><span class="o">=</span><span class="s2">"因果掩码（causal mask）具体怎么实现？为什么把被遮的位置设成 −inf 而不是 0？"</span><span class="p">,</span>
+        <span class="n">a</span><span class="o">=</span><span class="s2">"在 softmax **之前**，把上三角（未来位置）的注意力分数加上 −inf（实现里常用一个很大的负数）。softmax 之后这些位置的权重变成 0，概率仍然归一化。如果在 softmax **之后**把权重置 0，剩下的权重**加起来不等于 1**，相当于给不同位置乘了不同的缩放系数 —— 它仍然能跑、loss 仍然会降，但你改变了模型的定义。同理，padding 掩码也必须在 softmax 之前进入分数。"</span><span class="p">,</span>
+        <span class="n">ref</span><span class="o">=</span><span class="s2">"2.3 节 / 2.6 节"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">q</span><span class="o">=</span><span class="s2">"KV cache 省掉了什么？它不省什么？代价是什么？"</span><span class="p">,</span>
+        <span class="n">a</span><span class="o">=</span><span class="s2">"自回归生成时，每生成一个 token 都要重算之前所有位置的 K、V。KV cache 把它们存下来，把每步的注意力计算从 O(n²) 降到 O(n)，**省的是重复计算**。它**不省**：模型权重的显存、以及 cache 本身的显存 —— 而 cache 大小 ∝ 层数 × 头数 × head_dim × 序列长度 × batch，长上下文下它会**超过权重本身**。这就是 MQA / GQA（多个查询头共享 K/V 头）和各种 cache 量化/驱逐策略要解决的问题。"</span><span class="p">,</span>
+        <span class="n">ref</span><span class="o">=</span><span class="s2">"2.6 节"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">q</span><span class="o">=</span><span class="s2">"批量生成时，填充要放左边还是右边？为什么？"</span><span class="p">,</span>
+        <span class="n">a</span><span class="o">=</span><span class="s2">"**左填充**。自回归生成是从序列末尾往后续写，模型取最后一个位置的 logits；右填充会让「最后一个位置」落在 `[PAD]` 上，于是模型在接着填充符往下写。训练时做分类/打标签则相反，右填充更自然。⚠️ 左填充的前提是 `attention_mask` 和位置编码都正确处理了填充。"</span><span class="p">,</span>
+        <span class="n">m</span><span class="o">=</span><span class="s2">"⚠️⚠️ 本课程第 9.1 节实测到一个**不报错**的坑：在 **MPS + batch&gt;1 + 填充** 时，PyTorch 默认的 SDPA 内核**没有正确处理填充掩码，输出是垃圾而且不报任何错**，必须显式 `attn_implementation='eager'`。第 13.6 节漏了这一行，于是 base 臂 100% 输出 `'!!!!!!!!'`（`!` 是 Qwen 词表的 token id 0）。2×2 对照坐实：sdpa 下 bs=1 正常、bs=4 有 **3/4** 退化，换 eager 后 **0/4**，而幸存的那条正是**最长、不被填充**的那条。"</span><span class="p">,</span>
+        <span class="n">ref</span><span class="o">=</span><span class="s2">"2.6 节 / 9.1 节 / 13.6 节"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">q</span><span class="o">=</span><span class="s2">"temperature、top-k、top-p 分别在改什么？做确定性评测时该怎么设？"</span><span class="p">,</span>
+        <span class="n">a</span><span class="o">=</span><span class="s2">"三者都作用在 logits→采样这一段，但位置不同。**temperature** 除在 logits 上，改整个分布的尖锐程度（→0 趋近贪心，&gt;1 更平）；**top-k** 只保留概率最高的 k 个候选；**top-p（nucleus）** 保留累积概率达到 p 的最小候选集，候选数随上下文自适应。做可复现的评测应当**关掉采样**（贪心或 beam），否则你报告的分数里混着采样方差；要报采样结果就必须固定种子**并多跑几次报均值和波动**。"</span><span class="p">,</span>
+        <span class="n">m</span><span class="o">=</span><span class="s2">"第 13.4 节有个反例值得记：ProtGPT2 在 `top_k=950` 下生成的序列，氨基酸组成的 KL 是 noise floor 的 **8.9 倍**（全表垫底），而一个 bigram 采样器只有 **0.8 倍**（比两批真实蛋白之间还接近）⇒ **「生成的组成像真的」几乎不构成证据**，而且这次结论是反的。"</span><span class="p">,</span>
+        <span class="n">ref</span><span class="o">=</span><span class="s2">"2.6 节 / 13.4 节"</span><span class="p">,</span>
+    <span class="p">),</span>
+<span class="p">]</span>
+
+<span class="c1"># ============================================================</span>
+<span class="c1">#  第 2 章 面试高频题（10 题）</span>
+<span class="c1">#  先自己答，再把下面改成 True 重新运行本 cell。</span>
+<span class="c1"># ============================================================</span>
+<span class="n">SHOW_ANSWERS</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">it</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">QUIZ</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">it</span><span class="p">[</span><span class="s1">'q'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">SHOW_ANSWERS</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="se">\u2705</span><span class="s2"> </span><span class="se">\u901a\u884c\u7b54\u6848\uff1a</span><span class="si">{</span><span class="n">it</span><span class="p">[</span><span class="s1">'a'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">it</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"m"</span><span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="se">\U0001f4ca</span><span class="s2"> </span><span class="se">\u672c\u8bfe\u7a0b\u5b9e\u6d4b\uff1a</span><span class="si">{</span><span class="n">it</span><span class="p">[</span><span class="s1">'m'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="se">\U0001f4d6</span><span class="s2"> </span><span class="si">{</span><span class="n">it</span><span class="p">[</span><span class="s1">'ref'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">()</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">SHOW_ANSWERS</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"="</span> <span class="o">*</span> <span class="mi">64</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\u628a</span><span class="s2"> SHOW_ANSWERS </span><span class="se">\u6539\u6210</span><span class="s2"> True</span><span class="se">\uff0c\u91cd\u65b0\u8fd0\u884c\u672c</span><span class="s2"> cell </span><span class="se">\u770b\u7b54\u6848\u3002</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=158f8eb9"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%BA%8C%E3%80%81%E5%8A%A8%E6%89%8B%E9%A2%98%EF%BC%88%E7%AB%9E%E8%B5%9B%E5%90%91%EF%BC%89">二、动手题（竞赛向）<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E5%8A%A8%E6%89%8B%E9%A2%98%EF%BC%88%E7%AB%9E%E8%B5%9B%E5%90%91%EF%BC%89">¶</a></h2><p><strong>H1.</strong> 手写 scaled dot-product attention，用 PyTorch 官方实现做<strong>阳性对照</strong>；
+然后把 <code>attention_mask</code> 去掉，看填充位置污染了多少。</p>
+<p><strong>H2.</strong> 实测注意力的耗时随序列长度怎么长，拟合出指数。</p>
+<blockquote>
+<p>⭐ H2 的看点不是「量出 2.0」，而是<strong>量不出 2.0</strong>。
+在一个干净到只有一次矩阵乘法的环境里，局部指数依然两头偏：
+最短那段接近 0（固定开销主导），中间几段<strong>超过</strong> 2（访存惩罚）。
+而把它们一起做全局拟合，会得到一个<strong>很接近 2、因而很容易被当成验证</strong>的数 ——
+尽管没有任何一段真的是 2。</p>
+<p>第 13.5 节在真实模型上报出的 0.95 / 0.61 / nan / −0.17 就是这个问题的放大版。
+<strong>会读这条曲线，比记住「复杂度是二次」有用。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=06075e5a">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+
+<span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">B</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">D</span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">16</span>
+
+<span class="n">q</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+<span class="n">k</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+<span class="n">v</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+
+<span class="c1"># ============================================================</span>
+<span class="c1">#  H1：手写注意力 + 阳性对照</span>
+<span class="c1"># ============================================================</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_attention</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">causal</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""mask: (B, 1, 1, L)，True = 保留。"""</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="n">q</span> <span class="o">@</span> <span class="n">k</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>   <span class="c1"># 缩放用 d_k</span>
+    <span class="k">if</span> <span class="n">causal</span><span class="p">:</span>
+        <span class="n">L</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">)</span>
+        <span class="n">tri</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span><span class="o">.</span><span class="n">triu</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>       <span class="c1"># 上三角 = 未来</span>
+        <span class="n">scores</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="n">tri</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"-inf"</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">scores</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="o">~</span><span class="n">mask</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"-inf"</span><span class="p">))</span>      <span class="c1"># 必须在 softmax 之前</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">w</span> <span class="o">@</span> <span class="n">v</span><span class="p">,</span> <span class="n">w</span>
+
+<span class="n">mine</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">my_attention</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+<span class="n">ref</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">scaled_dot_product_attention</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"H1-a  无掩码   最大绝对差 = </span><span class="si">{</span><span class="p">(</span><span class="n">mine</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">ref</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.3e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">mine_c</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">my_attention</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">causal</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">ref_c</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">scaled_dot_product_attention</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">is_causal</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"H1-b  因果掩码 最大绝对差 = </span><span class="si">{</span><span class="p">(</span><span class="n">mine_c</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">ref_c</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.3e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># --- 阴性对照：把缩放写错，差值必须爆掉，否则这个对照没有分辨力 ---</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_attention_bad</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="n">q</span> <span class="o">@</span> <span class="n">k</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">))</span>   <span class="c1"># 错：用了序列长度 L</span>
+    <span class="k">return</span> <span class="n">scores</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">@</span> <span class="n">v</span>
+
+<span class="n">bad</span> <span class="o">=</span> <span class="n">my_attention_bad</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"H1-c  故意写错缩放（用 L 不用 d_k）最大绝对差 = </span><span class="si">{</span><span class="p">(</span><span class="n">bad</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">ref</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.3e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"      ^ 这个数必须远大于上面两个，否则这个检查什么都证明不了"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      本例 d_k=</span><span class="si">{</span><span class="n">D</span><span class="si">}</span><span class="s2">, L=</span><span class="si">{</span><span class="n">L</span><span class="si">}</span><span class="s2">，两者不同所以能区分；若 d_k == L 这个 bug 会完全隐身"</span><span class="p">)</span>
+
+<span class="c1"># --- 填充掩码：忘了传会错多少 ---</span>
+<span class="n">valid</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
+<span class="n">valid</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="mi">4</span><span class="p">:]</span> <span class="o">=</span> <span class="kc">False</span>                      <span class="c1"># 后 2 个位置是 [PAD]</span>
+<span class="n">with_mask</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">my_attention</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">valid</span><span class="p">)</span>
+<span class="n">without</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">my_attention</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+<span class="c1"># 只看真实位置上的输出差多少</span>
+<span class="n">diff</span> <span class="o">=</span> <span class="p">(</span><span class="n">with_mask</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:</span><span class="mi">4</span><span class="p">]</span> <span class="o">-</span> <span class="n">without</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:</span><span class="mi">4</span><span class="p">])</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"H1-d  忘传 attention_mask：真实位置的输出最大偏差 = </span><span class="si">{</span><span class="n">diff</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"      不报错、形状完全正确、loss 照样能降 —— 这是第 14 章表 B 的典型形状"</span><span class="p">)</span>
+
+<span class="c1"># ============================================================</span>
+<span class="c1">#  H2：耗时 vs 序列长度，拟合指数</span>
+<span class="c1"># ============================================================</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">timed</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">d</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">reps</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">warmup</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">once</span><span class="p">():</span>
+        <span class="n">s</span> <span class="o">=</span> <span class="n">a</span> <span class="o">@</span> <span class="n">a</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">s</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">@</span> <span class="n">a</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">warmup</span><span class="p">):</span>          <span class="c1"># 预热：第一次调用含分配/调度开销</span>
+        <span class="n">once</span><span class="p">()</span>
+    <span class="n">best</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"inf"</span><span class="p">)</span>              <span class="c1"># 取最快一次，少受系统抖动影响</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">reps</span><span class="p">):</span>
+        <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">();</span> <span class="n">once</span><span class="p">()</span>
+        <span class="n">best</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">best</span><span class="p">,</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">best</span>
+
+<span class="n">Ls</span> <span class="o">=</span> <span class="p">[</span><span class="mi">128</span><span class="p">,</span> <span class="mi">256</span><span class="p">,</span> <span class="mi">512</span><span class="p">,</span> <span class="mi">1024</span><span class="p">,</span> <span class="mi">2048</span><span class="p">]</span>
+<span class="n">ts</span> <span class="o">=</span> <span class="p">[</span><span class="n">timed</span><span class="p">(</span><span class="n">L</span><span class="p">)</span> <span class="k">for</span> <span class="n">L</span> <span class="ow">in</span> <span class="n">Ls</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"H2  长度        耗时(ms)    相对 128 的倍数    长度倍数"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">L</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">Ls</span><span class="p">,</span> <span class="n">ts</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    </span><span class="si">{</span><span class="n">L</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">t</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">&gt;9.3f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">t</span><span class="o">/</span><span class="n">ts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;14.2f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">L</span><span class="o">/</span><span class="n">Ls</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;9.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># 用相邻两点的对数斜率看局部指数（比全局拟合更能看出变化）</span>
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"    相邻两点的局部指数 log(t2/t1)/log(L2/L1)："</span><span class="p">)</span>
+<span class="n">local</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">Ls</span><span class="p">)):</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">ts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">/</span> <span class="n">ts</span><span class="p">[</span><span class="n">i</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">Ls</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">/</span> <span class="n">Ls</span><span class="p">[</span><span class="n">i</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">local</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      </span><span class="si">{</span><span class="n">Ls</span><span class="p">[</span><span class="n">i</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">Ls</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2">   指数 = </span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">glob</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">polyfit</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">Ls</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">ts</span><span class="p">),</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    全局拟合指数 = </span><span class="si">{</span><span class="n">glob</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   （理论值 2.0）"</span><span class="p">)</span>
+<span class="n">near</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">p</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">local</span><span class="p">)</span>
+<span class="n">spread</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">local</span><span class="p">)</span> <span class="o">-</span> <span class="nb">min</span><span class="p">(</span><span class="n">local</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"    === 怎么读这张表（这才是本题的考点）==="</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"    下面每个数都是上面算出来的，不是写死的 —— 你的机器上会不一样。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    局部指数范围   </span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">local</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ~ </span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="n">local</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   （散布 </span><span class="si">{</span><span class="n">spread</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">）"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    离 2.0 最近的一段差 </span><span class="si">{</span><span class="n">near</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    全局拟合       </span><span class="si">{</span><span class="n">glob</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">          （理论值 2.0，差 </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">glob</span><span class="o">-</span><span class="mi">2</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">）"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">()</span>
+<span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">glob</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">near</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"    ⚠️ 注意发生了什么：**全局拟合比任何一个单段都更接近理论值 2.0**。"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"       它不是因为测得更准，而是因为平均把两侧的偏差互相抵消了。"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"    这一轮全局拟合没有比单段更接近 2，但局部指数依然明显散布。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"    为什么局部指数会偏（两个方向都有）："</span><span class="p">)</span>
+<span class="k">if</span> <span class="nb">min</span><span class="p">(</span><span class="n">local</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1.9</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      · 偏低：本轮最低一段 </span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">local</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> —— 短长度下固定开销（分配、调度）"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"        占主导，那一段量到的不是注意力本身。"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      · 偏低：本轮没出现（最低一段 </span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">local</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">），因为 timed() 里加了 warmup"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"        并取最快一次。⭐ 本 notebook 的第一版没有预热，最短那一段量出的指数是"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"        **0.04** —— 长度翻倍而耗时几乎不变。把预热加上，同一段代码同一台机器，"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"        这个数变成 2 以上。⇒ **测量协议本身会改变你的结论**，而协议通常不写在论文里。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      · 偏高：本轮最高一段 </span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="n">local</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> —— 跨过各级缓存容量后多出访存惩罚，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"        增长比 n^2 更快。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    所以这条曲线在任何机器上都不是干净的 n^2（本轮散布 </span><span class="si">{</span><span class="n">spread</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">），"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"    而一个全局拟合数能把这件事完全盖住。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"    ⇒ 一个拟合指数像不像理论值，和它是否测到了那个机制，是两件事。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"      第 13.5 节就栽在这里：它报出 0.95 / 0.61 / nan / -0.17，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"      测量范围根本没进入二次项主导的区间，而那张表长得像结论。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"      诚实的写法是标「未测出」，并说明测量范围为什么不够。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=7c71233f"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%B8%89%E3%80%81%E9%9D%A2%E8%AF%95%E7%AD%94%E9%A2%98%E8%A6%81%E7%82%B9%EF%BC%88%E4%B8%80%E9%A1%B5%E7%BA%B8%EF%BC%89">三、面试答题要点（一页纸）<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E9%9D%A2%E8%AF%95%E7%AD%94%E9%A2%98%E8%A6%81%E7%82%B9%EF%BC%88%E4%B8%80%E9%A1%B5%E7%BA%B8%EF%BC%89">¶</a></h2><table>
+<thead>
+<tr>
+<th>问到</th>
+<th>别只说</th>
+<th>要补的那一句</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>√d_k</td>
+<td>"为了稳定"</td>
+<td>推方差：点积方差 ≈ d_k；且<strong>与序列长度无关</strong></td>
+</tr>
+<tr>
+<td>多头</td>
+<td>"关注不同信息"</td>
+<td><strong>参数量不变</strong>，d_k 被切小了</td>
+</tr>
+<tr>
+<td>复杂度</td>
+<td>"O(n²)"</td>
+<td>显存也是 O(n²)；FlashAttention <strong>不改复杂度</strong>，改的是落盘</td>
+</tr>
+<tr>
+<td>位置编码</td>
+<td>罗列四种</td>
+<td>可学习是<strong>硬上限</strong>，ALiBi/RoPE 才谈得上外推</td>
+</tr>
+<tr>
+<td>LayerNorm</td>
+<td>"更适合 NLP"</td>
+<td>因为 batch 维有<strong>变长和填充</strong>；再补 Pre-LN vs Post-LN</td>
+</tr>
+<tr>
+<td>KV cache</td>
+<td>"加速推理"</td>
+<td>它<strong>不省显存</strong>，长上下文下 cache 会超过权重 → GQA</td>
+</tr>
+<tr>
+<td>左右填充</td>
+<td>"生成用左填充"</td>
+<td>补一句<strong>不报错的失效</strong>：掩码没生效时输出是垃圾</td>
+</tr>
+<tr>
+<td>采样参数</td>
+<td>解释三个参数</td>
+<td>评测要<strong>关采样</strong>，否则分数里混着采样方差</td>
+</tr>
+</tbody>
+</table>
+<h2 id="%E8%BF%99%E4%B8%80%E7%AB%A0%E7%9C%9F%E6%AD%A3%E7%9A%84%E8%80%83%E7%82%B9">这一章真正的考点<a class="anchor-link" href="#%E8%BF%99%E4%B8%80%E7%AB%A0%E7%9C%9F%E6%AD%A3%E7%9A%84%E8%80%83%E7%82%B9">¶</a></h2><p>这 10 道题里有 4 道的真实答案是「<strong>它会静默地错</strong>」：</p>
+<table>
+<thead>
+<tr>
+<th>题</th>
+<th>静默失效</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>因果掩码</td>
+<td>softmax 之后置 0 → 权重不归一，照样训</td>
+</tr>
+<tr>
+<td>填充掩码</td>
+<td>MPS + SDPA + 填充 → 输出垃圾，无报错</td>
+</tr>
+<tr>
+<td>左右填充</td>
+<td>右填充批量生成 → 接着 <code>[PAD]</code> 往下写</td>
+</tr>
+<tr>
+<td>复杂度实测</td>
+<td>测量范围没进二次区 → 拟合出 0.95 甚至 −0.17</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>原理题的终点是工程题。</strong> 能说出「这个地方会静默出错、识别特征是什么」，
+比把公式背得更准更能区分候选人。</p>
+<p>下一步：第 3 章的常见面试题在 3.5 节。</p>
+</blockquote>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../02-transformer__2-7.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="02-transformer__2.6-generation-and-limits.html">← 2.6　生成策略与模型局限</a>
+<a class="next" href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

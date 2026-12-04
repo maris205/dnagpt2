@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>6.2　上传模型到魔搭 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../06-hub__6-2.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a class="active" href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 6 章　模型分享与魔搭 Hub / 6.2　上传模型到魔搭</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="6.2%E3%80%80%E4%B8%8A%E4%BC%A0%E6%A8%A1%E5%9E%8B%E5%88%B0%E9%AD%94%E6%90%AD">6.2　上传模型到魔搭<a class="anchor-link" href="#6.2%E3%80%80%E4%B8%8A%E4%BC%A0%E6%A8%A1%E5%9E%8B%E5%88%B0%E9%AD%94%E6%90%AD">¶</a></h1><blockquote>
+<p>第 6 章　模型分享与魔搭 Hub
+对应 HF 课程 4.3「分享预训练的模型」
+上一节：<a href="06-hub__6.1-modelscope-hub.html">6.1 魔搭 Hub 使用</a></p>
+</blockquote>
+<hr/>
+<h2 id="%E8%BF%99%E4%B8%80%E8%8A%82%E8%A6%81%E5%B9%B2%E4%BB%80%E4%B9%88">这一节要干什么<a class="anchor-link" href="#%E8%BF%99%E4%B8%80%E8%8A%82%E8%A6%81%E5%B9%B2%E4%BB%80%E4%B9%88">¶</a></h2><p>把第 5 章训好的启动子分类器<strong>传到魔搭</strong>，让别人能一行代码用上。</p>
+<p>听起来简单，但有<strong>四个坑</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>坑</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Token 写进代码</td>
+<td>泄露，而且 git 历史里删不掉</td>
+</tr>
+<tr>
+<td>仓库名定错</td>
+<td><strong>魔搭 token 不能删仓库</strong>，只能网页端删</td>
+</tr>
+<tr>
+<td>自定义代码没传</td>
+<td>别人下载了加载不了（5.2 节踩过）</td>
+</tr>
+<tr>
+<td>没写模型卡片</td>
+<td>别人不知道这模型是干嘛的、能不能用</td>
+</tr>
+</tbody>
+</table>
+<p>这一节逐个解决前三个，第四个留给 6.3。</p>
+<blockquote>
+<p>⚠️ <strong>本节的上传代码默认不会执行</strong> —— 需要你自己的 token。
+没有 token 也能学完，所有代码都会讲清楚。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E3%80%81Token-%E5%AE%89%E5%85%A8%EF%BC%9A%E5%85%88%E6%8A%8A%E8%BF%99%E4%BB%B6%E4%BA%8B%E5%81%9A%E5%AF%B9">一、Token 安全：先把这件事做对<a class="anchor-link" href="#%E4%B8%80%E3%80%81Token-%E5%AE%89%E5%85%A8%EF%BC%9A%E5%85%88%E6%8A%8A%E8%BF%99%E4%BB%B6%E4%BA%8B%E5%81%9A%E5%AF%B9">¶</a></h2><h3 id="%F0%9F%9A%A8-%E9%93%81%E5%BE%8B%EF%BC%9Atoken-%E7%BB%9D%E4%B8%8D%E5%86%99%E8%BF%9B%E4%BB%A3%E7%A0%81">🚨 铁律：token 绝不写进代码<a class="anchor-link" href="#%F0%9F%9A%A8-%E9%93%81%E5%BE%8B%EF%BC%9Atoken-%E7%BB%9D%E4%B8%8D%E5%86%99%E8%BF%9B%E4%BB%A3%E7%A0%81">¶</a></h3><div class="highlight"><pre><span></span><span class="c1"># ❌ 千万不要这样</span>
+<span class="n">api</span><span class="o">.</span><span class="n">login</span><span class="p">(</span><span class="s2">"ms-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"</span><span class="p">)</span>
+</pre></div>
+<p><strong>为什么这条这么重要</strong>：</p>
+<ol>
+<li>notebook 保存时会把代码存进文件</li>
+<li>提交到 Git 后，<strong>token 永远留在历史里</strong></li>
+<li><code>git rm</code> 删不掉 —— 只能重写整个历史，或者去后台吊销重发</li>
+<li><strong>GitHub 上有自动爬虫专门扫这种泄露的密钥</strong></li>
+</ol>
+<h3 id="%E2%9C%85-%E6%AD%A3%E7%A1%AE%E5%81%9A%E6%B3%95">✅ 正确做法<a class="anchor-link" href="#%E2%9C%85-%E6%AD%A3%E7%A1%AE%E5%81%9A%E6%B3%95">¶</a></h3>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">get_token</span><span class="p">(</span><span class="n">required</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""安全地获取 token：环境变量 → 交互输入 → 没有就返回 None"""</span>
+    <span class="n">token</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"MODELSCOPE_API_TOKEN"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">token</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"✅ 已从环境变量读取 token（</span><span class="si">{</span><span class="n">token</span><span class="p">[:</span><span class="mi">6</span><span class="p">]</span><span class="si">}</span><span class="s2">...</span><span class="si">{</span><span class="n">token</span><span class="p">[</span><span class="o">-</span><span class="mi">4</span><span class="p">:]</span><span class="si">}</span><span class="s2">）"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">token</span>
+
+    <span class="k">if</span> <span class="n">required</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">getpass</span><span class="w"> </span><span class="kn">import</span> <span class="n">getpass</span>
+        <span class="c1"># getpass 的输入不回显、不会存进 notebook</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="n">getpass</span><span class="p">(</span><span class="s2">"ModelScope Token: "</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">token</span> <span class="ow">or</span> <span class="kc">None</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"ℹ️  未设置 MODELSCOPE_API_TOKEN，本节的上传操作会跳过"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"   （学习代码不需要 token，只有真正上传时才需要）"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="n">TOKEN</span> <span class="o">=</span> <span class="n">get_token</span><span class="p">()</span>
+<span class="n">CAN_UPLOAD</span> <span class="o">=</span> <span class="n">TOKEN</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">本节是否执行真实上传: </span><span class="si">{</span><span class="n">CAN_UPLOAD</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%E4%B8%89%E4%B8%AA%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AF%86%E9%92%A5%E7%AE%A1%E7%90%86%E6%96%B9%E5%BC%8F">三个平台的密钥管理方式<a class="anchor-link" href="#%E4%B8%89%E4%B8%AA%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AF%86%E9%92%A5%E7%AE%A1%E7%90%86%E6%96%B9%E5%BC%8F">¶</a></h3><table>
+<thead>
+<tr>
+<th>环境</th>
+<th>怎么设</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>本地 / 服务器</strong></td>
+<td><code>export MODELSCOPE_API_TOKEN="..."</code> 写进 <code>~/.bashrc</code></td>
+</tr>
+<tr>
+<td><strong>Kaggle</strong></td>
+<td><code>Add-ons → Secrets</code>，然后 <code>UserSecretsClient().get_secret(...)</code></td>
+</tr>
+<tr>
+<td><strong>Colab</strong></td>
+<td>左侧 🔑 图标添加，然后 <code>from google.colab import userdata</code></td>
+</tr>
+</tbody>
+</table>
+<p>Kaggle 和 Colab 的密钥管理比环境变量更安全 —— <strong>密钥不会出现在 notebook 里，
+分享 notebook 时也不会带出去</strong>。</p>
+<div class="highlight"><pre><span></span><span class="c1"># Kaggle</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kaggle_secrets</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserSecretsClient</span>
+<span class="n">token</span> <span class="o">=</span> <span class="n">UserSecretsClient</span><span class="p">()</span><span class="o">.</span><span class="n">get_secret</span><span class="p">(</span><span class="s2">"MODELSCOPE_API_TOKEN"</span><span class="p">)</span>
+
+<span class="c1"># Colab</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">google.colab</span><span class="w"> </span><span class="kn">import</span> <span class="n">userdata</span>
+<span class="n">token</span> <span class="o">=</span> <span class="n">userdata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"MODELSCOPE_API_TOKEN"</span><span class="p">)</span>
+</pre></div>
+<p>token 在这里申请：<a href="https://modelscope.cn/my/myaccesstoken">https://modelscope.cn/my/myaccesstoken</a></p>
+<h3 id="%E5%8F%A6%E4%B8%80%E4%B8%AA%E5%AE%9E%E6%B5%8B%E5%8F%91%E7%8E%B0%EF%BC%9A%E9%AD%94%E6%90%AD-token-%E4%B8%8D%E8%83%BD%E5%88%A0%E4%BB%93%E5%BA%93">另一个实测发现：魔搭 token 不能删仓库<a class="anchor-link" href="#%E5%8F%A6%E4%B8%80%E4%B8%AA%E5%AE%9E%E6%B5%8B%E5%8F%91%E7%8E%B0%EF%BC%9A%E9%AD%94%E6%90%AD-token-%E4%B8%8D%E8%83%BD%E5%88%A0%E4%BB%93%E5%BA%93">¶</a></h3>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">实测结果（用 API 尝试删除仓库）:</span>
+
+<span class="s2">    api.delete_model("用户名/仓库名")</span>
+<span class="s2">    → 401 Unauthorized</span>
+<span class="s2">      "the current token no longer supports deletion operations.</span>
+<span class="s2">       Please go to the site page : https://www.modelscope.cn to delete"</span>
+
+<span class="s2">也就是说: 【token 能建能写，但不能删】。</span>
+
+<span class="s2">这是平台的安全策略，不是 bug。</span>
+
+<span class="s2">📌 实际影响:</span>
+
+<span class="s2">   仓库名【必须一次定对】。建错了只能去网页端手动删。</span>
+
+<span class="s2">   建议在上传前:</span>
+<span class="s2">     1. 先用 repo_exists 确认名字没被占用</span>
+<span class="s2">     2. 想清楚命名规范（见下）</span>
+<span class="s2">     3. 不确定的话，先建【私有】仓库试，确认没问题再建公开的</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%8C%E3%80%81%E5%91%BD%E5%90%8D%E8%A7%84%E8%8C%83%EF%BC%9A%E6%83%B3%E6%B8%85%E6%A5%9A%E5%86%8D%E5%BB%BA">二、命名规范：想清楚再建<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E5%91%BD%E5%90%8D%E8%A7%84%E8%8C%83%EF%BC%9A%E6%83%B3%E6%B8%85%E6%A5%9A%E5%86%8D%E5%BB%BA">¶</a></h2><p>既然删不掉，命名就得一次到位。给几条建议：</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>建议格式</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>镜像别人的模型</strong></td>
+<td>保持上游原名</td>
+<td><code>RflyUT/DNABERT-2-117M</code></td>
+</tr>
+<tr>
+<td><strong>自己微调的模型</strong></td>
+<td><code>&lt;基座&gt;-&lt;任务&gt;</code></td>
+<td><code>RflyUT/dnabert2-promoter</code></td>
+</tr>
+<tr>
+<td><strong>从零训练的模型</strong></td>
+<td><code>&lt;项目前缀&gt;-&lt;架构&gt;-&lt;规模&gt;</code></td>
+<td><code>RflyUT/biollm-dna-gpt2-small</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>要避免的</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>坏名字</th>
+<th>问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>my-model</code>、<code>test</code>、<code>model-v2</code></td>
+<td>三个月后你自己都不知道是什么</td>
+</tr>
+<tr>
+<td><code>最终版-改-真的最终版</code></td>
+<td>用版本分支，不要用名字</td>
+</tr>
+<tr>
+<td><code>bert</code></td>
+<td>和海量同名仓库混淆</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>💡 <strong>一条实用经验</strong>：
+名字里写清楚<strong>基座</strong>和<strong>任务</strong>，别人一看就知道能不能用。
+<code>dnabert2-promoter</code> 比 <code>promoter-classifier</code> 信息量大得多 ——
+前者告诉你它是 DNA 模型、基于 DNABERT-2、做启动子任务。</p>
+</blockquote>
+<h2 id="%E4%B8%89%E3%80%81%E5%87%86%E5%A4%87%E8%A6%81%E4%B8%8A%E4%BC%A0%E7%9A%84%E5%86%85%E5%AE%B9">三、准备要上传的内容<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E5%87%86%E5%A4%87%E8%A6%81%E4%B8%8A%E4%BC%A0%E7%9A%84%E5%86%85%E5%AE%B9">¶</a></h2><p>一个完整的模型仓库应该包含什么？</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">一个【可用】的模型仓库必须有:</span>
+
+<span class="s2">  config.json              模型配置（架构、层数、词表大小...）</span>
+<span class="s2">  model.safetensors        权重（或 pytorch_model.bin）</span>
+<span class="s2">  tokenizer.json           分词器</span>
+<span class="s2">  tokenizer_config.json    分词器配置</span>
+<span class="s2">  special_tokens_map.json  特殊 token 映射</span>
+
+<span class="s2">一个【好用】的仓库还应该有:</span>
+
+<span class="s2">  README.md                模型卡片 ← 6.3 节专讲</span>
+<span class="s2">  configuration.json       魔搭的元信息（可选）</span>
+
+<span class="s2">如果模型需要 trust_remote_code，还【必须】有:</span>
+
+<span class="s2">  *.py                     自定义网络结构的代码文件</span>
+<span class="s2">                           ⚠️ 5.2 节踩过这个坑</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 重建第 5 章的模型（简化版，只为演示上传流程）----------</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="o">,</span><span class="w"> </span><span class="nn">tempfile</span><span class="o">,</span><span class="w"> </span><span class="nn">glob</span><span class="o">,</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">snapshot_download</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForSequenceClassification</span>
+
+<span class="n">BASE_MODEL</span> <span class="o">=</span> <span class="s2">"RflyUT/DNABERT-2-117M"</span>
+<span class="n">WORK_DIR</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">gettempdir</span><span class="p">(),</span> <span class="s2">"upload_demo"</span><span class="p">)</span>
+<span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"准备一个待上传的模型目录..."</span><span class="p">)</span>
+<span class="n">tok</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">BASE_MODEL</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForSequenceClassification</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">BASE_MODEL</span><span class="p">,</span> <span class="n">num_labels</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># 注意：这里没有真正训练，只为演示上传流程</span>
+<span class="c1"># 真实场景下这里应该是第 5 章训练好的模型</span>
+<span class="n">model</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">)</span>
+<span class="n">tok</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">save_pretrained 之后的目录:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">)):</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">getsize</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">,</span> <span class="n">f</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">f</span><span class="si">:</span><span class="s2">&lt;32</span><span class="si">}{</span><span class="n">size</span><span class="o">/</span><span class="mi">1024</span><span class="o">**</span><span class="mi">2</span><span class="si">:</span><span class="s2">&gt;8.2f</span><span class="si">}</span><span class="s2"> MB"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%F0%9F%9A%A8-%E5%85%91%E7%8E%B0-5.2-%E8%8A%82%E7%9A%84%E5%9D%91%EF%BC%9A%E8%87%AA%E5%AE%9A%E4%B9%89%E4%BB%A3%E7%A0%81%E5%BF%85%E9%A1%BB%E6%89%8B%E5%8A%A8%E8%A1%A5">🚨 兑现 5.2 节的坑：自定义代码必须手动补<a class="anchor-link" href="#%F0%9F%9A%A8-%E5%85%91%E7%8E%B0-5.2-%E8%8A%82%E7%9A%84%E5%9D%91%EF%BC%9A%E8%87%AA%E5%AE%9A%E4%B9%89%E4%BB%A3%E7%A0%81%E5%BF%85%E9%A1%BB%E6%89%8B%E5%8A%A8%E8%A1%A5">¶</a></h3><p>上面的目录看起来挺全的。<strong>但它传上去之后，别人加载会失败。</strong></p>
+<p>我们先验证这一点。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c010">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForSequenceClassification</span> <span class="k">as</span> <span class="n">AMSC</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"直接用 save_pretrained 的产物加载:"</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">AMSC</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"  ✅ 成功"</span><span class="p">)</span>
+    <span class="n">need_fix</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  ❌ </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"     </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="mi">130</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">need_fix</span> <span class="o">=</span> <span class="kc">True</span>
+
+<span class="k">if</span> <span class="n">need_fix</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">原因: DNABERT-2 用了自定义网络结构，代码在仓库的 .py 文件里。</span>
+
+<span class="s2">     save_pretrained 只拷了 configuration_bert.py（配置类），</span>
+<span class="s2">     【漏掉了 bert_layers.py（模型类）】。</span>
+
+<span class="s2">     半拷不拷最容易迷惑人 —— 目录里能看到 .py 文件，以为没问题。</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">complete_model_dir</span><span class="p">(</span><span class="n">save_dir</span><span class="p">,</span> <span class="n">base_model_name</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""补齐 trust_remote_code 模型的自定义代码文件</span>
+
+<span class="sd">    什么时候需要：模型加载时要 trust_remote_code=True 就需要</span>
+<span class="sd">    标准架构（BERT/GPT-2/ESM2）不需要 —— 代码在 transformers 库里</span>
+<span class="sd">    """</span>
+    <span class="n">code_dir</span> <span class="o">=</span> <span class="n">snapshot_download</span><span class="p">(</span><span class="n">base_model_name</span><span class="p">,</span> <span class="n">allow_patterns</span><span class="o">=</span><span class="p">[</span><span class="s2">"*.py"</span><span class="p">])</span>
+    <span class="n">copied</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">code_dir</span><span class="p">,</span> <span class="s2">"*.py"</span><span class="p">)):</span>
+        <span class="n">dst</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">save_dir</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">f</span><span class="p">))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">dst</span><span class="p">):</span>
+            <span class="n">shutil</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">dst</span><span class="p">)</span>
+            <span class="n">copied</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">f</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">copied</span>
+
+
+<span class="n">copied</span> <span class="o">=</span> <span class="n">complete_model_dir</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">,</span> <span class="n">BASE_MODEL</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"补齐了 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">copied</span><span class="p">)</span><span class="si">}</span><span class="s2"> 个代码文件: </span><span class="si">{</span><span class="n">copied</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"再次尝试加载:"</span><span class="p">)</span>
+<span class="n">reloaded</span> <span class="o">=</span> <span class="n">AMSC</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  ✅ 成功</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"完整的仓库目录:"</span><span class="p">)</span>
+<span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">)):</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">getsize</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">,</span> <span class="n">f</span><span class="p">))</span>
+    <span class="n">total</span> <span class="o">+=</span> <span class="n">size</span>
+    <span class="n">kind</span> <span class="o">=</span> <span class="s2">"代码"</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".py"</span><span class="p">)</span> <span class="k">else</span> <span class="p">(</span><span class="s2">"权重"</span> <span class="k">if</span> <span class="s2">"model"</span> <span class="ow">in</span> <span class="n">f</span> <span class="ow">and</span> <span class="n">f</span><span class="o">.</span><span class="n">endswith</span><span class="p">((</span><span class="s2">".bin"</span><span class="p">,</span> <span class="s2">".safetensors"</span><span class="p">))</span> <span class="k">else</span> <span class="s2">"配置"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">f</span><span class="si">:</span><span class="s2">&lt;32</span><span class="si">}{</span><span class="n">size</span><span class="o">/</span><span class="mi">1024</span><span class="o">**</span><span class="mi">2</span><span class="si">:</span><span class="s2">&gt;8.2f</span><span class="si">}</span><span class="s2"> MB   </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="s1">'合计'</span><span class="si">:</span><span class="s2">&lt;32</span><span class="si">}{</span><span class="n">total</span><span class="o">/</span><span class="mi">1024</span><span class="o">**</span><span class="mi">2</span><span class="si">:</span><span class="s2">&gt;8.2f</span><span class="si">}</span><span class="s2"> MB"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<blockquote>
+<h3 id="%F0%9F%93%8C-%E4%B8%80%E4%B8%AA%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%22%E5%AE%8C%E6%95%B4%E4%BF%9D%E5%AD%98%22%E5%87%BD%E6%95%B0">📌 一个可复用的"完整保存"函数<a class="anchor-link" href="#%F0%9F%93%8C-%E4%B8%80%E4%B8%AA%E5%8F%AF%E5%A4%8D%E7%94%A8%E7%9A%84%22%E5%AE%8C%E6%95%B4%E4%BF%9D%E5%AD%98%22%E5%87%BD%E6%95%B0">¶</a></h3><p>把这件事封装起来，以后训完直接调：</p>
+<div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">save_for_sharing</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">,</span> <span class="n">save_dir</span><span class="p">,</span> <span class="n">base_model_name</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="c1"># 保存模型 + 分词器，并补齐自定义代码</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="n">save_dir</span><span class="p">)</span>
+    <span class="n">tokenizer</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="n">save_dir</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">base_model_name</span><span class="p">:</span>        <span class="c1"># trust_remote_code 模型才需要</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">snapshot_download</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">glob</span><span class="o">,</span><span class="w"> </span><span class="nn">shutil</span><span class="o">,</span><span class="w"> </span><span class="nn">os</span>
+        <span class="n">code_dir</span> <span class="o">=</span> <span class="n">snapshot_download</span><span class="p">(</span><span class="n">base_model_name</span><span class="p">,</span> <span class="n">allow_patterns</span><span class="o">=</span><span class="p">[</span><span class="s2">"*.py"</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">code_dir</span><span class="p">,</span> <span class="s2">"*.py"</span><span class="p">)):</span>
+            <span class="n">shutil</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">save_dir</span><span class="p">)</span>
+
+    <span class="c1"># 验证：能不能从这个目录重新加载</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForSequenceClassification</span>
+    <span class="n">AutoModelForSequenceClassification</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+        <span class="n">save_dir</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">base_model_name</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"✅ </span><span class="si">{</span><span class="n">save_dir</span><span class="si">}</span><span class="s2"> 可以正常加载"</span><span class="p">)</span>
+</pre></div>
+<p><strong>关键是最后那步验证</strong> —— 上传前先在本地加载一遍，
+比传上去让别人发现问题强得多。</p>
+</blockquote>
+<h2 id="%E5%9B%9B%E3%80%81%E4%B8%8A%E4%BC%A0%EF%BC%9A%E4%B8%A4%E7%A7%8D%E6%96%B9%E5%BC%8F">四、上传：两种方式<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E4%B8%8A%E4%BC%A0%EF%BC%9A%E4%B8%A4%E7%A7%8D%E6%96%B9%E5%BC%8F">¶</a></h2><h3 id="%E6%96%B9%E5%BC%8F-A%EF%BC%9APython-API">方式 A：Python API<a class="anchor-link" href="#%E6%96%B9%E5%BC%8F-A%EF%BC%9APython-API">¶</a></h3>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">UPLOAD_CODE</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"from modelscope.hub.api import HubApi"</span><span class="p">,</span>
+    <span class="s2">""</span><span class="p">,</span>
+    <span class="s2">"api = HubApi()"</span><span class="p">,</span>
+    <span class="s2">"api.login(token)                       # token 从环境变量读"</span><span class="p">,</span>
+    <span class="s2">""</span><span class="p">,</span>
+    <span class="s2">"REPO_ID = '你的用户名/dnabert2-promoter'"</span><span class="p">,</span>
+    <span class="s2">""</span><span class="p">,</span>
+    <span class="s2">"# 1) 先检查名字有没有被占用（删不掉，所以要先查）"</span><span class="p">,</span>
+    <span class="s2">"if api.repo_exists(REPO_ID, repo_type='model'):"</span><span class="p">,</span>
+    <span class="s2">"    raise RuntimeError(f'</span><span class="si">{REPO_ID}</span><span class="s2"> 已存在，换个名字')"</span><span class="p">,</span>
+    <span class="s2">""</span><span class="p">,</span>
+    <span class="s2">"# 2) 建仓库"</span><span class="p">,</span>
+    <span class="s2">"api.create_model("</span><span class="p">,</span>
+    <span class="s2">"    model_id=REPO_ID,"</span><span class="p">,</span>
+    <span class="s2">"    visibility=5,                      # 5=公开, 1=私有"</span><span class="p">,</span>
+    <span class="s2">"    license='Apache License 2.0',"</span><span class="p">,</span>
+    <span class="s2">"    chinese_name='DNABERT-2 启动子分类器',"</span><span class="p">,</span>
+    <span class="s2">"    original_model_id='zhihan1996/DNABERT-2-117M',   # 标明基座来源"</span><span class="p">,</span>
+    <span class="s2">")"</span><span class="p">,</span>
+    <span class="s2">""</span><span class="p">,</span>
+    <span class="s2">"# 3) 上传整个目录"</span><span class="p">,</span>
+    <span class="s2">"api.upload_folder("</span><span class="p">,</span>
+    <span class="s2">"    repo_id=REPO_ID,"</span><span class="p">,</span>
+    <span class="s2">"    folder_path=WORK_DIR,"</span><span class="p">,</span>
+    <span class="s2">"    repo_type='model',"</span><span class="p">,</span>
+    <span class="s2">"    commit_message='add promoter classifier fine-tuned from DNABERT-2',"</span><span class="p">,</span>
+    <span class="s2">")"</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"【方式 A：Python API】</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">UPLOAD_CODE</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%E6%96%B9%E5%BC%8F-B%EF%BC%9A%E5%91%BD%E4%BB%A4%E8%A1%8C">方式 B：命令行<a class="anchor-link" href="#%E6%96%B9%E5%BC%8F-B%EF%BC%9A%E5%91%BD%E4%BB%A4%E8%A1%8C">¶</a></h3><p>服务器上、或者写脚本时更方便：</p>
+<div class="highlight"><pre><span></span><span class="c1"># 先登录（token 会存在本地）</span>
+modelscope<span class="w"> </span>login<span class="w"> </span>--token<span class="w"> </span><span class="nv">$MODELSCOPE_API_TOKEN</span>
+
+<span class="c1"># 上传</span>
+modelscope<span class="w"> </span>upload<span class="w"> </span>你的用户名/dnabert2-promoter<span class="w"> </span>./model_dir<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--repo-type<span class="w"> </span>model<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--commit-message<span class="w"> </span><span class="s2">"add promoter classifier"</span>
+</pre></div>
+<h3 id="create_model-%E7%9A%84%E5%8F%82%E6%95%B0"><code>create_model</code> 的参数<a class="anchor-link" href="#create_model-%E7%9A%84%E5%8F%82%E6%95%B0">¶</a></h3><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model_id</code></td>
+<td><code>命名空间/仓库名</code></td>
+</tr>
+<tr>
+<td><code>visibility</code></td>
+<td><strong>5=公开，1=私有</strong></td>
+</tr>
+<tr>
+<td><code>license</code></td>
+<td>必填，要和基座的 license 兼容</td>
+</tr>
+<tr>
+<td><code>chinese_name</code></td>
+<td>中文名，提升可发现性</td>
+</tr>
+<tr>
+<td><code>original_model_id</code></td>
+<td><strong>基于哪个模型做的</strong> —— 建议填，这是对上游的尊重</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>license 要想清楚</strong></p>
+<p>微调模型的 license 受<strong>基座模型</strong>约束：</p>
+<p>| 基座 license | 你的微调模型 |
+|---|---|
+| Apache 2.0 / MIT | 可以自由选 |
+| <strong>CC BY-NC</strong>（非商用） | <strong>必须也是非商用</strong> |
+| LLaMA 系列的自定义协议 | 要遵守其条款（如用户数限制） |</p>
+<p>本课程镜像 Nucleotide Transformer 时就因为它是 CC BY-NC-SA 而暂缓了
+（见 <a href="https://github.com/maris205/dnagpt2/blob/main/MIRROR_PLAN.md">MIRROR_PLAN.md</a>）。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 真正执行上传（只在有 token 时）----------</span>
+<span class="k">if</span> <span class="n">CAN_UPLOAD</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"检测到 token。但本节【不会】自动上传 —— 避免建出你不想要的仓库。"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"要真正上传，把下面这段的注释去掉，并改成你自己的仓库名：</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"未检测到 token，跳过上传。示例代码如下：</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">    from modelscope.hub.api import HubApi</span>
+
+<span class="s2">    REPO_ID = "你的用户名/dnabert2-promoter"      # ← 改成你的</span>
+
+<span class="s2">    api = HubApi()</span>
+<span class="s2">    api.login(TOKEN)</span>
+
+<span class="s2">    if api.repo_exists(REPO_ID, repo_type="model"):</span>
+<span class="s2">        raise RuntimeError(f"</span><span class="si">{REPO_ID}</span><span class="s2"> 已存在")</span>
+
+<span class="s2">    api.create_model(</span>
+<span class="s2">        model_id=REPO_ID,</span>
+<span class="s2">        visibility=1,                              # 先建私有的试试</span>
+<span class="s2">        license="Apache License 2.0",</span>
+<span class="s2">        chinese_name="DNABERT-2 启动子分类器",</span>
+<span class="s2">        original_model_id="zhihan1996/DNABERT-2-117M",</span>
+<span class="s2">    )</span>
+<span class="s2">    api.upload_folder(</span>
+<span class="s2">        repo_id=REPO_ID,</span>
+<span class="s2">        folder_path=WORK_DIR,</span>
+<span class="s2">        repo_type="model",</span>
+<span class="s2">        commit_message="initial upload",</span>
+<span class="s2">    )</span>
+<span class="s2">    print("上传完成:", f"https://modelscope.cn/models/</span><span class="si">{REPO_ID}</span><span class="s2">")</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%94%E3%80%81%E4%B8%8A%E4%BC%A0%E5%90%8E%E4%B8%80%E5%AE%9A%E8%A6%81%E5%81%9A%E7%9A%84%E4%BA%8B%EF%BC%9A%E9%AA%8C%E8%AF%81">五、上传后一定要做的事：验证<a class="anchor-link" href="#%E4%BA%94%E3%80%81%E4%B8%8A%E4%BC%A0%E5%90%8E%E4%B8%80%E5%AE%9A%E8%A6%81%E5%81%9A%E7%9A%84%E4%BA%8B%EF%BC%9A%E9%AA%8C%E8%AF%81">¶</a></h2><p><strong>传完不等于能用。</strong> 一定要从另一个角度验证一遍。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">verify_uploaded_model</span><span class="p">(</span><span class="n">repo_id</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""验证上传的模型能被别人正常使用</span>
+
+<span class="sd">    这个函数模拟【别人拿到你的模型】的完整流程</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">snapshot_download</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForSequenceClassification</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+
+    <span class="n">checks</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="c1"># 1) 仓库存在吗</span>
+    <span class="n">api</span> <span class="o">=</span> <span class="n">HubApi</span><span class="p">()</span>
+    <span class="n">checks</span><span class="p">[</span><span class="s2">"仓库存在"</span><span class="p">]</span> <span class="o">=</span> <span class="n">api</span><span class="o">.</span><span class="n">repo_exists</span><span class="p">(</span><span class="n">repo_id</span><span class="p">,</span> <span class="n">repo_type</span><span class="o">=</span><span class="s2">"model"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">checks</span><span class="p">[</span><span class="s2">"仓库存在"</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">checks</span>
+
+    <span class="c1"># 2) 文件齐全吗</span>
+    <span class="n">files</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Path"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Name"</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">api</span><span class="o">.</span><span class="n">get_model_files</span><span class="p">(</span><span class="n">repo_id</span><span class="p">)}</span>
+    <span class="n">checks</span><span class="p">[</span><span class="s2">"有配置文件"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"config.json"</span> <span class="ow">in</span> <span class="n">files</span>
+    <span class="n">checks</span><span class="p">[</span><span class="s2">"有权重"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">endswith</span><span class="p">((</span><span class="s2">".bin"</span><span class="p">,</span> <span class="s2">".safetensors"</span><span class="p">))</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span><span class="p">)</span>
+    <span class="n">checks</span><span class="p">[</span><span class="s2">"有分词器"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="s2">"tokenizer"</span> <span class="ow">in</span> <span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span><span class="p">)</span>
+    <span class="n">checks</span><span class="p">[</span><span class="s2">"有模型卡片"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"README.md"</span> <span class="ow">in</span> <span class="n">files</span>
+    <span class="k">if</span> <span class="n">trust_remote_code</span><span class="p">:</span>
+        <span class="n">checks</span><span class="p">[</span><span class="s2">"有自定义代码"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".py"</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span><span class="p">)</span>
+
+    <span class="c1"># 3) 真能下载和加载吗（最关键的一步）</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">d</span><span class="p">:</span>
+            <span class="n">snapshot_download</span><span class="p">(</span><span class="n">repo_id</span><span class="p">,</span> <span class="n">cache_dir</span><span class="o">=</span><span class="n">d</span><span class="p">)</span>
+            <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">repo_id</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="n">trust_remote_code</span><span class="p">)</span>
+            <span class="n">AutoModelForSequenceClassification</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+                <span class="n">repo_id</span><span class="p">,</span> <span class="n">trust_remote_code</span><span class="o">=</span><span class="n">trust_remote_code</span><span class="p">)</span>
+        <span class="n">checks</span><span class="p">[</span><span class="s2">"能加载"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">checks</span><span class="p">[</span><span class="s2">"能加载"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"失败: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span>
+
+    <span class="k">return</span> <span class="n">checks</span>
+
+
+<span class="c1"># 用课程已上传的模型演示</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"验证 RflyUT/DNABERT-2-117M（课程镜像的模型）:</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modelscope.hub.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">HubApi</span>
+
+<span class="n">api</span> <span class="o">=</span> <span class="n">HubApi</span><span class="p">()</span>
+<span class="n">files</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Path"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Name"</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">api</span><span class="o">.</span><span class="n">get_model_files</span><span class="p">(</span><span class="s2">"RflyUT/DNABERT-2-117M"</span><span class="p">)}</span>
+
+<span class="n">checks</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"有配置文件"</span><span class="p">:</span> <span class="s2">"config.json"</span> <span class="ow">in</span> <span class="n">files</span><span class="p">,</span>
+    <span class="s2">"有权重"</span><span class="p">:</span> <span class="nb">any</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">endswith</span><span class="p">((</span><span class="s2">".bin"</span><span class="p">,</span> <span class="s2">".safetensors"</span><span class="p">))</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span><span class="p">),</span>
+    <span class="s2">"有分词器"</span><span class="p">:</span> <span class="nb">any</span><span class="p">(</span><span class="s2">"tokenizer"</span> <span class="ow">in</span> <span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span><span class="p">),</span>
+    <span class="s2">"有模型卡片"</span><span class="p">:</span> <span class="s2">"README.md"</span> <span class="ow">in</span> <span class="n">files</span><span class="p">,</span>
+    <span class="s2">"有自定义代码(.py)"</span><span class="p">:</span> <span class="nb">any</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".py"</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span><span class="p">),</span>
+    <span class="s2">"保留了上游 README"</span><span class="p">:</span> <span class="s2">"README_upstream.md"</span> <span class="ow">in</span> <span class="n">files</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">checks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="s1">'✅'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="ow">is</span><span class="w"> </span><span class="kc">True</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'❌'</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<blockquote>
+<h3 id="%F0%9F%93%8B-%E4%B8%8A%E4%BC%A0%E5%90%8E%E7%9A%84%E6%A3%80%E6%9F%A5%E6%B8%85%E5%8D%95">📋 上传后的检查清单<a class="anchor-link" href="#%F0%9F%93%8B-%E4%B8%8A%E4%BC%A0%E5%90%8E%E7%9A%84%E6%A3%80%E6%9F%A5%E6%B8%85%E5%8D%95">¶</a></h3><p>| 检查项 | 怎么验 |
+|---|---|
+| 文件齐全 | <code>api.get_model_files()</code> |
+| <strong>能从零加载</strong> | 换个干净的 cache 目录 <code>from_pretrained(repo_id)</code> |
+| 自定义代码在 | 文件列表里有 <code>.py</code> |
+| 卡片写了 | 有 <code>README.md</code>，而且内容不是空的 |
+| license 对 | 和基座兼容 |
+| 推理结果对 | 跑几条样本，和本地结果一致 |</p>
+<p><strong>最容易漏的是"能从零加载"这条</strong> ——
+你本地有缓存，所以感觉不到问题；别人的机器上是干净的。</p>
+<p>验证方法：用一个<strong>全新的 <code>cache_dir</code></strong>，强制重新下载一遍。</p>
+</blockquote>
+<h2 id="%E5%85%AD%E3%80%81%E6%9B%B4%E6%96%B0%E5%B7%B2%E6%9C%89%E7%9A%84%E4%BB%93%E5%BA%93">六、更新已有的仓库<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E6%9B%B4%E6%96%B0%E5%B7%B2%E6%9C%89%E7%9A%84%E4%BB%93%E5%BA%93">¶</a></h2><p>训了新版本想替换掉旧的？直接再传一次就行。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c019">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">更新仓库（同一个 repo_id 再传一次）:</span>
+
+<span class="s2">    api.upload_folder(</span>
+<span class="s2">        repo_id=REPO_ID,</span>
+<span class="s2">        folder_path=NEW_DIR,</span>
+<span class="s2">        repo_type="model",</span>
+<span class="s2">        commit_message="improve accuracy from 0.89 to 0.92",   # ← 写清楚改了什么</span>
+<span class="s2">    )</span>
+
+<span class="s2">行为:</span>
+<span class="s2">  · 同名文件会被【覆盖】</span>
+<span class="s2">  · 新增的文件会被【添加】</span>
+<span class="s2">  · 旧目录里有、新目录里没有的文件【不会被自动删除】</span>
+
+<span class="s2">⚠️ 最后一条容易出问题:</span>
+
+<span class="s2">   比如你从 pytorch_model.bin 换成了 model.safetensors，</span>
+<span class="s2">   旧的 .bin 文件【还留在仓库里】——</span>
+<span class="s2">   别人下载时可能拿到旧权重，或者白白多下一份。</span>
+
+<span class="s2">   要删文件得用 api.delete_files()，或者去网页端操作。</span>
+
+<span class="s2">📌 commit_message 认真写:</span>
+<span class="s2">   这是仓库唯一的"变更记录"。</span>
+<span class="s2">   "update" 这种没信息量的消息，三个月后你自己都看不懂。</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c020">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># 清理演示目录</span>
+<span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">WORK_DIR</span><span class="p">,</span> <span class="n">ignore_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"演示目录已清理"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c021"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%B0%8F%E7%BB%93">小结<a class="anchor-link" href="#%E5%B0%8F%E7%BB%93">¶</a></h2><h3 id="%E4%B8%8A%E4%BC%A0%E5%9B%9B%E6%AD%A5">上传四步<a class="anchor-link" href="#%E4%B8%8A%E4%BC%A0%E5%9B%9B%E6%AD%A5">¶</a></h3><pre><code>1. 准备目录  → save_pretrained + 补齐自定义代码 + 本地验证能加载
+2. 想好名字  → 删不掉，一次定对；格式 &lt;基座&gt;-&lt;任务&gt;
+3. 建仓 + 传 → create_model(visibility, license, original_model_id) + upload_folder
+4. 验证      → 用干净 cache_dir 从零下载加载一遍
+</code></pre>
+<h3 id="%E8%A6%81%E7%82%B9%E6%B8%85%E5%8D%95">要点清单<a class="anchor-link" href="#%E8%A6%81%E7%82%B9%E6%B8%85%E5%8D%95">¶</a></h3><table>
+<thead>
+<tr>
+<th>要点</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Token 绝不进代码</strong></td>
+<td>环境变量 / getpass / 平台 Secrets</td>
+</tr>
+<tr>
+<td><strong>魔搭 token 不能删仓库</strong></td>
+<td>名字一次定对，不确定先建私有</td>
+</tr>
+<tr>
+<td><strong><code>trust_remote_code</code> 模型要补 <code>.py</code></strong></td>
+<td><code>save_pretrained</code> 只拷一半</td>
+</tr>
+<tr>
+<td><strong>上传前本地验证能加载</strong></td>
+<td>比传上去让别人发现强</td>
+</tr>
+<tr>
+<td><strong>上传后用干净 cache 验证</strong></td>
+<td>你本地有缓存，感觉不到问题</td>
+</tr>
+<tr>
+<td><strong>license 受基座约束</strong></td>
+<td>NC 基座 → 微调模型也必须 NC</td>
+</tr>
+<tr>
+<td><strong><code>original_model_id</code> 要填</strong></td>
+<td>尊重上游，也方便别人溯源</td>
+</tr>
+<tr>
+<td><strong>更新不会删旧文件</strong></td>
+<td>换权重格式时注意清理</td>
+</tr>
+</tbody>
+</table>
+<h2 id="%E4%B8%8B%E4%B8%80%E6%AD%A5">下一步<a class="anchor-link" href="#%E4%B8%8B%E4%B8%80%E6%AD%A5">¶</a></h2><p>模型传上去了，但别人怎么知道它是干什么的、效果如何、能不能用？</p>
+<p>👉 <strong><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></strong></p>
+<hr/>
+<h3 id="%E7%BB%83%E4%B9%A0">练习<a class="anchor-link" href="#%E7%BB%83%E4%B9%A0">¶</a></h3><ol>
+<li>写一个 <code>pre_upload_check(model_dir)</code> 函数：上传前检查目录是否完整（配置、权重、分词器、README、必要的 <code>.py</code>），缺什么报什么。</li>
+<li>对本课程的 5 个镜像模型跑一遍文件完整性检查，看有没有遗漏。</li>
+<li>如果基座是 CC BY-NC-SA 4.0，你微调后的模型能用 Apache 2.0 发布吗？为什么？</li>
+<li>试试用 <code>local_files_only=True</code> 加载一个<strong>你没下载过</strong>的仓库，模拟"别人第一次用你的模型"的场景。</li>
+</ol>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../06-hub__6-2.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="06-hub__6.1-modelscope-hub.html">← 6.1　魔搭 Hub：找模型、下模型、管模型</a>
+<a class="next" href="06-hub__6.3-model-card.html">6.3　写模型卡片 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1.2　数据格式与公开数据库 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../01-biodata__1-2.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a class="active" href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 1 章　读懂生物序列数据 / 1.2　数据格式与公开数据库</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="1.2%E3%80%80%E6%95%B0%E6%8D%AE%E6%A0%BC%E5%BC%8F%E4%B8%8E%E5%85%AC%E5%BC%80%E6%95%B0%E6%8D%AE%E5%BA%93">1.2　数据格式与公开数据库<a class="anchor-link" href="#1.2%E3%80%80%E6%95%B0%E6%8D%AE%E6%A0%BC%E5%BC%8F%E4%B8%8E%E5%85%AC%E5%BC%80%E6%95%B0%E6%8D%AE%E5%BA%93">¶</a></h1><blockquote>
+<p>第 1 章　读懂生物序列数据
+上一节：<a href="01-biodata__1.1-biology-for-programmers.html">1.1 给程序员的分子生物学</a></p>
+</blockquote>
+<hr/>
+<h2 id="%E8%BF%99%E4%B8%80%E8%8A%82%E8%A6%81%E5%B9%B2%E4%BB%80%E4%B9%88">这一节要干什么<a class="anchor-link" href="#%E8%BF%99%E4%B8%80%E8%8A%82%E8%A6%81%E5%B9%B2%E4%BB%80%E4%B9%88">¶</a></h2><p>上一节讲了序列<strong>是什么</strong>，这一节讲它<strong>长什么样、从哪来</strong>：</p>
+<ol>
+<li>生物数据的几种文件格式（FASTA 是绝对主力）</li>
+<li>公开数据库怎么查、怎么下</li>
+<li>用 Biopython 读写</li>
+</ol>
+<p>学完你就能<strong>自己去下载数据</strong>，不用等别人喂给你 —— 这是做研究和打比赛的基本能力。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c001"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="FASTA%EF%BC%9A%E4%BD%A0%E4%BC%9A%E9%81%87%E5%88%B0%E6%9C%80%E5%A4%9A%E7%9A%84%E6%A0%BC%E5%BC%8F">FASTA：你会遇到最多的格式<a class="anchor-link" href="#FASTA%EF%BC%9A%E4%BD%A0%E4%BC%9A%E9%81%87%E5%88%B0%E6%9C%80%E5%A4%9A%E7%9A%84%E6%A0%BC%E5%BC%8F">¶</a></h2><p>90% 的生物序列数据都是 FASTA 格式。它简单到不能再简单：</p>
+<pre><code>&gt;序列ID 描述信息
+ATGGCGTAACCGGTTAACCGGTT
+ATGGCGTAACCGGTTAACCGGTT
+&gt;另一条序列ID 描述
+MKTVRQERLKSIVRILERSKEP
+</code></pre>
+<p>规则只有两条：</p>
+<ol>
+<li><code>&gt;</code> 开头的行是<strong>标题行</strong>（ID + 可选描述）</li>
+<li>后面所有行拼起来是<strong>序列本身</strong>（会换行，纯粹为了方便阅读）</li>
+</ol>
+<p>就这样。DNA、RNA、蛋白质都用这个格式。</p>
+<h3 id="%E5%8A%A8%E6%89%8B%EF%BC%9A%E6%89%8B%E5%86%99%E4%B8%80%E4%B8%AA-FASTA-%E8%A7%A3%E6%9E%90%E5%99%A8">动手：手写一个 FASTA 解析器<a class="anchor-link" href="#%E5%8A%A8%E6%89%8B%EF%BC%9A%E6%89%8B%E5%86%99%E4%B8%80%E4%B8%AA-FASTA-%E8%A7%A3%E6%9E%90%E5%99%A8">¶</a></h3><p>先不用库，自己写一遍 —— 这样你就彻底理解这个格式了。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c002">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">FASTA_TEXT</span> <span class="o">=</span> <span class="s2">"""&gt;seq1 人类基因片段示例</span>
+<span class="s2">ATGAAAACCGTTCGTCAGGAACGTCTGAAAAGCATT</span>
+<span class="s2">GTTCGCATTCTGGAACGTAGCAAAGAACCGGTTTAG</span>
+<span class="s2">&gt;seq2 另一条 DNA</span>
+<span class="s2">GCGCGCATATATGCGCGCTTTAAAGGGCCC</span>
+<span class="s2">&gt;prot1 一条蛋白质序列</span>
+<span class="s2">MKTVRQERLKSIVRILERSKEPVSGAQLAEELSVSRQ</span>
+<span class="s2">VIVQDIAYLRSLGYNIVATPRGYVLAGG</span>
+<span class="s2">"""</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_fasta</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""最简 FASTA 解析器：返回 [(id, 描述, 序列), ...]"""</span>
+    <span class="n">records</span><span class="p">,</span> <span class="n">header</span><span class="p">,</span> <span class="n">lines</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">None</span><span class="p">,</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">):</span>
+        <span class="n">line</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">line</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"&gt;"</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">header</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>                 <span class="c1"># 存上一条</span>
+                <span class="n">records</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="o">*</span><span class="n">header</span><span class="p">,</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)))</span>
+            <span class="n">parts</span> <span class="o">=</span> <span class="n">line</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>        <span class="c1"># 按第一个空格切成 ID 和描述</span>
+            <span class="n">header</span> <span class="o">=</span> <span class="p">(</span><span class="n">parts</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">parts</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
+            <span class="n">lines</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">header</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>                         <span class="c1"># 别忘了最后一条</span>
+        <span class="n">records</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="o">*</span><span class="n">header</span><span class="p">,</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">records</span>
+
+
+<span class="k">for</span> <span class="n">sid</span><span class="p">,</span> <span class="n">desc</span><span class="p">,</span> <span class="n">seq</span> <span class="ow">in</span> <span class="n">parse_fasta</span><span class="p">(</span><span class="n">FASTA_TEXT</span><span class="p">):</span>
+    <span class="n">kind</span> <span class="o">=</span> <span class="s2">"蛋白质"</span> <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="n">seq</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="s2">"ATCGN"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"DNA"</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ID   : </span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"描述 : </span><span class="si">{</span><span class="n">desc</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"类型 : </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">   长度: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">seq</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"序列 : </span><span class="si">{</span><span class="n">seq</span><span class="p">[:</span><span class="mi">50</span><span class="p">]</span><span class="si">}{</span><span class="s1">'...'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">seq</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">50</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c003"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<blockquote>
+<p>💡 <strong>注意最后那个 <code>if header is not None</code></strong> —— 这是手写解析器最容易漏的地方：
+循环结束后，最后一条记录还在缓冲区里没存。
+我见过很多人写的解析器会<strong>默默丢掉最后一条序列</strong>。</p>
+</blockquote>
+<h3 id="%E6%80%8E%E4%B9%88%E5%88%A4%E6%96%AD%E6%98%AF-DNA-%E8%BF%98%E6%98%AF%E8%9B%8B%E7%99%BD%E8%B4%A8">怎么判断是 DNA 还是蛋白质<a class="anchor-link" href="#%E6%80%8E%E4%B9%88%E5%88%A4%E6%96%AD%E6%98%AF-DNA-%E8%BF%98%E6%98%AF%E8%9B%8B%E7%99%BD%E8%B4%A8">¶</a></h3><p>上面用了个小技巧：看字符集。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c004">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">guess_type</span><span class="p">(</span><span class="n">seq</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""根据字符集猜测序列类型"""</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">seq</span><span class="o">.</span><span class="n">upper</span><span class="p">())</span>
+    <span class="k">if</span> <span class="n">s</span> <span class="o">&lt;=</span> <span class="nb">set</span><span class="p">(</span><span class="s2">"ATCGN"</span><span class="p">):</span>          <span class="c1"># N 表示"这个位置测不准"</span>
+        <span class="k">return</span> <span class="s2">"DNA"</span>
+    <span class="k">if</span> <span class="n">s</span> <span class="o">&lt;=</span> <span class="nb">set</span><span class="p">(</span><span class="s2">"AUCGN"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">"RNA"</span>
+    <span class="k">if</span> <span class="n">s</span> <span class="o">&lt;=</span> <span class="nb">set</span><span class="p">(</span><span class="s2">"ACDEFGHIKLMNPQRSTVWY*X"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">"蛋白质"</span>
+    <span class="k">return</span> <span class="s2">"未知"</span>
+
+<span class="n">tests</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"ATGGCGTAACCGGTT"</span><span class="p">,</span>
+    <span class="s2">"AUGGCGUAACCGGUU"</span><span class="p">,</span>
+    <span class="s2">"MKTVRQERLKSIVRIL"</span><span class="p">,</span>
+    <span class="s2">"ATGNNNCGTAA"</span><span class="p">,</span>
+    <span class="s2">"ATGGCGTAAW"</span><span class="p">,</span>          <span class="c1"># 注意这条</span>
+<span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'序列'</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}{</span><span class="s1">'判断'</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}</span><span class="s2">说明"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">62</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tests</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">t</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}{</span><span class="n">guess_type</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">t</span> <span class="o">==</span> <span class="s2">"ATGNNNCGTAA"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"N = 测序时该位置不确定"</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">t</span> <span class="o">==</span> <span class="s2">"ATGGCGTAAW"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"⚠️ 只有 ATCG + W，但 W 是色氨酸 → 判成蛋白质"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⚠️ 这个方法不保险：短序列可能歧义（比如 'ACGT' 既是 DNA 也可能是 4 个氨基酸）。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   实际工作中应该看数据来源，别靠猜。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c005"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="FASTQ%EF%BC%9A%E5%B8%A6%E6%B5%8B%E5%BA%8F%E8%B4%A8%E9%87%8F%E7%9A%84%E6%A0%BC%E5%BC%8F">FASTQ：带测序质量的格式<a class="anchor-link" href="#FASTQ%EF%BC%9A%E5%B8%A6%E6%B5%8B%E5%BA%8F%E8%B4%A8%E9%87%8F%E7%9A%84%E6%A0%BC%E5%BC%8F">¶</a></h2><p>测序仪的原始输出用 FASTQ。它在 FASTA 基础上多了<strong>质量分数</strong>：</p>
+<pre><code>@read1                          ← @ 开头，不是 &gt;
+ATGGCGTAACCGGTT                 ← 序列
++                               ← 分隔符
+IIIIIIIIIIIIIII                 ← 每个碱基的质量分数（ASCII 编码）
+</code></pre>
+<p>**四行一条记录。**质量分数用 ASCII 字符表示，<code>I</code> 质量高，<code>!</code> 质量低。</p>
+<p>本课程<strong>用不到 FASTQ</strong>（我们用的是已经处理好的序列），但你做真实项目一定会遇到，
+所以知道有这么回事就行。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c006">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">FASTQ</span> <span class="o">=</span> <span class="s2">"""@read1</span>
+<span class="s2">ATGGCGTAACCGGTT</span>
+<span class="s2">+</span>
+<span class="s2">IIIIIIIIIIIIIII</span>
+<span class="s2">@read2</span>
+<span class="s2">GCGCGCATATATGCG</span>
+<span class="s2">+</span>
+<span class="s2">IIIIIIII########</span>
+<span class="s2">"""</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_fastq</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""FASTQ：严格四行一条记录"""</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">l</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span> <span class="k">if</span> <span class="n">l</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span> <span class="mi">4</span><span class="p">):</span>
+        <span class="n">sid</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">:]</span>
+        <span class="n">seq</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="n">qual</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">3</span><span class="p">]</span>
+        <span class="c1"># Phred+33 编码：质量分数 = ASCII码 - 33</span>
+        <span class="n">scores</span> <span class="o">=</span> <span class="p">[</span><span class="nb">ord</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">-</span> <span class="mi">33</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">qual</span><span class="p">]</span>
+        <span class="k">yield</span> <span class="n">sid</span><span class="p">,</span> <span class="n">seq</span><span class="p">,</span> <span class="n">scores</span>
+
+<span class="k">for</span> <span class="n">sid</span><span class="p">,</span> <span class="n">seq</span><span class="p">,</span> <span class="n">scores</span> <span class="ow">in</span> <span class="n">parse_fastq</span><span class="p">(</span><span class="n">FASTQ</span><span class="p">):</span>
+    <span class="n">avg</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">seq</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  平均质量 </span><span class="si">{</span><span class="n">avg</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">  "</span> <span class="o">+</span>
+          <span class="p">(</span><span class="s2">"✅ 质量好"</span> <span class="k">if</span> <span class="n">avg</span> <span class="o">&gt;</span> <span class="mi">30</span> <span class="k">else</span> <span class="s2">"⚠️ 质量偏低，这条 read 可能要过滤掉"</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c007"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E7%94%A8-Biopython-%E8%AF%BB%E5%86%99%EF%BC%88%E5%AE%9E%E9%99%85%E5%B7%A5%E4%BD%9C%E4%B8%AD%E7%9A%84%E5%81%9A%E6%B3%95%EF%BC%89">用 Biopython 读写（实际工作中的做法）<a class="anchor-link" href="#%E7%94%A8-Biopython-%E8%AF%BB%E5%86%99%EF%BC%88%E5%AE%9E%E9%99%85%E5%B7%A5%E4%BD%9C%E4%B8%AD%E7%9A%84%E5%81%9A%E6%B3%95%EF%BC%89">¶</a></h2><p>自己写解析器是为了理解格式。<strong>真实项目请用 Biopython</strong> ——
+它处理了各种边界情况（多行、空行、异常字符、压缩文件等）。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">importlib</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">importlib</span><span class="o">.</span><span class="n">import_module</span><span class="p">(</span><span class="s2">"Bio"</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装 biopython ..."</span><span class="p">)</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="s2">"biopython"</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">Bio</span><span class="w"> </span><span class="kn">import</span> <span class="n">SeqIO</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">Bio.Seq</span><span class="w"> </span><span class="kn">import</span> <span class="n">Seq</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">Bio.SeqRecord</span><span class="w"> </span><span class="kn">import</span> <span class="n">SeqRecord</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
+
+<span class="c1"># ---------- 读 ----------</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"=== 用 Biopython 读 FASTA ==="</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">SeqIO</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="n">FASTA_TEXT</span><span class="p">),</span> <span class="s2">"fasta"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">rec</span><span class="o">.</span><span class="n">id</span><span class="si">:</span><span class="s2">&lt;8</span><span class="si">}</span><span class="s2"> 长度=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">seq</span><span class="p">)</span><span class="si">:</span><span class="s2">&lt;5</span><span class="si">}</span><span class="s2"> 描述=</span><span class="si">{</span><span class="n">rec</span><span class="o">.</span><span class="n">description</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">id</span><span class="p">):]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># ---------- Seq 对象的便利方法 ----------</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Seq 对象自带的操作 ==="</span><span class="p">)</span>
+<span class="n">dna</span> <span class="o">=</span> <span class="n">Seq</span><span class="p">(</span><span class="s2">"ATGAAAACCGTTCGTCAGGAACGTCTGAAATAG"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  原序列      : </span><span class="si">{</span><span class="n">dna</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  互补        : </span><span class="si">{</span><span class="n">dna</span><span class="o">.</span><span class="n">complement</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  反向互补    : </span><span class="si">{</span><span class="n">dna</span><span class="o">.</span><span class="n">reverse_complement</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  转录(RNA)   : </span><span class="si">{</span><span class="n">dna</span><span class="o">.</span><span class="n">transcribe</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  翻译(蛋白)  : </span><span class="si">{</span><span class="n">dna</span><span class="o">.</span><span class="n">translate</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  翻译到终止  : </span><span class="si">{</span><span class="n">dna</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">to_stop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<blockquote>
+<p>📌 <strong>对照一下 1.1 节</strong>：我们手写的 <code>reverse_complement</code> 和 <code>translate</code>，
+Biopython 一行就有。手写是为了理解原理，<strong>实际工作用库</strong>。</p>
+<p>注意 <code>translate()</code> 默认会把终止密码子翻译成 <code>*</code>，
+<code>to_stop=True</code> 才会在终止处截断 —— 这个差别经常坑人。</p>
+</blockquote>
+<h3 id="%E5%86%99-FASTA-%E6%96%87%E4%BB%B6">写 FASTA 文件<a class="anchor-link" href="#%E5%86%99-FASTA-%E6%96%87%E4%BB%B6">¶</a></h3>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c010">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="o">,</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="n">records</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">SeqRecord</span><span class="p">(</span><span class="n">Seq</span><span class="p">(</span><span class="s2">"ATGAAAACCGTTCGTCAGGAACGTCTGAAATAG"</span><span class="p">),</span>
+              <span class="nb">id</span><span class="o">=</span><span class="s2">"my_seq1"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"示例 DNA 序列"</span><span class="p">),</span>
+    <span class="n">SeqRecord</span><span class="p">(</span><span class="n">Seq</span><span class="p">(</span><span class="s2">"MKTVRQERLKSIVRILERSKEP"</span><span class="p">),</span>
+              <span class="nb">id</span><span class="o">=</span><span class="s2">"my_prot1"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"示例蛋白质"</span><span class="p">),</span>
+<span class="p">]</span>
+
+<span class="n">tmpdir</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">()</span>
+<span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tmpdir</span><span class="p">,</span> <span class="s2">"output.fasta"</span><span class="p">)</span>
+
+<span class="n">SeqIO</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="s2">"fasta"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"写入 </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"文件内容:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">50</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">50</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"注意 Biopython 自动做了换行（默认每行 60 个字符）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span><span class="p">;</span> <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">tmpdir</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c011"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0%E6%9B%B4%E5%B8%B8%E7%94%A8%E7%9A%84%E6%A0%BC%E5%BC%8F">机器学习更常用的格式<a class="anchor-link" href="#%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0%E6%9B%B4%E5%B8%B8%E7%94%A8%E7%9A%84%E6%A0%BC%E5%BC%8F">¶</a></h2><p>FASTA 适合存序列，但<strong>做机器学习时，更常用 CSV / JSONL</strong> ——
+因为要带标签，还要和 <code>datasets</code> 库配合。</p>
+<p>本课程的数据集就是这两种格式。</p>
+<h3 id="CSV%EF%BC%9A%E9%80%82%E5%90%88%E8%A1%A8%E6%A0%BC%E5%9E%8B%E6%95%B0%E6%8D%AE%EF%BC%88%E5%B8%A6%E6%A0%87%E9%87%8F%E6%A0%87%E7%AD%BE%EF%BC%89">CSV：适合表格型数据（带标量标签）<a class="anchor-link" href="#CSV%EF%BC%9A%E9%80%82%E5%90%88%E8%A1%A8%E6%A0%BC%E5%9E%8B%E6%95%B0%E6%8D%AE%EF%BC%88%E5%B8%A6%E6%A0%87%E9%87%8F%E6%A0%87%E7%AD%BE%EF%BC%89">¶</a></h3><pre><code class="language-csv">csv
+seq_id,seq_type,seq,label
+dev_prot_1,prot,GRVEYGNKEWEFDDDK...,-0.0099
+dev_prot_2,prot,DEKLVREVEKLKKDGY...,1.5299
+</code></pre>
+<h3 id="JSONL%EF%BC%9A%E6%AF%8F%E8%A1%8C%E4%B8%80%E4%B8%AA-JSON%EF%BC%8C%E9%80%82%E5%90%88%E7%BB%93%E6%9E%84%E5%A4%8D%E6%9D%82%E7%9A%84%E6%95%B0%E6%8D%AE">JSONL：每行一个 JSON，适合结构复杂的数据<a class="anchor-link" href="#JSONL%EF%BC%9A%E6%AF%8F%E8%A1%8C%E4%B8%80%E4%B8%AA-JSON%EF%BC%8C%E9%80%82%E5%90%88%E7%BB%93%E6%9E%84%E5%A4%8D%E6%9D%82%E7%9A%84%E6%95%B0%E6%8D%AE">¶</a></h3><div class="highlight"><pre><span></span><span class="p">{</span><span class="nt">"sentence1"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ATGGAGGAA..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"sentence2"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MEENQTMVT..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">"instruction"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Determine..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"input"</span><span class="p">:</span><span class="w"> </span><span class="s2">"TAAATACGG..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"output"</span><span class="p">:</span><span class="w"> </span><span class="s2">"promoter"</span><span class="p">}</span>
+</pre></div>
+<p><strong>JSONL 的好处</strong>：可以流式读取（不用一次载入内存），字段可以不规整，
+<code>datasets</code> 原生支持。大规模数据首选。</p>
+<h3 id="%E5%8A%A8%E6%89%8B%EF%BC%9A%E6%A0%BC%E5%BC%8F%E4%BA%92%E8%BD%AC">动手：格式互转<a class="anchor-link" href="#%E5%8A%A8%E6%89%8B%EF%BC%9A%E6%A0%BC%E5%BC%8F%E4%BA%92%E8%BD%AC">¶</a></h3><p>实际工作中你会经常需要把 FASTA 转成训练用的格式。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c012">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fasta_to_jsonl</span><span class="p">(</span><span class="n">fasta_text</span><span class="p">,</span> <span class="n">label_fn</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""把 FASTA 转成 JSONL（机器学习常用格式）"""</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">sid</span><span class="p">,</span> <span class="n">desc</span><span class="p">,</span> <span class="n">seq</span> <span class="ow">in</span> <span class="n">parse_fasta</span><span class="p">(</span><span class="n">fasta_text</span><span class="p">):</span>
+        <span class="n">item</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">sid</span><span class="p">,</span> <span class="s2">"seq"</span><span class="p">:</span> <span class="n">seq</span><span class="p">,</span> <span class="s2">"length"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">seq</span><span class="p">)}</span>
+        <span class="k">if</span> <span class="n">label_fn</span><span class="p">:</span>
+            <span class="n">item</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span> <span class="o">=</span> <span class="n">label_fn</span><span class="p">(</span><span class="n">seq</span><span class="p">)</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+<span class="c1"># 举例：给每条序列标注 GC 含量是否偏高</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">gc_label</span><span class="p">(</span><span class="n">seq</span><span class="p">):</span>
+    <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="n">seq</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="s2">"ATCGN"</span><span class="p">):</span>     <span class="c1"># 蛋白质序列没有 GC 含量概念</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">((</span><span class="n">seq</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"G"</span><span class="p">)</span> <span class="o">+</span> <span class="n">seq</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"C"</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">seq</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">)</span>
+
+<span class="n">items</span> <span class="o">=</span> <span class="n">fasta_to_jsonl</span><span class="p">(</span><span class="n">FASTA_TEXT</span><span class="p">,</span> <span class="n">label_fn</span><span class="o">=</span><span class="n">gc_label</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"转换结果（JSONL 格式，每行一个 JSON）:</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">it</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)[:</span><span class="mi">100</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span><span class="s2">"..."</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">it</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mi">100</span> <span class="k">else</span> <span class="s2">""</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">这种格式可以直接喂给 datasets 库："</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'  load_dataset("json", data_files="xxx.jsonl")'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c013"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%85%AC%E5%BC%80%E6%95%B0%E6%8D%AE%E5%BA%93%EF%BC%9A%E5%8E%BB%E5%93%AA%E6%89%BE%E6%95%B0%E6%8D%AE">公开数据库：去哪找数据<a class="anchor-link" href="#%E5%85%AC%E5%BC%80%E6%95%B0%E6%8D%AE%E5%BA%93%EF%BC%9A%E5%8E%BB%E5%93%AA%E6%89%BE%E6%95%B0%E6%8D%AE">¶</a></h2><p>本课程的数据已经准备好了（下一节介绍）。但你以后做自己的研究或打比赛，
+需要知道去哪找数据。</p>
+<table>
+<thead>
+<tr>
+<th>数据库</th>
+<th>存什么</th>
+<th>网址</th>
+<th>什么时候用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>NCBI</strong></td>
+<td>最全的综合库：基因组、基因、文献</td>
+<td>ncbi.nlm.nih.gov</td>
+<td>找 DNA 序列、找文献</td>
+</tr>
+<tr>
+<td><strong>UniProt</strong></td>
+<td>蛋白质序列 + 功能注释</td>
+<td>uniprot.org</td>
+<td>找蛋白质、找功能标签</td>
+</tr>
+<tr>
+<td><strong>Ensembl</strong></td>
+<td>基因组注释（哪段是基因、哪段是启动子）</td>
+<td>ensembl.org</td>
+<td>要基因结构信息</td>
+</tr>
+<tr>
+<td><strong>PDB</strong></td>
+<td>蛋白质三维结构</td>
+<td>rcsb.org</td>
+<td>做结构相关任务</td>
+</tr>
+<tr>
+<td><strong>魔搭 / HF</strong></td>
+<td>已整理好的机器学习数据集</td>
+<td>modelscope.cn</td>
+<td><strong>优先来这里找</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>💡 <strong>给初学者的建议</strong>：别一上来就去 NCBI 下原始数据。
+原始数据又大又脏，清洗起来很费劲。</p>
+<p><strong>先去魔搭、HuggingFace、Kaggle 找别人整理好的数据集</strong> ——
+格式规整、有标签、有基准分数可以对比。等你熟悉了任务再去碰原始数据。</p>
+</blockquote>
+<h3 id="%E5%87%A0%E4%B8%AA%E5%85%B3%E9%94%AE%E7%9A%84-ID-%E6%A0%BC%E5%BC%8F">几个关键的 ID 格式<a class="anchor-link" href="#%E5%87%A0%E4%B8%AA%E5%85%B3%E9%94%AE%E7%9A%84-ID-%E6%A0%BC%E5%BC%8F">¶</a></h3><p>看论文和数据集时会遇到这些编号，认识一下：</p>
+<table>
+<thead>
+<tr>
+<th>ID 样子</th>
+<th>来自哪</th>
+<th>是什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NM_000546</code></td>
+<td>NCBI</td>
+<td>一条 mRNA 序列</td>
+</tr>
+<tr>
+<td><code>NC_000017</code></td>
+<td>NCBI</td>
+<td>一条染色体</td>
+</tr>
+<tr>
+<td><code>P04637</code></td>
+<td>UniProt</td>
+<td>一个蛋白质（这个是 p53）</td>
+</tr>
+<tr>
+<td><code>ENSG00000141510</code></td>
+<td>Ensembl</td>
+<td>一个基因</td>
+</tr>
+<tr>
+<td><code>1TUP</code></td>
+<td>PDB</td>
+<td>一个蛋白质结构</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%E5%8A%A8%E6%89%8B%EF%BC%9A%E4%BB%8E-NCBI-%E5%9C%A8%E7%BA%BF%E8%8E%B7%E5%8F%96%E4%B8%80%E6%9D%A1%E5%BA%8F%E5%88%97">动手：从 NCBI 在线获取一条序列<a class="anchor-link" href="#%E5%8A%A8%E6%89%8B%EF%BC%9A%E4%BB%8E-NCBI-%E5%9C%A8%E7%BA%BF%E8%8E%B7%E5%8F%96%E4%B8%80%E6%9D%A1%E5%BA%8F%E5%88%97">¶</a></h3><p>Biopython 可以直接调 NCBI 的接口。</p>
+<blockquote>
+<p>⚠️ <strong>这个 cell 需要联网，而且 NCBI 在国内可能很慢或连不上。</strong>
+跑不通不影响后面的学习 —— 本课程的数据都在魔搭，国内直连。
+这里只是让你知道有这个途径。</p>
+<p>NCBI 要求调用时提供一个邮箱（用于联系异常调用者）。下面用的是占位邮箱，
+<strong>你自己用的时候应该换成你的真实邮箱</strong>，这是 NCBI 的使用规范。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">Bio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Entrez</span>
+
+<span class="c1"># NCBI 要求标明调用者身份；正式使用时请改成你自己的邮箱</span>
+<span class="n">Entrez</span><span class="o">.</span><span class="n">email</span> <span class="o">=</span> <span class="s2">"your_email@example.com"</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="c1"># 获取 p53 基因的一条 mRNA 序列</span>
+    <span class="n">handle</span> <span class="o">=</span> <span class="n">Entrez</span><span class="o">.</span><span class="n">efetch</span><span class="p">(</span><span class="n">db</span><span class="o">=</span><span class="s2">"nucleotide"</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"NM_000546"</span><span class="p">,</span>
+                           <span class="n">rettype</span><span class="o">=</span><span class="s2">"fasta"</span><span class="p">,</span> <span class="n">retmode</span><span class="o">=</span><span class="s2">"text"</span><span class="p">)</span>
+    <span class="n">record</span> <span class="o">=</span> <span class="n">SeqIO</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">handle</span><span class="p">,</span> <span class="s2">"fasta"</span><span class="p">)</span>
+    <span class="n">handle</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 从 NCBI 获取成功"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  ID   : </span><span class="si">{</span><span class="n">record</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  描述 : </span><span class="si">{</span><span class="n">record</span><span class="o">.</span><span class="n">description</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  长度 : </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">seq</span><span class="p">)</span><span class="si">}</span><span class="s2"> bp"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  开头 : </span><span class="si">{</span><span class="n">record</span><span class="o">.</span><span class="n">seq</span><span class="p">[:</span><span class="mi">60</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
+    <span class="n">gc</span> <span class="o">=</span> <span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">seq</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s1">'G'</span><span class="p">)</span> <span class="o">+</span> <span class="n">record</span><span class="o">.</span><span class="n">seq</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s1">'C'</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">seq</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  GC   : </span><span class="si">{</span><span class="n">gc</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"⚠️ 连接 NCBI 失败: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"   国内网络访问 NCBI 经常不稳定，这很正常。"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"   本课程所有数据都在魔搭（国内直连），不依赖这个。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E4%B8%AA%E5%BF%85%E9%A1%BB%E7%9F%A5%E9%81%93%E7%9A%84%E5%9D%91%EF%BC%9A%E5%BA%8F%E5%88%97%E9%95%BF%E5%BA%A6%E5%B7%AE%E5%BC%82%E6%9E%81%E5%A4%A7">一个必须知道的坑：序列长度差异极大<a class="anchor-link" href="#%E4%B8%80%E4%B8%AA%E5%BF%85%E9%A1%BB%E7%9F%A5%E9%81%93%E7%9A%84%E5%9D%91%EF%BC%9A%E5%BA%8F%E5%88%97%E9%95%BF%E5%BA%A6%E5%B7%AE%E5%BC%82%E6%9E%81%E5%A4%A7">¶</a></h2><p>生物序列的长度分布<strong>极不均匀</strong>，这对建模影响很大：</p>
+<table>
+<thead>
+<tr>
+<th>数据类型</th>
+<th>典型长度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>短 read（测序原始数据）</td>
+<td>100 ~ 300 bp</td>
+</tr>
+<tr>
+<td>本课程 DNA 语料</td>
+<td>~1000 bp</td>
+</tr>
+<tr>
+<td>一个基因</td>
+<td>1千 ~ 2百万 bp</td>
+</tr>
+<tr>
+<td>一条染色体</td>
+<td>5千万 ~ 2.5亿 bp</td>
+</tr>
+<tr>
+<td>蛋白质</td>
+<td>50 ~ 3000 氨基酸</td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么这是个问题</strong></p>
+<p>标准 Transformer 的注意力是 <strong>O(n²)</strong> 复杂度。序列长度翻倍，计算量变 4 倍。
+BERT 类模型通常只能处理 512 个 token —— 对一条染色体来说杯水车薪。</p>
+<p>这就是为什么会有 <strong>HyenaDNA</strong>（32k 上下文）、<strong>Caduceus</strong>（131k）这类模型。
+第 13.5 节会讲它们怎么做到的。</p>
+<p>现在先感受一下这个问题有多严重。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c017">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">lengths</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"Short read"</span><span class="p">:</span> <span class="mi">150</span><span class="p">,</span>
+    <span class="s2">"Course DNA corpus"</span><span class="p">:</span> <span class="mi">1000</span><span class="p">,</span>
+    <span class="s2">"Typical gene"</span><span class="p">:</span> <span class="mi">30_000</span><span class="p">,</span>
+    <span class="s2">"BERT limit (512 tok)"</span><span class="p">:</span> <span class="mi">512</span><span class="p">,</span>
+    <span class="s2">"HyenaDNA (32k)"</span><span class="p">:</span> <span class="mi">32_000</span><span class="p">,</span>
+    <span class="s2">"Caduceus (131k)"</span><span class="p">:</span> <span class="mi">131_000</span><span class="p">,</span>
+    <span class="s2">"Chromosome 1"</span><span class="p">:</span> <span class="mi">248_000_000</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
+<span class="n">vals</span> <span class="o">=</span> <span class="p">[</span><span class="n">lengths</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span>
+<span class="n">colors</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"#4C72B0"</span> <span class="k">if</span> <span class="s2">"limit"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">n</span> <span class="ow">and</span> <span class="s2">"Hyena"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">n</span> <span class="ow">and</span> <span class="s2">"Caduceus"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">n</span>
+          <span class="k">else</span> <span class="s2">"#C44E52"</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="mf">4.2</span><span class="p">))</span>
+<span class="n">bars</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">barh</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">vals</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">colors</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xscale</span><span class="p">(</span><span class="s2">"log"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"sequence length (bp, log scale)"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Biological sequence lengths vs model context limits"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mf">12.5</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s2">"x"</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">b</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">bars</span><span class="p">,</span> <span class="n">vals</span><span class="p">):</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">v</span> <span class="o">*</span> <span class="mf">1.3</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">get_y</span><span class="p">()</span> <span class="o">+</span> <span class="n">b</span><span class="o">.</span><span class="n">get_height</span><span class="p">()</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">va</span><span class="o">=</span><span class="s2">"center"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#444"</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="mf">2e9</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"红色 = 模型能处理的上下文长度；蓝色 = 真实数据的长度"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">注意染色体和模型能力之间差了 3 个数量级 —— 这是基因组建模的核心难题。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c018"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%B0%8F%E7%BB%93">小结<a class="anchor-link" href="#%E5%B0%8F%E7%BB%93">¶</a></h2><table>
+<thead>
+<tr>
+<th>格式</th>
+<th>用途</th>
+<th>本课程</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>FASTA</strong></td>
+<td>存序列，最常见</td>
+<td>了解即可</td>
+</tr>
+<tr>
+<td><strong>FASTQ</strong></td>
+<td>测序原始数据 + 质量分</td>
+<td>用不到</td>
+</tr>
+<tr>
+<td><strong>CSV</strong></td>
+<td>表格型数据 + 标量标签</td>
+<td>✅ 回归任务用</td>
+</tr>
+<tr>
+<td><strong>JSONL</strong></td>
+<td>结构化数据，可流式</td>
+<td>✅ 分类、指令数据用</td>
+</tr>
+</tbody>
+</table>
+<p><strong>要点</strong></p>
+<ul>
+<li>FASTA 的坑：手写解析器<strong>别忘了最后一条记录</strong></li>
+<li>实际工作用 <strong>Biopython</strong>，别自己造轮子</li>
+<li>找数据<strong>优先去魔搭 / HF / Kaggle</strong>，别一上来就啃 NCBI 原始数据</li>
+<li>序列长度差异可达 6 个数量级 —— 这是长序列模型存在的原因</li>
+</ul>
+<h2 id="%E4%B8%8B%E4%B8%80%E6%AD%A5">下一步<a class="anchor-link" href="#%E4%B8%8B%E4%B8%80%E6%AD%A5">¶</a></h2><p>格式懂了，来看本课程实际要用的 5 个数据集长什么样。</p>
+<p>👉 <strong><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></strong></p>
+<hr/>
+<h3 id="%E7%BB%83%E4%B9%A0">练习<a class="anchor-link" href="#%E7%BB%83%E4%B9%A0">¶</a></h3><ol>
+<li>改写 <code>parse_fasta</code>，让它支持<strong>从文件流式读取</strong>（不要一次把整个文件读进内存）。提示：用生成器 <code>yield</code>。</li>
+<li>写一个函数，把 FASTQ 中平均质量低于 20 的 read 过滤掉，输出成 FASTA。</li>
+<li>本课程的 DNA 语料是每行一条序列的纯文本（不是 FASTA）。写个函数把它转成标准 FASTA，ID 用 <code>seq_1</code>、<code>seq_2</code>……</li>
+</ol>
+<h3 id="%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB">延伸阅读<a class="anchor-link" href="#%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB">¶</a></h3><table>
+<thead>
+<tr>
+<th>资源</th>
+<th>链接</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Biopython 官方教程</td>
+<td><a href="https://biopython.org/DIST/docs/tutorial/Tutorial.html">https://biopython.org/DIST/docs/tutorial/Tutorial.html</a></td>
+</tr>
+<tr>
+<td>NCBI 数据库入门</td>
+<td><a href="https://www.ncbi.nlm.nih.gov/guide/howto/">https://www.ncbi.nlm.nih.gov/guide/howto/</a></td>
+</tr>
+<tr>
+<td>UniProt 使用指南</td>
+<td><a href="https://www.uniprot.org/help/">https://www.uniprot.org/help/</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../01-biodata__1-2.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="01-biodata__1.1-biology-for-programmers.html">← 1.1　给程序员的分子生物学</a>
+<a class="next" href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

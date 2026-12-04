@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8.2　搭建标注环境：工具的价值不在界面 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../08-data-quality__8-2.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a class="active" href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 8 章　数据质量与标注 / 8.2　搭建标注环境：工具的价值不在界面</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="8.2%E3%80%80%E6%90%AD%E5%BB%BA%E6%A0%87%E6%B3%A8%E7%8E%AF%E5%A2%83%EF%BC%9A%E5%B7%A5%E5%85%B7%E7%9A%84%E4%BB%B7%E5%80%BC%E4%B8%8D%E5%9C%A8%E7%95%8C%E9%9D%A2">8.2　搭建标注环境：工具的价值不在界面<a class="anchor-link" href="#8.2%E3%80%80%E6%90%AD%E5%BB%BA%E6%A0%87%E6%B3%A8%E7%8E%AF%E5%A2%83%EF%BC%9A%E5%B7%A5%E5%85%B7%E7%9A%84%E4%BB%B7%E5%80%BC%E4%B8%8D%E5%9C%A8%E7%95%8C%E9%9D%A2">¶</a></h1><blockquote>
+<p>第 8 章　数据质量与标注
+对应 HF 课程 10.1–10.2「Argilla 简介 / 部署你的 Argilla 实例」
+上一节：<a href="08-data-quality__8.1-why-data-quality.html">8.1 数据质量为什么是瓶颈</a></p>
+</blockquote>
+<hr/>
+<p>8.1 做完体检之后，总会剩下一批<strong>只能人来标</strong>的数据：</p>
+<ul>
+<li><code>exp</code> 证据太少，想自己补一批可信标签（8.1 §五）</li>
+<li>矛盾标签那 15 条，得有人看一眼到底哪个对（8.1 §一）</li>
+<li>模型在某一类上系统性出错，想标一批难例喂回去</li>
+</ul>
+<p>这时候很多人的第一反应是开一个表格，两列：序列、标签。
+<strong>这一节要说明为什么那样做会让你在 8.4 节无法回答任何问题。</strong></p>
+<h3 id="%E8%BF%99%E4%B8%80%E8%8A%82%E7%9C%9F%E6%AD%A3%E6%95%99%E7%9A%84">这一节真正教的<a class="anchor-link" href="#%E8%BF%99%E4%B8%80%E8%8A%82%E7%9C%9F%E6%AD%A3%E6%95%99%E7%9A%84">¶</a></h3><p>HF 课程这一章教的是"怎么部署 Argilla"。那部分当然要讲，
+但<strong>部署是最不重要的部分</strong> —— 它是一条 docker 命令。</p>
+<p>真正值得学的是 <strong>Argilla 的数据模型</strong>，因为它把一件事强制写进了结构里：</p>
+<blockquote>
+<p><strong>机器的预标注（suggestion）和人的回答（response）必须分开存。</strong></p>
+</blockquote>
+<p>一个两列的表格做不到这件事。而做不到这件事，
+你就永远回答不了"人到底改了多少"、"预标注有没有把人带偏"、
+"两个标注者分歧在哪" —— 也就是 8.4 节的全部内容。</p>
+<h3 id="%E6%9C%AC%E8%8A%82%E8%A6%81%E7%82%B9">本节要点<a class="anchor-link" href="#%E6%9C%AC%E8%8A%82%E8%A6%81%E7%82%B9">¶</a></h3><table>
+<thead>
+<tr>
+<th></th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>⭐⭐ Argilla 的数据模型：<code>fields</code> / <code>questions</code> / <strong><code>suggestions</code> vs <code>responses</code></strong> / <code>status</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>min_submitted</code> 这一个参数决定了你能不能算一致性</td>
+</tr>
+<tr>
+<td>3</td>
+<td>三条部署路线，以及国内该选哪条</td>
+</tr>
+<tr>
+<td>4</td>
+<td>⚠️ <strong>实测的坑</strong>：<code>rg.TextField(...)</code> 这一行就会去连服务器 —— 连"定义 schema"都离线做不到</td>
+</tr>
+<tr>
+<td>5</td>
+<td>没有服务器也能走完本章：本课程自带的 <code>minilabel</code>（照抄同一个数据模型）</td>
+</tr>
+<tr>
+<td>6</td>
+<td>⭐ 标注协议里一条值得抄的设计：<strong>随机抽 10% 不给预标注</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E3%80%81Argilla-%E7%9A%84%E6%95%B0%E6%8D%AE%E6%A8%A1%E5%9E%8B">一、Argilla 的数据模型<a class="anchor-link" href="#%E4%B8%80%E3%80%81Argilla-%E7%9A%84%E6%95%B0%E6%8D%AE%E6%A8%A1%E5%9E%8B">¶</a></h2><p>整个模型只有两层：<strong>一张表的结构（Settings）</strong> 和 <strong>表里的一行（Record）</strong>。</p>
+<h3 id="1.1%E3%80%80Settings%EF%BC%9A%E8%BF%99%E4%B8%AA%E6%A0%87%E6%B3%A8%E4%BB%BB%E5%8A%A1%E9%95%BF%E4%BB%80%E4%B9%88%E6%A0%B7">1.1　Settings：这个标注任务长什么样<a class="anchor-link" href="#1.1%E3%80%80Settings%EF%BC%9A%E8%BF%99%E4%B8%AA%E6%A0%87%E6%B3%A8%E4%BB%BB%E5%8A%A1%E9%95%BF%E4%BB%80%E4%B9%88%E6%A0%B7">¶</a></h3><div class="highlight"><pre><span></span><span class="n">settings</span> <span class="o">=</span> <span class="n">rg</span><span class="o">.</span><span class="n">Settings</span><span class="p">(</span>
+    <span class="n">guidelines</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span>                   <span class="c1"># 标注指南，给人看的</span>
+    <span class="n">fields</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">],</span>                       <span class="c1"># 给标注者看什么</span>
+    <span class="n">questions</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">],</span>                    <span class="c1"># 要标注者回答什么</span>
+    <span class="n">metadata</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">],</span>                     <span class="c1"># 可筛选/可排序的附加字段</span>
+    <span class="n">distribution</span><span class="o">=</span><span class="n">rg</span><span class="o">.</span><span class="n">TaskDistribution</span><span class="p">(</span><span class="n">min_submitted</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+<span class="p">)</span>
+</pre></div>
+<table>
+<thead>
+<tr>
+<th>组成</th>
+<th>类</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fields</code></td>
+<td><code>TextField</code> / <code>ImageField</code> / <code>ChatField</code> / <code>CustomField</code></td>
+<td><strong>只读</strong>，标注者看的内容</td>
+</tr>
+<tr>
+<td><code>questions</code></td>
+<td><code>LabelQuestion</code>（单选）<br/><code>MultiLabelQuestion</code>（多选）<br/><code>SpanQuestion</code>（划区间）<br/><code>RatingQuestion</code>（打分）<br/><code>RankingQuestion</code>（排序）<br/><code>TextQuestion</code>（自由文本）</td>
+<td>标注者要填的</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td><code>TermsMetadataProperty</code><br/><code>FloatMetadataProperty</code><br/><code>IntegerMetadataProperty</code></td>
+<td>物种、长度、证据等级……<strong>用来筛选和分层</strong></td>
+</tr>
+<tr>
+<td><code>guidelines</code></td>
+<td>字符串</td>
+<td>见第五节</td>
+</tr>
+<tr>
+<td><code>distribution</code></td>
+<td><code>TaskDistribution(min_submitted=n)</code></td>
+<td><strong>一条记录要几份回答才算完成</strong></td>
+</tr>
+</tbody>
+</table>
+<p>映射到我们的生物任务：</p>
+<table>
+<thead>
+<tr>
+<th>我们的任务</th>
+<th>fields</th>
+<th>questions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7.8 启动子二分类</td>
+<td><code>TextField("sequence")</code></td>
+<td><code>LabelQuestion(labels=["promoter","Non-promoter"])</code></td>
+</tr>
+<tr>
+<td>7.9 逐残基信号肽/跨膜</td>
+<td><code>TextField("sequence")</code></td>
+<td><code>SpanQuestion(labels=["Signal","Transmembrane"], field="sequence")</code></td>
+</tr>
+<tr>
+<td>7.11 GO 多标签</td>
+<td><code>TextField("sequence")</code></td>
+<td><code>MultiLabelQuestion(labels=GO_TOP50)</code></td>
+</tr>
+<tr>
+<td>7.12 稳定性回归</td>
+<td><code>TextField("sequence")</code></td>
+<td><code>RatingQuestion(values=[1..5])</code>（离散化）或 <code>TextQuestion</code></td>
+</tr>
+<tr>
+<td>7.14 功能描述</td>
+<td><code>TextField("sequence")</code></td>
+<td><code>TextQuestion("description")</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>💡 <strong><code>SpanQuestion</code> 的 <code>field=</code> 参数要留意。</strong> 它说的是"区间划在哪一段文本上"。
+一个任务可以有多个 field，所以必须指明。7.9 的逐残基标注在 Argilla 里
+就是一个 span 任务 —— 这比"给 400 个位置各填一个标签"好用得多。</p>
+</blockquote>
+<h3 id="1.2%E3%80%80Record%EF%BC%9A%E8%A1%A8%E9%87%8C%E7%9A%84%E4%B8%80%E8%A1%8C%EF%BC%8C%E5%9B%9B%E4%B8%AA%E6%A7%BD">1.2　Record：表里的一行，四个槽<a class="anchor-link" href="#1.2%E3%80%80Record%EF%BC%9A%E8%A1%A8%E9%87%8C%E7%9A%84%E4%B8%80%E8%A1%8C%EF%BC%8C%E5%9B%9B%E4%B8%AA%E6%A7%BD">¶</a></h3><div class="highlight"><pre><span></span><span class="n">rg</span><span class="o">.</span><span class="n">Record</span><span class="p">(</span>
+    <span class="nb">id</span><span class="o">=</span><span class="s2">"P12345"</span><span class="p">,</span>
+    <span class="n">fields</span><span class="o">=</span><span class="p">{</span><span class="s2">"sequence"</span><span class="p">:</span> <span class="s2">"MKTAYIAKQR..."</span><span class="p">},</span>       <span class="c1"># 看什么</span>
+    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"organism"</span><span class="p">:</span> <span class="s2">"Homo sapiens"</span><span class="p">,</span> <span class="s2">"length"</span><span class="p">:</span> <span class="mf">231.0</span><span class="p">},</span>
+    <span class="n">suggestions</span><span class="o">=</span><span class="p">[</span><span class="n">rg</span><span class="o">.</span><span class="n">Suggestion</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,</span> <span class="s2">"promoter"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="mf">0.93</span><span class="p">,</span> <span class="n">agent</span><span class="o">=</span><span class="s2">"bert-7.8"</span><span class="p">)],</span>
+    <span class="n">responses</span><span class="o">=</span><span class="p">[</span><span class="n">rg</span><span class="o">.</span><span class="n">Response</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,</span> <span class="s2">"Non-promoter"</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">alice_id</span><span class="p">)],</span>
+<span class="p">)</span>
+</pre></div>
+<p><strong>第三和第四个槽是这一节的重点。</strong></p>
+<table>
+<thead>
+<tr>
+<th>槽</th>
+<th>谁写的</th>
+<th>用来做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>suggestions</code></td>
+<td><strong>机器</strong>（模型/规则），带 <code>score</code> 和 <code>agent</code></td>
+<td>预标注，省人力</td>
+</tr>
+<tr>
+<td><code>responses</code></td>
+<td><strong>人</strong>，带 <code>user_id</code> 和 <code>status</code></td>
+<td>真正的标签</td>
+</tr>
+</tbody>
+</table>
+<p>它们<strong>分开存</strong>，于是下面这些问题全部变成一行代码：</p>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>怎么算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>人改了多少？</td>
+<td><code>response.value != suggestion.value</code> 的比例</td>
+</tr>
+<tr>
+<td>模型在哪类上最容易被改？</td>
+<td>按 <code>metadata</code> 分组再算上面那个比例</td>
+</tr>
+<tr>
+<td>两个标注者分歧在哪？</td>
+<td>同一 record 的两条 <code>response</code> 比一比（8.4 节）</td>
+</tr>
+<tr>
+<td>预标注把人锚定住了吗？</td>
+<td>对比"给了预标注"和"没给预标注"的两组（第五节）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>如果你把它们存在同一列里（表格的做法），以上四个问题全部无法回答。</strong>
+而且这个损失是<strong>不可逆</strong>的 —— 标完了再想补，只能重标。</p>
+<blockquote>
+<p>⭐⭐ <strong>这是本节最该带走的一条，而且它和工具无关：</strong>
+<strong>任何"机器给的"和"人给的"，都要分开存，还要记下是哪个机器、哪个人。</strong></p>
+<p>这条规则在 LLM 相关的数据流水线里只会更重要：
+模型生成的草稿、人工润色后的版本、谁润色的、改了多少 ——
+全部都要能分开查。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c003"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%8C%E3%80%81%E4%B8%89%E6%9D%A1%E9%83%A8%E7%BD%B2%E8%B7%AF%E7%BA%BF">二、三条部署路线<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E4%B8%89%E6%9D%A1%E9%83%A8%E7%BD%B2%E8%B7%AF%E7%BA%BF">¶</a></h2><h3 id="%E8%B7%AF%E7%BA%BF-A%EF%BC%9AHuggingFace-Spaces%EF%BC%88HF-%E8%AF%BE%E7%A8%8B%E7%94%A8%E7%9A%84%EF%BC%89">路线 A：HuggingFace Spaces（HF 课程用的）<a class="anchor-link" href="#%E8%B7%AF%E7%BA%BF-A%EF%BC%9AHuggingFace-Spaces%EF%BC%88HF-%E8%AF%BE%E7%A8%8B%E7%94%A8%E7%9A%84%EF%BC%89">¶</a></h3><p>HF 课程推荐用这个模板一键部署：
+<code>https://huggingface.co/new-space?template=argilla/argilla-template-space</code></p>
+<blockquote>
+<p>⚠️ <strong>两个问题。</strong></p>
+<ol>
+<li><strong>国内访问 HF Spaces 不稳定</strong>，而标注是要连续工作几小时的事。</li>
+<li>HF 课程特别提醒要在 Space 设置里打开 <strong>Persistent storage</strong>，
+否则 Space 一暂停/重启，<strong>标注数据就没了</strong>。这个坑很贵。</li>
+</ol>
+</blockquote>
+<h3 id="%E8%B7%AF%E7%BA%BF-B%EF%BC%9A%E6%9C%AC%E5%9C%B0-docker%EF%BC%88%E6%9C%AC%E8%AF%BE%E7%A8%8B%E6%8E%A8%E8%8D%90%EF%BC%89%E2%AD%90">路线 B：本地 docker（本课程推荐）⭐<a class="anchor-link" href="#%E8%B7%AF%E7%BA%BF-B%EF%BC%9A%E6%9C%AC%E5%9C%B0-docker%EF%BC%88%E6%9C%AC%E8%AF%BE%E7%A8%8B%E6%8E%A8%E8%8D%90%EF%BC%89%E2%AD%90">¶</a></h3><p>Argilla 官方提供了一个把服务端、前端、搜索引擎全装好的镜像：</p>
+<div class="highlight"><pre><span></span>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>argilla<span class="w"> </span>-p<span class="w"> </span><span class="m">6900</span>:6900<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>argilla-data:/data<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>argilla/argilla-quickstart:latest
+</pre></div>
+<table>
+<thead>
+<tr>
+<th>要点</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>端口</td>
+<td><code>6900</code>，所以 <code>api_url="http://localhost:6900"</code></td>
+</tr>
+<tr>
+<td><strong>持久化</strong></td>
+<td><code>-v argilla-data:/data</code> 一定要加，和 Spaces 的 Persistent storage 是同一件事</td>
+</tr>
+<tr>
+<td>默认账号</td>
+<td>镜像文档里的默认用户（quickstart 镜像可用 <code>USERNAME</code> / <code>PASSWORD</code> / <code>API_KEY</code> 环境变量覆盖）</td>
+</tr>
+<tr>
+<td>API key</td>
+<td>登录后在 UI 里 <strong>My Settings</strong> 看</td>
+</tr>
+<tr>
+<td>国内拉不动镜像</td>
+<td>配一个 registry 镜像加速器；本课程不依赖它（见第四节）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>💡 <strong>为什么这个镜像比较大？</strong> 因为 Argilla v2 的服务端需要一个
+<strong>搜索引擎</strong>（Elasticsearch / OpenSearch）来做记录检索和相似度查询，
+quickstart 镜像把它一起打包了。
+这也解释了为什么"<code>pip install argilla</code> 之后还是跑不起来" ——
+<code>pip</code> 装的是<strong>客户端 SDK</strong>，不是服务端。</p>
+</blockquote>
+<h3 id="%E8%B7%AF%E7%BA%BF-C%EF%BC%9A%E9%AD%94%E6%90%AD%E5%88%9B%E7%A9%BA%E9%97%B4-/-%E8%87%AA%E5%B7%B1%E7%9A%84%E6%9C%8D%E5%8A%A1%E5%99%A8">路线 C：魔搭创空间 / 自己的服务器<a class="anchor-link" href="#%E8%B7%AF%E7%BA%BF-C%EF%BC%9A%E9%AD%94%E6%90%AD%E5%88%9B%E7%A9%BA%E9%97%B4-/-%E8%87%AA%E5%B7%B1%E7%9A%84%E6%9C%8D%E5%8A%A1%E5%99%A8">¶</a></h3><p>本质和路线 B 一样（跑同一个容器），只是换个地方。
+团队协作时值得做，一个人标注没必要。</p>
+<h3 id="%E5%AF%B9%E6%AF%94">对比<a class="anchor-link" href="#%E5%AF%B9%E6%AF%94">¶</a></h3><table>
+<thead>
+<tr>
+<th></th>
+<th>HF Spaces</th>
+<th>本地 docker</th>
+<th>不用服务器（第四节）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>国内可用性</td>
+<td>差</td>
+<td><strong>好</strong></td>
+<td><strong>最好</strong></td>
+</tr>
+<tr>
+<td>多人协作</td>
+<td>好</td>
+<td>要暴露端口</td>
+<td>不支持</td>
+</tr>
+<tr>
+<td>数据持久化</td>
+<td>要手动开</td>
+<td>挂卷</td>
+<td>一个 JSONL 文件</td>
+</tr>
+<tr>
+<td>搜索 / 向量检索</td>
+<td>有</td>
+<td>有</td>
+<td>没有</td>
+</tr>
+<tr>
+<td>本章能不能走完</td>
+<td>能</td>
+<td>能</td>
+<td><strong>能</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%89%E3%80%81%E8%BF%9E%E6%8E%A5%E4%B8%8E%E9%AA%8C%E8%AF%81%EF%BC%8C%E4%BB%A5%E5%8F%8A%E4%B8%80%E4%B8%AA%E5%80%BC%E5%BE%97%E8%AE%B0%E4%BD%8F%E7%9A%84%E5%9D%91">三、连接与验证，以及一个值得记住的坑<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E8%BF%9E%E6%8E%A5%E4%B8%8E%E9%AA%8C%E8%AF%81%EF%BC%8C%E4%BB%A5%E5%8F%8A%E4%B8%80%E4%B8%AA%E5%80%BC%E5%BE%97%E8%AE%B0%E4%BD%8F%E7%9A%84%E5%9D%91">¶</a></h2><p>连接代码三行：</p>
+<div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">argilla</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">rg</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">rg</span><span class="o">.</span><span class="n">Argilla</span><span class="p">(</span><span class="n">api_url</span><span class="o">=</span><span class="s2">"http://localhost:6900"</span><span class="p">,</span>
+                    <span class="n">api_key</span><span class="o">=</span><span class="s2">"你的 API key"</span><span class="p">)</span>
+<span class="n">client</span><span class="o">.</span><span class="n">me</span>                 <span class="c1"># 能返回用户信息 = 连通了</span>
+</pre></div>
+<h3 id="%E2%9A%A0%EF%B8%8F-%E8%BF%99%E4%B8%AA%E5%9D%91%E6%88%91%E6%98%AF%E5%AE%9E%E6%B5%8B%E6%92%9E%E5%87%BA%E6%9D%A5%E7%9A%84">⚠️ 这个坑我是实测撞出来的<a class="anchor-link" href="#%E2%9A%A0%EF%B8%8F-%E8%BF%99%E4%B8%AA%E5%9D%91%E6%88%91%E6%98%AF%E5%AE%9E%E6%B5%8B%E6%92%9E%E5%87%BA%E6%9D%A5%E7%9A%84">¶</a></h3><p>直觉上，"定义一个 schema"是纯本地操作，不该需要服务器。<strong>实际不是。</strong></p>
+<p>下面这一格把每个类都试着离线构造一次，看哪些会去连服务器。</p>
+<blockquote>
+<p>📌 <strong>先写下预期</strong>：<code>Settings</code> / <code>Field</code> / <code>Question</code> 这些都是纯数据类，
+应该全部可以离线构造；只有 <code>Dataset.create()</code> 这种真正要写服务端的操作才需要连接。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
+<span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="s2">"argilla"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="s2">"argilla"</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">argilla</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">rg</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"argilla SDK 版本:"</span><span class="p">,</span> <span class="n">rg</span><span class="o">.</span><span class="n">__version__</span><span class="p">)</span>
+
+<span class="c1"># 先探一下有没有服务端在跑（后面所有 Argilla 代码都靠这个开关）</span>
+<span class="n">ARGILLA_URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ARGILLA_API_URL"</span><span class="p">,</span> <span class="s2">"http://localhost:6900"</span><span class="p">)</span>
+<span class="n">ARGILLA_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ARGILLA_API_KEY"</span><span class="p">,</span> <span class="s2">"argilla.apikey"</span><span class="p">)</span>
+<span class="n">HAS_SERVER</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">client</span> <span class="o">=</span> <span class="n">rg</span><span class="o">.</span><span class="n">Argilla</span><span class="p">(</span><span class="n">api_url</span><span class="o">=</span><span class="n">ARGILLA_URL</span><span class="p">,</span> <span class="n">api_key</span><span class="o">=</span><span class="n">ARGILLA_KEY</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 连上了:"</span><span class="p">,</span> <span class="n">client</span><span class="o">.</span><span class="n">me</span><span class="o">.</span><span class="n">username</span><span class="p">)</span>
+    <span class="n">HAS_SERVER</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ℹ️ 没有可用的 Argilla 服务端（</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">）"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"   本节后面的 Argilla 代码会跳过，走第四节的 minilabel 路线。"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">哪些类可以**离线**构造（不需要服务端）:"</span><span class="p">)</span>
+<span class="n">probes</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"rg.Settings(...)"</span><span class="p">,</span>      <span class="k">lambda</span><span class="p">:</span> <span class="n">rg</span><span class="o">.</span><span class="n">Settings</span><span class="p">(</span><span class="n">guidelines</span><span class="o">=</span><span class="s2">"g"</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"rg.Record(...)"</span><span class="p">,</span>        <span class="k">lambda</span><span class="p">:</span> <span class="n">rg</span><span class="o">.</span><span class="n">Record</span><span class="p">(</span><span class="n">fields</span><span class="o">=</span><span class="p">{</span><span class="s2">"sequence"</span><span class="p">:</span> <span class="s2">"MKT"</span><span class="p">})),</span>
+    <span class="p">(</span><span class="s2">"rg.Suggestion(...)"</span><span class="p">,</span>    <span class="k">lambda</span><span class="p">:</span> <span class="n">rg</span><span class="o">.</span><span class="n">Suggestion</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,</span> <span class="s2">"promoter"</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="mf">0.9</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"rg.TextField(...)"</span><span class="p">,</span>     <span class="k">lambda</span><span class="p">:</span> <span class="n">rg</span><span class="o">.</span><span class="n">TextField</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"sequence"</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"rg.LabelQuestion(...)"</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">rg</span><span class="o">.</span><span class="n">LabelQuestion</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"label"</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">])),</span>
+    <span class="p">(</span><span class="s2">"rg.Dataset(...)"</span><span class="p">,</span>       <span class="k">lambda</span><span class="p">:</span> <span class="n">rg</span><span class="o">.</span><span class="n">Dataset</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"demo"</span><span class="p">)),</span>
+<span class="p">]</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">mk</span> <span class="ow">in</span> <span class="n">probes</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">mk</span><span class="p">();</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  ✅ </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}</span><span class="s2"> 离线可构造"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  ❌ </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}</span><span class="s2"> 需要连接服务端  (</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="3.1%E3%80%80%E5%AE%9E%E6%B5%8B%E7%BB%93%E6%9E%9C%EF%BC%9Aschema-%E9%83%BD%E5%86%99%E4%B8%8D%E4%B8%8B%E6%9D%A5">3.1　实测结果：schema 都写不下来<a class="anchor-link" href="#3.1%E3%80%80%E5%AE%9E%E6%B5%8B%E7%BB%93%E6%9E%9C%EF%BC%9Aschema-%E9%83%BD%E5%86%99%E4%B8%8D%E4%B8%8B%E6%9D%A5">¶</a></h3><table>
+<thead>
+<tr>
+<th>类</th>
+<th>能离线构造吗</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rg.Settings(...)</code></td>
+<td>✅ 可以</td>
+</tr>
+<tr>
+<td><code>rg.Record(...)</code></td>
+<td>✅ 可以</td>
+</tr>
+<tr>
+<td><code>rg.Suggestion(...)</code></td>
+<td>✅ 可以</td>
+</tr>
+<tr>
+<td><strong><code>rg.TextField(...)</code></strong></td>
+<td>❌ <strong>构造时就去连服务端</strong></td>
+</tr>
+<tr>
+<td><strong><code>rg.LabelQuestion(...)</code></strong></td>
+<td>❌ 同上</td>
+</tr>
+<tr>
+<td><strong><code>rg.Dataset(...)</code></strong></td>
+<td>❌ 同上</td>
+</tr>
+</tbody>
+</table>
+<p><strong>所以在没有服务端的机器上，你连"把标注任务的 schema 写出来"都做不到。</strong></p>
+<p>原因在 SDK 的实现里：<code>TextField</code> / <code>*Question</code> / <code>Dataset</code> 的 <code>__init__</code>
+会去取一个"默认 client"，而取默认 client 的过程<strong>会立刻发一次
+<code>GET /api/v1/me</code> 去验证连接</strong>。连不上就抛 <code>ArgillaError</code>。</p>
+<blockquote>
+<p>⚠️ <strong>这件事的实际影响：</strong></p>
+<ol>
+<li>你<strong>不能</strong>在本地写好 schema、推到服务器上再创建 —— 得先连上；</li>
+<li>CI 里跑的单元测试，只要碰到这几个类就需要一个真的服务端
+（或者把它们整段 mock 掉）；</li>
+<li><strong>文档和教程里的 schema 代码片段，在你没部署之前一行都跑不了</strong> ——
+这也是本课程要自带一个 <code>minilabel</code> 的直接原因。</li>
+</ol>
+</blockquote>
+<blockquote>
+<p>⭐ <strong>这不是 bug，是一个设计选择</strong>：Argilla 希望 schema 对象
+一出生就和服务端的状态绑定（这样 <code>dataset.settings</code> 永远是服务端的真相）。
+代价就是上面这三条。</p>
+<p><strong>而这件事值得记住的地方在于：它和"离线构造"这个直觉完全相反。</strong>
+本课程一路上反复遇到同一类问题 ——
+第 7 章的 <code>post_processor</code> 默认 <code>null</code>、<code>Trainer</code> 清空 <code>generation_config</code>，
+这里的"构造即连接"：
+<strong>库的默认行为经常和你的直觉不一样，而唯一的办法是跑一行试试。</strong>
+上面这一格就是那"一行"。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c007"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%9B%9B%E3%80%81%E6%B2%A1%E6%9C%89%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B9%9F%E8%A6%81%E8%83%BD%E8%B5%B0%E5%AE%8C%EF%BC%9Aminilabel">四、没有服务器也要能走完：<code>minilabel</code><a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E6%B2%A1%E6%9C%89%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B9%9F%E8%A6%81%E8%83%BD%E8%B5%B0%E5%AE%8C%EF%BC%9Aminilabel">¶</a></h2><p>为了让这一章<strong>完全可执行</strong>，本课程在 <code>08-data-quality/minilabel.py</code> 里
+放了一个一百多行的极简标注层。它的设计目标只有一个：</p>
+<blockquote>
+<p><strong>照抄 Argilla v2 的数据模型，砍掉所有需要服务器的部分。</strong></p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Argilla</th>
+<th><code>minilabel</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>结构</td>
+<td><code>Settings(fields, questions, metadata, guidelines, distribution)</code></td>
+<td><code>Settings(fields, questions, guidelines, min_submitted)</code></td>
+</tr>
+<tr>
+<td>一行</td>
+<td><code>Record(fields, metadata, suggestions, responses)</code></td>
+<td>同名同义</td>
+</tr>
+<tr>
+<td>机器预标注</td>
+<td><code>Suggestion(question_name, value, score, agent)</code></td>
+<td>同名同义</td>
+</tr>
+<tr>
+<td>人的回答</td>
+<td><code>Response(question_name, value, user_id, status)</code></td>
+<td><code>Response(..., user, status)</code></td>
+</tr>
+<tr>
+<td>完成判定</td>
+<td><code>min_submitted</code></td>
+<td>同名同义</td>
+</tr>
+<tr>
+<td>存储</td>
+<td>服务端 + 搜索引擎</td>
+<td><strong>一个 JSONL 文件</strong></td>
+</tr>
+<tr>
+<td>搜索 / 向量 / 权限 / 多人并发</td>
+<td>有</td>
+<td><strong>没有</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>保留的三件事，正好就是第一节说的那三件：</strong>
+suggestion 和 response 分开、一条记录可以有多个 response、response 有 status。</p>
+<blockquote>
+<p>⭐ <strong>所以这个模块不是"Argilla 的替代品"，它是</strong>本章的教具**。**
+你从它身上学到的数据模型可以一比一搬到 Argilla；
+而真要做团队标注，请用 Argilla（它的 UI、搜索、权限管理都不是一百行能写的）。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># minilabel 和本 notebook 在同一个目录里</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">os</span>
+<span class="n">HERE</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">HERE</span><span class="p">,</span> <span class="s2">"minilabel.py"</span><span class="p">)):</span>
+    <span class="k">for</span> <span class="n">up</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"../.."</span><span class="p">,</span> <span class="s2">"08-data-quality"</span><span class="p">,</span> <span class="s2">"../08-data-quality"</span><span class="p">):</span>
+        <span class="n">cand</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">HERE</span><span class="p">,</span> <span class="n">up</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cand</span><span class="p">,</span> <span class="s2">"minilabel.py"</span><span class="p">)):</span>
+            <span class="n">HERE</span> <span class="o">=</span> <span class="n">cand</span>
+            <span class="k">break</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">HERE</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">minilabel</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">Settings</span><span class="p">,</span> <span class="n">Field</span><span class="p">,</span> <span class="n">Question</span><span class="p">,</span> <span class="n">Record</span><span class="p">,</span> <span class="n">Suggestion</span><span class="p">,</span>
+                       <span class="n">Response</span><span class="p">,</span> <span class="n">Dataset</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"minilabel 加载自:"</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">HERE</span><span class="p">,</span> <span class="s2">"minilabel.py"</span><span class="p">))</span>
+
+<span class="c1"># ---------- 用 7.8 的启动子任务建一个标注集</span>
+<span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">(</span>
+    <span class="n">fields</span><span class="o">=</span><span class="p">[</span><span class="n">Field</span><span class="p">(</span><span class="s2">"sequence"</span><span class="p">,</span> <span class="s2">"300bp DNA 序列"</span><span class="p">)],</span>
+    <span class="n">questions</span><span class="o">=</span><span class="p">[</span><span class="n">Question</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">,</span>
+                        <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s2">"promoter"</span><span class="p">,</span> <span class="s2">"Non-promoter"</span><span class="p">],</span>
+                        <span class="n">title</span><span class="o">=</span><span class="s2">"这段序列是核心启动子吗？"</span><span class="p">)],</span>
+    <span class="n">guidelines</span><span class="o">=</span><span class="p">(</span><span class="s2">"判断依据：是否位于转录起始位点上游的核心区。</span><span class="se">\n</span><span class="s2">"</span>
+                <span class="s2">"拿不准就存草稿（draft），不要猜。"</span><span class="p">),</span>
+    <span class="n">min_submitted</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>                 <span class="c1"># ⭐ 要算一致性，就必须 &gt; 1</span>
+<span class="p">)</span>
+<span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="p">(</span><span class="s2">"promoter-demo"</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">问题定义:"</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">questions</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"min_submitted ="</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">min_submitted</span><span class="p">,</span>
+      <span class="s2">"→ 一条记录需要 2 个人提交才算 completed"</span><span class="p">)</span>
+
+<span class="c1"># 回答合法性校验 —— 自制标注脚本最容易漏的一步</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">question</span><span class="p">(</span><span class="s2">"label"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"promoter"</span><span class="p">,</span> <span class="s2">"PROMOTER"</span><span class="p">,</span> <span class="s2">"yes"</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">q</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">v</span><span class="p">);</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  ✅ </span><span class="si">{</span><span class="n">v</span><span class="si">!r}</span><span class="s2"> 合法"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  ❌ </span><span class="si">{</span><span class="n">v</span><span class="si">!r}</span><span class="s2"> 被拒绝：</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 同一套结构，在 Argilla 里长什么样（有服务端才会真的执行）</span>
+<span class="n">ARGILLA_CODE</span> <span class="o">=</span> <span class="s1">'''</span>
+<span class="s1">settings = rg.Settings(</span>
+<span class="s1">    guidelines="判断依据：是否位于转录起始位点上游的核心区。拿不准就存草稿。",</span>
+<span class="s1">    fields=[rg.TextField(name="sequence", title="300bp DNA 序列")],</span>
+<span class="s1">    questions=[</span>
+<span class="s1">        rg.LabelQuestion(name="label",</span>
+<span class="s1">                         title="这段序列是核心启动子吗？",</span>
+<span class="s1">                         labels=["promoter", "Non-promoter"]),</span>
+<span class="s1">    ],</span>
+<span class="s1">    metadata=[rg.TermsMetadataProperty(name="source"),</span>
+<span class="s1">              rg.FloatMetadataProperty(name="gc")],</span>
+<span class="s1">    distribution=rg.TaskDistribution(min_submitted=2),</span>
+<span class="s1">)</span>
+<span class="s1">dataset = rg.Dataset(name="promoter-demo", settings=settings)</span>
+<span class="s1">dataset.create()</span>
+<span class="s1">'''</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">ARGILLA_CODE</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HAS_SERVER</span><span class="p">:</span>
+    <span class="n">exec</span><span class="p">(</span><span class="n">ARGILLA_CODE</span><span class="p">)</span>                       <span class="c1"># noqa: S102 —— 只在连上服务端时执行</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 已在 Argilla 里创建 promoter-demo"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"ℹ️ 跳过（没有服务端）。上面这段代码和 minilabel 那段是同一个结构，"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"   逐行对照一遍，比跑一遍更有用。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%94%E3%80%81%E6%A0%87%E6%B3%A8%E5%8D%8F%E8%AE%AE%EF%BC%9A%E5%B7%A5%E5%85%B7%E4%B9%8B%E5%A4%96%E7%9C%9F%E6%AD%A3%E9%87%8D%E8%A6%81%E7%9A%84%E4%B8%9C%E8%A5%BF">五、标注协议：工具之外真正重要的东西<a class="anchor-link" href="#%E4%BA%94%E3%80%81%E6%A0%87%E6%B3%A8%E5%8D%8F%E8%AE%AE%EF%BC%9A%E5%B7%A5%E5%85%B7%E4%B9%8B%E5%A4%96%E7%9C%9F%E6%AD%A3%E9%87%8D%E8%A6%81%E7%9A%84%E4%B8%9C%E8%A5%BF">¶</a></h2><p>工具搭好了，真正决定数据质量的是<strong>协议</strong>。三件事。</p>
+<h3 id="5.1%E3%80%80%E6%A0%87%E6%B3%A8%E6%8C%87%E5%8D%97%EF%BC%88guidelines%EF%BC%89">5.1　标注指南（guidelines）<a class="anchor-link" href="#5.1%E3%80%80%E6%A0%87%E6%B3%A8%E6%8C%87%E5%8D%97%EF%BC%88guidelines%EF%BC%89">¶</a></h3><p>一份能用的指南必须回答四个问题：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>问题</th>
+<th>生物序列任务上的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>判断依据是什么</strong></td>
+<td>"信号肽的切割位点按 von Heijne 规则的 −3/−1 位"</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>边界情况怎么办</strong></td>
+<td>"跨膜段中间断了 2 个残基 —— 算一段还是两段？"</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>拿不准怎么办</strong></td>
+<td>"存 draft，不要猜"（<strong>这一条最容易漏，后果最大</strong>）</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>几个正例、几个反例</strong></td>
+<td>带图或带序列的具体例子</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>第 3 条为什么最重要。</strong> 如果指南没有"不确定"这个出口，
+标注者会<strong>被迫二选一</strong> —— 而他们在拿不准时的选择是有系统性偏好的
+（通常偏向多数类）。于是你的数据里会混进一批
+<strong>看起来是标签、其实是猜测</strong>的条目，而且<strong>无法事后区分</strong>。</p>
+<p>给出 draft / discard 这个出口，等于把"不确定"变成一个<strong>可以统计的量</strong>。
+这和 8.1 §五"把标签来源字段留下来"是同一条纪律的另一个版本。</p>
+</blockquote>
+<h3 id="5.2%E3%80%80%E4%BB%BB%E5%8A%A1%E5%88%86%E9%85%8D%EF%BC%88min_submitted%EF%BC%89">5.2　任务分配（<code>min_submitted</code>）<a class="anchor-link" href="#5.2%E3%80%80%E4%BB%BB%E5%8A%A1%E5%88%86%E9%85%8D%EF%BC%88min_submitted%EF%BC%89">¶</a></h3><table>
+<thead>
+<tr>
+<th>值</th>
+<th>什么时候用</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>一个人标，或者数据量压力大</td>
+<td><strong>算不出一致性</strong></td>
+</tr>
+<tr>
+<td>2–3</td>
+<td>想知道这个任务人能不能标一致</td>
+<td>成本翻倍/三倍，但拿到 8.4 节的全部指标</td>
+</tr>
+<tr>
+<td>&gt; 标注者人数</td>
+<td><strong>永远不要</strong></td>
+<td>没有记录能完成</td>
+</tr>
+</tbody>
+</table>
+<p>实用建议：<strong>整体用 1，但随机抽 10–20% 用 2 或 3。</strong>
+一致性是一个<strong>整个任务</strong>的属性，不需要每条都算 ——
+抽样足够估计它，而成本只多 10–20%。</p>
+<h3 id="5.3%E3%80%80%E2%AD%90-%E4%B8%80%E6%9D%A1%E6%9C%AC%E8%AF%BE%E7%A8%8B%E8%87%AA%E5%B7%B1%E5%8A%A0%E7%9A%84%E8%AE%BE%E8%AE%A1%EF%BC%9A%E6%8A%BD%E4%B8%80%E9%83%A8%E5%88%86%E4%B8%8D%E7%BB%99%E9%A2%84%E6%A0%87%E6%B3%A8">5.3　⭐ 一条本课程自己加的设计：抽一部分不给预标注<a class="anchor-link" href="#5.3%E3%80%80%E2%AD%90-%E4%B8%80%E6%9D%A1%E6%9C%AC%E8%AF%BE%E7%A8%8B%E8%87%AA%E5%B7%B1%E5%8A%A0%E7%9A%84%E8%AE%BE%E8%AE%A1%EF%BC%9A%E6%8A%BD%E4%B8%80%E9%83%A8%E5%88%86%E4%B8%8D%E7%BB%99%E9%A2%84%E6%A0%87%E6%B3%A8">¶</a></h3><p>预标注（suggestion）能大幅提速，但它有一个已知的副作用：<strong>锚定效应</strong> ——
+标注者倾向于接受屏幕上已经填好的那个答案，尤其在疲劳或者拿不准的时候。</p>
+<p>常见的处理是"提醒标注者注意"。<strong>这没用，因为它不可测量。</strong>
+可测量的做法是：</p>
+<blockquote>
+<p><strong>随机抽 10% 的记录，不给预标注。</strong>
+然后比较两组的标签分布 —— 如果差异明显，你的预标注正在造偏。</p>
+</blockquote>
+<p>这件事在数据模型里只需要一个标记位。<code>minilabel</code> 的
+<code>annotate_with(..., hide_suggestions=0.1)</code> 就是干这个的，
+它会在 <code>metadata["_no_suggestion"]</code> 里记下来。</p>
+<blockquote>
+<p>💡 <strong>同一个思路的其他用法：</strong> 混入一小批<strong>已知答案</strong>的记录
+（gold / 诱捕题），用来估计每个标注者的准确率。
+众包平台上这是标准做法。8.4 节会用到它的一个变体。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 把 10% 的记录标记成"不给预标注"，看它在数据里长什么样</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">random</span><span class="o">,</span><span class="w"> </span><span class="nn">collections</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">find_up</span><span class="p">(</span><span class="n">rel</span><span class="p">,</span> <span class="n">up</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+    <span class="n">here</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">())</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">up</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">here</span><span class="p">,</span> <span class="n">rel</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">p</span>
+        <span class="n">here</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">here</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+<span class="n">dna_path</span> <span class="o">=</span> <span class="n">find_up</span><span class="p">(</span><span class="s2">"04-gene-sft/data/dna_promoter_300.jsonl"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">dna_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">snapshot_download</span>
+    <span class="n">dna_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="n">snapshot_download</span><span class="p">(</span><span class="s2">"RflyUT/biollm-gene-instruction"</span><span class="p">,</span> <span class="n">repo_type</span><span class="o">=</span><span class="s2">"dataset"</span><span class="p">),</span>
+        <span class="s2">"core_promoter_300.jsonl"</span><span class="p">)</span>
+<span class="n">raw</span> <span class="o">=</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">l</span><span class="p">)</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="n">dna_path</span><span class="p">)]</span>
+<span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span> <span class="n">random</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
+
+<span class="c1"># 用一个"规则"当预标注器：GC 含量高就猜 promoter（8.1 §一 测过 GC 和标签相关 +0.334）</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">gc</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"G"</span><span class="p">)</span> <span class="o">+</span> <span class="n">s</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"C"</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+
+<span class="n">recs</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">raw</span><span class="p">[:</span><span class="mi">200</span><span class="p">]):</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="s2">"input"</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+    <span class="n">g</span> <span class="o">=</span> <span class="n">gc</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+    <span class="n">recs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Record</span><span class="p">(</span>
+        <span class="nb">id</span><span class="o">=</span><span class="sa">f</span><span class="s2">"d</span><span class="si">{</span><span class="n">i</span><span class="si">:</span><span class="s2">04d</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">fields</span><span class="o">=</span><span class="p">{</span><span class="s2">"sequence"</span><span class="p">:</span> <span class="n">s</span><span class="p">},</span>
+        <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"gc"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">"source"</span><span class="p">:</span> <span class="s2">"core_promoter_300"</span><span class="p">,</span>
+                  <span class="s2">"gold"</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"output"</span><span class="p">]},</span>          <span class="c1"># 真标签，只用来评估，不给标注者看</span>
+        <span class="n">suggestions</span><span class="o">=</span><span class="p">[</span><span class="n">Suggestion</span><span class="p">(</span><span class="s2">"label"</span><span class="p">,</span>
+                                <span class="s2">"promoter"</span> <span class="k">if</span> <span class="n">g</span> <span class="o">&gt;</span> <span class="mf">0.578</span> <span class="k">else</span> <span class="s2">"Non-promoter"</span><span class="p">,</span>
+                                <span class="n">score</span><span class="o">=</span><span class="nb">round</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">g</span> <span class="o">-</span> <span class="mf">0.578</span><span class="p">)</span> <span class="o">*</span> <span class="mi">6</span> <span class="o">+</span> <span class="mf">.5</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+                                <span class="n">agent</span><span class="o">=</span><span class="s2">"gc-rule"</span><span class="p">)],</span>
+    <span class="p">))</span>
+<span class="n">ds</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">recs</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"写入 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ds</span><span class="p">)</span><span class="si">}</span><span class="s2"> 条记录   </span><span class="si">{</span><span class="n">ds</span><span class="o">.</span><span class="n">progress</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">r0</span> <span class="o">=</span> <span class="n">ds</span><span class="p">[</span><span class="s2">"d0000"</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">一条记录长什么样:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  id        </span><span class="si">{</span><span class="n">r0</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  fields    sequence = </span><span class="si">{</span><span class="n">r0</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="s1">'sequence'</span><span class="p">][:</span><span class="mi">40</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  metadata  </span><span class="si">{</span><span class="n">r0</span><span class="o">.</span><span class="n">metadata</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">s0</span> <span class="o">=</span> <span class="n">r0</span><span class="o">.</span><span class="n">suggestion</span><span class="p">(</span><span class="s1">'label'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  suggestion </span><span class="si">{</span><span class="n">s0</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">  score=</span><span class="si">{</span><span class="n">s0</span><span class="o">.</span><span class="n">score</span><span class="si">}</span><span class="s2">  agent=</span><span class="si">{</span><span class="n">s0</span><span class="o">.</span><span class="n">agent</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  responses  </span><span class="si">{</span><span class="n">r0</span><span class="o">.</span><span class="n">responses</span><span class="si">}</span><span class="s2">   ← 还没人标，所以是空的"</span><span class="p">)</span>
+
+<span class="c1"># 预标注本身准吗？（这是 8.4 要用的基线）</span>
+<span class="n">agree</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="n">r</span><span class="o">.</span><span class="n">suggestion</span><span class="p">(</span><span class="s2">"label"</span><span class="p">)</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="n">r</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"gold"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ds</span><span class="o">.</span><span class="n">records</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐ GC 规则预标注的准确率: </span><span class="si">{</span><span class="n">agree</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">  （这就是标注者会看到的那个答案）"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   metadata 里留了 gold，所以第 8.4 节可以算每个标注者的准确率。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%85%AD%E3%80%81%E5%B0%8F%E7%BB%93">六、小结<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E5%B0%8F%E7%BB%93">¶</a></h2><table>
+<thead>
+<tr>
+<th></th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>⭐⭐ Argilla 最值得学的不是 UI，是它把 <strong>"机器给的 suggestion"和"人给的 response"强制分开存</strong>。两列的表格做不到，而且这个损失不可逆</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>Settings</code> = fields（看什么）+ questions（填什么）+ metadata（怎么筛）+ guidelines + distribution</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>min_submitted</code> 这<strong>一个参数</strong>决定了你能不能算标注者一致性。整体用 1、随机抽 10–20% 用 2–3，是性价比最高的配置</td>
+</tr>
+<tr>
+<td>4</td>
+<td>部署：国内优先<strong>本地 docker</strong>（<code>-p 6900:6900</code>，<strong>必须挂卷</strong>）；HF Spaces 要手动打开 Persistent storage，否则重启丢数据</td>
+</tr>
+<tr>
+<td>5</td>
+<td>⚠️ <code>pip install argilla</code> 装的是<strong>客户端</strong>；服务端还要一个搜索引擎，所以 quickstart 镜像很大</td>
+</tr>
+<tr>
+<td>6</td>
+<td>⚠️ 实测：<code>rg.TextField(...)</code> / <code>rg.LabelQuestion(...)</code> / <code>rg.Dataset(...)</code> <strong>在构造时就会去连服务端</strong>，而 <code>rg.Settings</code> / <code>rg.Record</code> / <code>rg.Suggestion</code> 不会。所以"离线写 schema"这件事做不到</td>
+</tr>
+<tr>
+<td>7</td>
+<td>标注指南必须有**"拿不准怎么办"**这一条出口（draft / discard）。没有出口，猜测会伪装成标签混进数据，而且事后分不出来</td>
+</tr>
+<tr>
+<td>8</td>
+<td>⭐ <strong>随机抽 10% 不给预标注</strong>，这样锚定效应就从一句提醒变成一个可以测的量</td>
+</tr>
+</tbody>
+</table>
+<p><strong>下一节：<a href="08-data-quality__8.3-import-and-annotate.html">8.3 导入与标注</a></strong> ——
+把 7.9 的蛋白残基数据配成一个 span 标注任务，用 7.x 训好的模型做预标注，
+然后真的标一批。</p>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../08-data-quality__8-2.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="08-data-quality__8.1-why-data-quality.html">← 8.1　数据质量为什么是瓶颈：先给数据做一次体检</a>
+<a class="next" href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

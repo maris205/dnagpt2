@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9.2　对话模板：一个 Jinja 字符串，三个坑 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../09-sft__9-2.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a class="active" href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 9 章　指令微调 / 9.2　对话模板：一个 Jinja 字符串，三个坑</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="9.2%E3%80%80%E5%AF%B9%E8%AF%9D%E6%A8%A1%E6%9D%BF%EF%BC%9A%E4%B8%80%E4%B8%AA-Jinja-%E5%AD%97%E7%AC%A6%E4%B8%B2%EF%BC%8C%E4%B8%89%E4%B8%AA%E5%9D%91">9.2　对话模板：一个 Jinja 字符串，三个坑<a class="anchor-link" href="#9.2%E3%80%80%E5%AF%B9%E8%AF%9D%E6%A8%A1%E6%9D%BF%EF%BC%9A%E4%B8%80%E4%B8%AA-Jinja-%E5%AD%97%E7%AC%A6%E4%B8%B2%EF%BC%8C%E4%B8%89%E4%B8%AA%E5%9D%91">¶</a></h1><blockquote>
+<p>第 9 章　指令微调
+对应 HF 课程 11.2「Chat Templates」
+上一节：<a href="09-sft__9.1-cls-vs-sft.html">9.1 分类微调 vs 指令微调</a></p>
+</blockquote>
+<hr/>
+<p>9.1 节反复调用了一个函数：</p>
+<div class="highlight"><pre><span></span><span class="n">tokenizer</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">add_generation_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+<p>这一节把它讲透。因为<strong>它是指令微调里最容易出错、而且错了最不容易发现的一环</strong>。</p>
+<h3 id="%E4%B8%BA%E4%BB%80%E4%B9%88%E5%AE%83%E8%BF%99%E4%B9%88%E5%AE%B9%E6%98%93%E9%94%99">为什么它这么容易错<a class="anchor-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E5%AE%83%E8%BF%99%E4%B9%88%E5%AE%B9%E6%98%93%E9%94%99">¶</a></h3><p><code>chat_template</code> 不是代码，是<strong>一个存在 <code>tokenizer_config.json</code> 里的
+Jinja2 模板字符串</strong>。也就是说：</p>
+<ul>
+<li>它跟着<strong>分词器</strong>走，不跟着模型走；</li>
+<li>换一个模型，模板就换了，<strong>而你的代码一行都不用改</strong> —— 所以你不会注意到；</li>
+<li>它渲染出来的是<strong>纯文本</strong>，没有任何类型检查；</li>
+<li>渲染错了的后果通常是"训练照样跑、loss 照样降、效果就是差一点"。</li>
+</ul>
+<h3 id="%E6%9C%AC%E8%8A%82%E7%9A%84%E4%B8%89%E4%B8%AA%E5%9D%91%EF%BC%8C%E5%85%A8%E9%83%A8%E5%AE%9E%E6%B5%8B">本节的三个坑，全部实测<a class="anchor-link" href="#%E6%9C%AC%E8%8A%82%E7%9A%84%E4%B8%89%E4%B8%AA%E5%9D%91%EF%BC%8C%E5%85%A8%E9%83%A8%E5%AE%9E%E6%B5%8B">¶</a></h3><table>
+<thead>
+<tr>
+<th></th>
+<th>坑</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>忘了 <code>add_generation_prompt=True</code></td>
+<td>模型不知道该轮到自己说话</td>
+</tr>
+<tr>
+<td>2</td>
+<td>⭐⭐ base 模型的 <strong>eos 和模板不一致</strong></td>
+<td>生成<strong>永远不停</strong>；TRL 有一个参数专门修它</td>
+</tr>
+<tr>
+<td>3</td>
+<td>⭐⭐ 模板里没有 <code>{% generation %}</code></td>
+<td><code>return_assistant_tokens_mask</code> <strong>静默返回全 0 掩码</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="%E9%99%84%E5%B8%A6%E4%BA%A7%E5%87%BA%EF%BC%9AHF-%E8%AF%BE%E7%A8%8B%E8%BF%99%E4%B8%80%E7%AB%A0%E7%9A%84%E4%BB%A3%E7%A0%81%E5%9C%A8-TRL-0.24-%E4%B8%8A%E8%B7%91%E4%B8%8D%E4%BA%86">附带产出：HF 课程这一章的代码在 TRL 0.24 上跑不了<a class="anchor-link" href="#%E9%99%84%E5%B8%A6%E4%BA%A7%E5%87%BA%EF%BC%9AHF-%E8%AF%BE%E7%A8%8B%E8%BF%99%E4%B8%80%E7%AB%A0%E7%9A%84%E4%BB%A3%E7%A0%81%E5%9C%A8-TRL-0.24-%E4%B8%8A%E8%B7%91%E4%B8%8D%E4%BA%86">¶</a></h3><p>本节第五节会实测三处：<code>setup_chat_format</code> 抛 <code>ValueError</code>、
+<code>max_seq_length=</code> 抛 <code>TypeError</code>、<code>assistant_only_loss=True</code> 抛 <code>RuntimeError</code>。
+<strong>这不是挑错，是提醒：生态变得很快，照抄文档之前先跑一行。</strong></p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c002">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">random</span><span class="o">,</span><span class="w"> </span><span class="nn">collections</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">trl</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"trl"</span><span class="p">,</span> <span class="n">trl</span><span class="o">.</span><span class="n">__version__</span><span class="p">)</span>
+
+<span class="n">BASE</span> <span class="o">=</span> <span class="s2">"Qwen/Qwen2.5-0.5B"</span>
+<span class="n">INST</span> <span class="o">=</span> <span class="s2">"Qwen/Qwen2.5-0.5B-Instruct"</span>
+<span class="n">tok_base</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">BASE</span><span class="p">)</span>
+<span class="n">tok_inst</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">INST</span><span class="p">)</span>
+
+<span class="n">msgs</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"你是生物信息学助手。"</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>   <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"这段 DNA 是启动子吗？"</span><span class="p">},</span>
+        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">}]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">渲染结果（Instruct）:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">tok_inst</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span><span class="n">msgs</span><span class="p">,</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">一个字符一个字符看清楚它的结构:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">tok_inst</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span><span class="n">msgs</span><span class="p">,</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"&lt;|im_start|&gt;"</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">part</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  &lt;|im_start|&gt;"</span> <span class="o">+</span> <span class="nb">repr</span><span class="p">(</span><span class="n">part</span><span class="p">)[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c003"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E3%80%81%E6%A8%A1%E6%9D%BF%E6%98%AF-tokenizer-%E7%9A%84%E4%B8%80%E9%83%A8%E5%88%86%EF%BC%8C%E4%B8%8D%E6%98%AF%E6%A8%A1%E5%9E%8B%E7%9A%84">一、模板是 tokenizer 的一部分，不是模型的<a class="anchor-link" href="#%E4%B8%80%E3%80%81%E6%A8%A1%E6%9D%BF%E6%98%AF-tokenizer-%E7%9A%84%E4%B8%80%E9%83%A8%E5%88%86%EF%BC%8C%E4%B8%8D%E6%98%AF%E6%A8%A1%E5%9E%8B%E7%9A%84">¶</a></h2><p>这件事的第一个推论：<strong>base 模型也可以有对话模板。</strong></p>
+<p>直觉上"base 模型没做过对话训练，所以没有模板"。
+下面这格会显示：<code>Qwen2.5-0.5B</code>（base）<strong>有</strong>模板，
+而且和 Instruct 版的<strong>几乎一模一样</strong>。</p>
+<p>而 9.1 节实测过：base 模型套上这个模板之后，
+<strong>解析失败率 100%</strong> —— 它完全不听"只回答 yes 或 no"。</p>
+<blockquote>
+<p>⭐ <strong>所以要分清两件事：</strong>
+| | 存在哪里 | 能不能用 |
+|---|---|---|
+| <strong>对话模板</strong> | <code>tokenizer_config.json</code> 里的一个字符串 | 任何模型都能套 |
+| <strong>遵守格式的能力</strong> | <strong>模型权重里</strong> | 只有指令微调过的才有 |</p>
+<p>"模型有 chat template"<strong>不代表</strong>"模型会对话"。
+这一点在挑模型的时候很要紧：你能渲染出漂亮的 ChatML，
+不等于模型会按 ChatML 回答。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c004">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- base vs Instruct：模板差在哪，eos 差在哪</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">difflib</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">''</span><span class="si">:</span><span class="s2">26</span><span class="si">}{</span><span class="s1">'eos'</span><span class="si">:</span><span class="s2">&lt;20</span><span class="si">}{</span><span class="s1">'pad'</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}{</span><span class="s1">'模板字符数'</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">78</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">tk</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"Qwen2.5-0.5B (base)"</span><span class="p">,</span> <span class="n">tok_base</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Qwen2.5-0.5B-Instruct"</span><span class="p">,</span> <span class="n">tok_inst</span><span class="p">)):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}{</span><span class="nb">str</span><span class="p">(</span><span class="n">tk</span><span class="o">.</span><span class="n">eos_token</span><span class="p">)</span><span class="si">:</span><span class="s2">&lt;20</span><span class="si">}{</span><span class="nb">str</span><span class="p">(</span><span class="n">tk</span><span class="o">.</span><span class="n">pad_token</span><span class="p">)</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}</span><span class="s2">"</span>
+          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="o">.</span><span class="n">chat_template</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">78</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"两个模板的字符串完全相同: </span><span class="si">{</span><span class="n">tok_base</span><span class="o">.</span><span class="n">chat_template</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">tok_inst</span><span class="o">.</span><span class="n">chat_template</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐ 它们到底差在哪（base → Instruct 的 diff）:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">difflib</span><span class="o">.</span><span class="n">unified_diff</span><span class="p">(</span><span class="n">tok_base</span><span class="o">.</span><span class="n">chat_template</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">),</span>
+                              <span class="n">tok_inst</span><span class="o">.</span><span class="n">chat_template</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">),</span>
+                              <span class="n">lineterm</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">l</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"+++"</span><span class="p">,</span> <span class="s2">"---"</span><span class="p">,</span> <span class="s2">"@@"</span><span class="p">)):</span>
+        <span class="k">continue</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"   "</span><span class="p">,</span> <span class="n">l</span><span class="o">.</span><span class="n">strip</span><span class="p">()[:</span><span class="mi">120</span><span class="p">])</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐⭐ 而真正要命的差别不在模板里，在这里:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   base 的 eos    = </span><span class="si">{</span><span class="n">tok_base</span><span class="o">.</span><span class="n">eos_token</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Instruct 的 eos = </span><span class="si">{</span><span class="n">tok_inst</span><span class="o">.</span><span class="n">eos_token</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   而两个模板渲染出来的结束标记都是 '&lt;|im_end|&gt;'"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   → 用 base 模型 + 这个模板做 SFT，模型学到的结束符和它的 eos_token_id 不一致。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"     后果：generate() 不知道该在哪停，会一直说下去。第三节讲怎么修。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c005"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="1.1%E3%80%80%E5%AE%9E%E6%B5%8B%E7%BB%93%E6%9E%9C%EF%BC%9A%E6%A8%A1%E6%9D%BF%E5%8F%AA%E5%B7%AE%E4%B8%80%E5%8F%A5%E8%AF%9D%EF%BC%8Ceos-%E5%B7%AE%E4%BA%86%E4%B8%80%E4%B8%AA-token">1.1　实测结果：模板只差一句话，eos 差了一个 token<a class="anchor-link" href="#1.1%E3%80%80%E5%AE%9E%E6%B5%8B%E7%BB%93%E6%9E%9C%EF%BC%9A%E6%A8%A1%E6%9D%BF%E5%8F%AA%E5%B7%AE%E4%B8%80%E5%8F%A5%E8%AF%9D%EF%BC%8Ceos-%E5%B7%AE%E4%BA%86%E4%B8%80%E4%B8%AA-token">¶</a></h3><table>
+<thead>
+<tr>
+<th></th>
+<th><code>eos_token</code></th>
+<th><code>pad_token</code></th>
+<th>模板字符数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Qwen2.5-0.5B</code>（base）</td>
+<td><strong><code>&lt;\|endoftext\|&gt;</code></strong></td>
+<td><code>&lt;\|endoftext\|&gt;</code></td>
+<td>2,427</td>
+</tr>
+<tr>
+<td><code>Qwen2.5-0.5B-Instruct</code></td>
+<td><strong><code>&lt;\|im_end\|&gt;</code></strong></td>
+<td><code>&lt;\|endoftext\|&gt;</code></td>
+<td>2,507</td>
+</tr>
+</tbody>
+</table>
+<p>两个模板的字符串<strong>不完全相同</strong>，但 diff 出来只有一处：</p>
+<pre><code>-        {{- 'You are a helpful assistant.' }}
++        {{- 'You are Qwen, created by Alibaba Cloud. You are a helpful assistant.' }}
+</code></pre>
+<p><strong>差别就是那句自动插入的默认 system 提示。</strong> 结构、角色标记、
+<code>add_generation_prompt</code> 的处理 —— 全部一样。</p>
+<blockquote>
+<p>⭐⭐ <strong>所以 9.1 §2.1 那个"base 解析失败率 100%"的结果，和模板无关。</strong>
+base 模型拿到了和 Instruct 几乎一样的 ChatML 格式输入，
+它照样用中文写散文。</p>
+<p><strong>模板在 <code>tokenizer_config.json</code> 里，遵守格式的能力在权重里。</strong>
+挑模型的时候要分清这两件事：你能渲染出漂亮的 ChatML，
+不等于模型会按 ChatML 回答。</p>
+</blockquote>
+<h4 id="%E8%80%8C%E7%9C%9F%E6%AD%A3%E4%BC%9A%E5%92%AC%E4%BA%BA%E7%9A%84%E5%B7%AE%E5%88%AB%E5%9C%A8-eos">而真正会咬人的差别在 eos<a class="anchor-link" href="#%E8%80%8C%E7%9C%9F%E6%AD%A3%E4%BC%9A%E5%92%AC%E4%BA%BA%E7%9A%84%E5%B7%AE%E5%88%AB%E5%9C%A8-eos">¶</a></h4><table>
+<thead>
+<tr>
+<th></th>
+<th>值</th>
+<th>id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模板渲染出的轮次结束标记</td>
+<td><code>&lt;\|im_end\|&gt;</code></td>
+<td><strong>151645</strong></td>
+</tr>
+<tr>
+<td>base 的 <code>eos_token</code></td>
+<td><code>&lt;\|endoftext\|&gt;</code></td>
+<td><strong>151643</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>这两个 id 不一样。</strong> 拿 base 做 SFT：训练目标里每轮以 151645 结束，
+而 <code>generate()</code> 的停止条件是 151643。</p>
+<p><strong>后果：模型答完 "yes" 之后不会停。</strong> 第三节给修法，
+并且实测那个修法的<strong>时机</strong>和你想的不一样。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%8C%E3%80%81%E5%9D%91-1%EF%BC%9Aadd_generation_prompt">二、坑 1：<code>add_generation_prompt</code><a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E5%9D%91-1%EF%BC%9Aadd_generation_prompt">¶</a></h2><p>这个参数决定渲染结果的<strong>最后一段</strong>。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>渲染结果的末尾</th>
+<th>用在哪</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>add_generation_prompt=True</code></td>
+<td><code>...&lt;\|im_end\|&gt;\n&lt;\|im_start\|&gt;assistant\n</code></td>
+<td><strong>推理</strong>：告诉模型"轮到你说了"</td>
+</tr>
+<tr>
+<td><code>add_generation_prompt=False</code>（默认）</td>
+<td><code>...&lt;\|im_end\|&gt;\n</code></td>
+<td><strong>训练</strong>：整段对话（含答案）都是训练文本</td>
+</tr>
+</tbody>
+</table>
+<p><strong>规则很简单：</strong></p>
+<ul>
+<li><strong>训练</strong>时 <code>False</code>（因为答案已经在 <code>messages</code> 里了）</li>
+<li><strong>推理</strong>时 <code>True</code>（因为答案要模型自己生成）</li>
+</ul>
+<p>忘了加会怎样？模型看到的最后一个 token 是 <code>\n</code>，
+它不知道现在该扮演 assistant，于是<strong>可能继续补一个 user 轮次</strong>，
+或者直接续写用户的话。</p>
+<blockquote>
+<p>💡 <strong>这个坑比另外两个温和</strong>，因为症状比较明显（输出里出现
+<code>&lt;|im_start|&gt;user</code> 之类的东西）。9.1 §三那张诊断表里，
+右填充那一行输出的 <code>'Human: 是的'</code> 就是这一类现象的亲戚。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- add_generation_prompt 的实际效果</span>
+<span class="n">q</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"这段 DNA 是启动子吗？"</span><span class="p">}]</span>
+<span class="k">for</span> <span class="n">flag</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">tok_inst</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">add_generation_prompt</span><span class="o">=</span><span class="n">flag</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"add_generation_prompt=</span><span class="si">{</span><span class="n">flag</span><span class="si">!s:</span><span class="s2">&lt;6</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">s</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">''</span><span class="si">:</span><span class="s2">30</span><span class="si">}</span><span class="s2">末尾 token: "</span>
+          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tok_inst</span><span class="o">.</span><span class="n">convert_ids_to_tokens</span><span class="p">(</span><span class="n">tok_inst</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">add_special_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s1">'input_ids'</span><span class="p">][</span><span class="o">-</span><span class="mi">3</span><span class="p">:])</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">训练用 False（答案在 messages 里），推理用 True（答案要生成）。"</span><span class="p">)</span>
+
+<span class="c1"># ---------- 顺便：一个容易被忽略的开销 —— 默认 system 提示</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐ 不写 system 的时候，模板会自动插一句:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  "</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">tok_inst</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span>
+    <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"x"</span><span class="p">}],</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">)[:</span><span class="mi">110</span><span class="p">]))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 模板的固定开销有多大（真实样本）</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_up</span><span class="p">(</span><span class="n">rel</span><span class="p">,</span> <span class="n">up</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+    <span class="n">here</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">())</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">up</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">here</span><span class="p">,</span> <span class="n">rel</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">p</span>
+        <span class="n">here</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">here</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+<span class="n">dna_path</span> <span class="o">=</span> <span class="n">find_up</span><span class="p">(</span><span class="s2">"04-gene-sft/data/dna_promoter_300.jsonl"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">dna_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">snapshot_download</span>
+    <span class="n">dna_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="n">snapshot_download</span><span class="p">(</span><span class="s2">"RflyUT/biollm-gene-instruction"</span><span class="p">,</span> <span class="n">repo_type</span><span class="o">=</span><span class="s2">"dataset"</span><span class="p">),</span>
+        <span class="s2">"core_promoter_300.jsonl"</span><span class="p">)</span>
+<span class="n">raw</span> <span class="o">=</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">l</span><span class="p">)</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="n">dna_path</span><span class="p">)]</span>
+<span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span> <span class="n">random</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
+<span class="n">seq</span> <span class="o">=</span> <span class="n">raw</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"input"</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+<span class="n">INSTR</span> <span class="o">=</span> <span class="s2">"这段 DNA 序列是核心启动子吗？只回答 yes 或 no。"</span>
+
+<span class="n">n</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">tok_inst</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">add_special_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s2">"input_ids"</span><span class="p">])</span>
+<span class="n">n_seq</span><span class="p">,</span> <span class="n">n_instr</span><span class="p">,</span> <span class="n">n_ans</span> <span class="o">=</span> <span class="n">n</span><span class="p">(</span><span class="n">seq</span><span class="p">),</span> <span class="n">n</span><span class="p">(</span><span class="n">INSTR</span><span class="p">),</span> <span class="n">n</span><span class="p">(</span><span class="s2">"yes"</span><span class="p">)</span>
+
+<span class="n">no_sys</span> <span class="o">=</span> <span class="n">tok_inst</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span>
+    <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">INSTR</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">seq</span><span class="si">}</span><span class="s2">"</span><span class="p">},</span>
+     <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">}],</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">with_sys</span> <span class="o">=</span> <span class="n">tok_inst</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span>
+    <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"你是生物信息学助手。"</span><span class="p">},</span>
+     <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">INSTR</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">seq</span><span class="si">}</span><span class="s2">"</span><span class="p">},</span>
+     <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">}],</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"一条 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">seq</span><span class="p">)</span><span class="si">}</span><span class="s2">bp 的真实样本:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  序列        </span><span class="si">{</span><span class="n">n_seq</span><span class="si">:</span><span class="s2">&gt;4</span><span class="si">}</span><span class="s2"> tokens"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  指令        </span><span class="si">{</span><span class="n">n_instr</span><span class="si">:</span><span class="s2">&gt;4</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  答案        </span><span class="si">{</span><span class="n">n_ans</span><span class="si">:</span><span class="s2">&gt;4</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  ─────────────────"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  不写 system </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">no_sys</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;4</span><span class="si">}</span><span class="s2">   ⭐ 模板开销 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">no_sys</span><span class="p">)</span><span class="o">-</span><span class="n">n_seq</span><span class="o">-</span><span class="n">n_instr</span><span class="o">-</span><span class="n">n_ans</span><span class="si">}</span><span class="s2">"</span>
+      <span class="sa">f</span><span class="s2">"（含自动插入的英文 system）"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  自己写 system </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">with_sys</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;4</span><span class="si">}</span><span class="s2">  (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">with_sys</span><span class="p">)</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">no_sys</span><span class="p">)</span><span class="si">:</span><span class="s2">+d</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐ 自己写一句短的中文 system，比让它用默认的英文 system **更省** "</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">no_sys</span><span class="p">)</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">with_sys</span><span class="p">)</span><span class="si">}</span><span class="s2"> 个 token。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   在 output 只占 1.37%（8.5 §5.1）的任务上，这类固定开销值得抠。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="2.1%E3%80%80%E5%AE%9E%E6%B5%8B%E7%BB%93%E6%9E%9C%EF%BC%9A%E6%A8%A1%E6%9D%BF%E7%9A%84%E5%9B%BA%E5%AE%9A%E5%BC%80%E9%94%80-31-%E4%B8%AA-token%EF%BC%8C%E8%80%8C%E8%87%AA%E5%B7%B1%E5%86%99-system-%E8%83%BD%E7%9C%81-10-%E4%B8%AA">2.1　实测结果：模板的固定开销 31 个 token，而自己写 system 能省 10 个<a class="anchor-link" href="#2.1%E3%80%80%E5%AE%9E%E6%B5%8B%E7%BB%93%E6%9E%9C%EF%BC%9A%E6%A8%A1%E6%9D%BF%E7%9A%84%E5%9B%BA%E5%AE%9A%E5%BC%80%E9%94%80-31-%E4%B8%AA-token%EF%BC%8C%E8%80%8C%E8%87%AA%E5%B7%B1%E5%86%99-system-%E8%83%BD%E7%9C%81-10-%E4%B8%AA">¶</a></h3><p>一条 300bp 的真实样本：</p>
+<table>
+<thead>
+<tr>
+<th>组成</th>
+<th>token</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>序列</td>
+<td>153</td>
+</tr>
+<tr>
+<td>指令（那句中文）</td>
+<td>17</td>
+</tr>
+<tr>
+<td>答案（<code>yes</code>）</td>
+<td><strong>1</strong></td>
+</tr>
+<tr>
+<td><strong>不写 system，整条样本</strong></td>
+<td><strong>202</strong></td>
+</tr>
+<tr>
+<td><strong>自己写一句中文 system，整条样本</strong></td>
+<td><strong>192</strong>（−10）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>模板的固定开销是 202 − 153 − 17 − 1 = 31 个 token。</strong></p>
+<p>而不写 <code>system</code> 的时候，Qwen 的模板会自动插入：</p>
+<pre><code>&lt;|im_start|&gt;system
+You are Qwen, created by Alibaba Cloud. You are a helpful assistant.&lt;|im_end|&gt;
+</code></pre>
+<p>这句英文占了 20 来个 token。换成一句短的中文（"你是生物信息学助手。"）
+<strong>反而省 10 个</strong>。</p>
+<blockquote>
+<p>⭐ <strong>在 <code>output</code> 只占 1.37%（8.5 §5.1）的任务上，这类固定开销值得抠。</strong>
+10 个 token 是整条样本的 5% ——
+而本章后面每条样本都要过这个模板 1,600 次。</p>
+<p>更一般的结论：<strong>不写 system 不等于没有 system。</strong>
+很多模板会塞一个默认值进去，而那个默认值既占 token、
+又可能和你的任务无关（"You are Qwen, created by Alibaba Cloud"
+对判断启动子毫无帮助）。<strong>先渲染一遍看看里面有什么。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%89%E3%80%81%E5%9D%91-2%EF%BC%9Abase-%E6%A8%A1%E5%9E%8B%E7%9A%84-eos-%E5%92%8C%E6%A8%A1%E6%9D%BF%E4%B8%8D%E4%B8%80%E8%87%B4">三、坑 2：base 模型的 eos 和模板不一致<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E5%9D%91-2%EF%BC%9Abase-%E6%A8%A1%E5%9E%8B%E7%9A%84-eos-%E5%92%8C%E6%A8%A1%E6%9D%BF%E4%B8%8D%E4%B8%80%E8%87%B4">¶</a></h2><p>这是本节最该带走的一条，因为它<strong>会让训练出来的模型没法用</strong>。</p>
+<h3 id="3.1%E3%80%80%E9%97%AE%E9%A2%98">3.1　问题<a class="anchor-link" href="#3.1%E3%80%80%E9%97%AE%E9%A2%98">¶</a></h3><table>
+<thead>
+<tr>
+<th></th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模板渲染出的轮次结束标记</td>
+<td><code>&lt;\|im_end\|&gt;</code></td>
+</tr>
+<tr>
+<td><code>Qwen2.5-0.5B</code>（base）的 <code>eos_token</code></td>
+<td><strong><code>&lt;\|endoftext\|&gt;</code></strong></td>
+</tr>
+<tr>
+<td><code>Qwen2.5-0.5B-Instruct</code> 的 <code>eos_token</code></td>
+<td><code>&lt;\|im_end\|&gt;</code> ✅</td>
+</tr>
+</tbody>
+</table>
+<p>拿 base 模型做 SFT，模型会学到"一轮说完就输出 <code>&lt;|im_end|&gt;</code>"。
+但 <code>generate()</code> 停下来的条件是遇到 <strong><code>eos_token_id</code></strong>，
+而那是 <code>&lt;|endoftext|&gt;</code> 的 id。</p>
+<p><strong>后果：模型答完 "yes" 之后不会停，会继续生成下一轮对话</strong> ——
+直到撞上 <code>max_new_tokens</code>。</p>
+<h3 id="3.2%E3%80%80%E4%B8%89%E7%A7%8D%E4%BF%AE%E6%B3%95">3.2　三种修法<a class="anchor-link" href="#3.2%E3%80%80%E4%B8%89%E7%A7%8D%E4%BF%AE%E6%B3%95">¶</a></h3><table>
+<thead>
+<tr>
+<th>修法</th>
+<th>怎么做</th>
+<th>适合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>① 告诉 TRL</strong></td>
+<td><code>SFTConfig(eos_token="&lt;\|im_end\|&gt;")</code></td>
+<td>⭐ 最省事，本章用这个</td>
+</tr>
+<tr>
+<td>② 自己改</td>
+<td><code>tokenizer.eos_token = "&lt;\|im_end\|&gt;"</code> 再同步 <code>model.config.eos_token_id</code> 和 <code>model.generation_config.eos_token_id</code></td>
+<td>不用 TRL 的时候</td>
+</tr>
+<tr>
+<td>③ <code>clone_chat_template</code></td>
+<td><code>trl.clone_chat_template(model, tokenizer, "Qwen/Qwen2.5-0.5B-Instruct")</code></td>
+<td>想顺便把模板也换掉</td>
+</tr>
+</tbody>
+</table>
+<p><strong>第 ② 种要改三个地方</strong> —— 而 7.13 节那个 bug 的教训就是
+"只改 <code>config</code> 不够，还要改 <code>generation_config</code>"。这里同理。</p>
+<blockquote>
+<p>⚠️ <strong>而第 ① 种有一个时机问题，下面那格会实测出来：</strong>
+<code>SFTConfig(eos_token=...)</code> 在<strong>构造 Trainer 时只改了分词器</strong>，
+模型那两处要到 <strong><code>train()</code> 里</strong>才同步。
+所以"建完 Trainer 直接存模型、不训练"会存下一个<strong>没修好</strong>的 config。</p>
+</blockquote>
+<blockquote>
+<p>⭐ <code>trl.clone_chat_template</code> 的文档明确写了它会
+"<strong>set and synchronize the EOS token across the tokenizer and model</strong>"。
+这就是它存在的理由 —— 这个同步手工做很容易漏。</p>
+<p>它还会<strong>把源分词器的新 token 加进目标分词器</strong>并
+<code>resize_token_embeddings</code>（默认对齐到 64 的倍数）。
+换模板的时候这一步是必须的，不然新 token 没有对应的 embedding 行。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 实际看一眼：SFTConfig(eos_token=...) 到底改了什么</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">trl</span><span class="w"> </span><span class="kn">import</span> <span class="n">SFTConfig</span><span class="p">,</span> <span class="n">SFTTrainer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+
+<span class="n">demo</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_list</span><span class="p">([</span>
+    <span class="p">{</span><span class="s2">"prompt"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"这段 DNA 是启动子吗？</span><span class="se">\n</span><span class="si">{</span><span class="n">seq</span><span class="p">[:</span><span class="mi">40</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">}],</span>
+     <span class="s2">"completion"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">}]}</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">)])</span>
+
+<span class="n">IM_END</span> <span class="o">=</span> <span class="n">tok_base</span><span class="o">.</span><span class="n">convert_tokens_to_ids</span><span class="p">(</span><span class="s2">"&lt;|im_end|&gt;"</span><span class="p">)</span>
+<span class="n">EOT</span> <span class="o">=</span> <span class="n">tok_base</span><span class="o">.</span><span class="n">convert_tokens_to_ids</span><span class="p">(</span><span class="s2">"&lt;|endoftext|&gt;"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"&lt;|im_end|&gt; 的 id = </span><span class="si">{</span><span class="n">IM_END</span><span class="si">}</span><span class="s2">    &lt;|endoftext|&gt; 的 id = </span><span class="si">{</span><span class="n">EOT</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">tk</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">BASE</span><span class="p">)</span>
+<span class="n">m</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">BASE</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">tk_</span><span class="p">,</span> <span class="n">m_</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">stage</span><span class="si">:</span><span class="s2">&lt;16</span><span class="si">}</span><span class="s2"> tokenizer.eos=</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">tk_</span><span class="o">.</span><span class="n">eos_token</span><span class="p">)</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> "</span>
+          <span class="sa">f</span><span class="s2">"config.eos_id=</span><span class="si">{</span><span class="n">m_</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">eos_token_id</span><span class="si">}</span><span class="s2">   "</span>
+          <span class="sa">f</span><span class="s2">"generation_config.eos=</span><span class="si">{</span><span class="n">m_</span><span class="o">.</span><span class="n">generation_config</span><span class="o">.</span><span class="n">eos_token_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">"① 加载之后"</span><span class="p">,</span> <span class="n">tk</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>
+
+<span class="n">cfg</span> <span class="o">=</span> <span class="n">SFTConfig</span><span class="p">(</span><span class="n">output_dir</span><span class="o">=</span><span class="s2">"sft_probe"</span><span class="p">,</span> <span class="n">max_steps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">report_to</span><span class="o">=</span><span class="p">[],</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+                <span class="n">eos_token</span><span class="o">=</span><span class="s2">"&lt;|im_end|&gt;"</span><span class="p">,</span>          <span class="c1"># ⭐ 就这一行</span>
+                <span class="n">save_strategy</span><span class="o">=</span><span class="s2">"no"</span><span class="p">,</span> <span class="n">disable_tqdm</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">logging_steps</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">tr</span> <span class="o">=</span> <span class="n">SFTTrainer</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">m</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="n">cfg</span><span class="p">,</span> <span class="n">train_dataset</span><span class="o">=</span><span class="n">demo</span><span class="p">,</span> <span class="n">processing_class</span><span class="o">=</span><span class="n">tk</span><span class="p">)</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">"② 建 Trainer 后"</span><span class="p">,</span> <span class="n">tr</span><span class="o">.</span><span class="n">processing_class</span><span class="p">,</span> <span class="n">tr</span><span class="o">.</span><span class="n">model</span><span class="p">)</span>
+
+<span class="n">tr</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>                                        <span class="c1"># 只跑 1 步</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">"③ train() 之后"</span><span class="p">,</span> <span class="n">tr</span><span class="o">.</span><span class="n">processing_class</span><span class="p">,</span> <span class="n">tr</span><span class="o">.</span><span class="n">model</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐⭐ 看第 ② 行和第 ③ 行的差别："</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   `SFTConfig(eos_token=...)` **在构造时只改了分词器**，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   模型的 config.eos_token_id 和 generation_config 要到 train() 里才同步。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   所以：建完 Trainer 就把模型存下来、不训练直接 generate() —— 还是不会停。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">   同步之后 generation_config.eos_token_id 变成了一个**列表**，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   两个 token 都能终止生成 —— 这是对的，旧的 eos 也该继续有效。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">（上面那条 'The tokenizer has new PAD/BOS/EOS tokens...' 的提示就是它在同步。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  对比 7.13 那个 bug：那里同一个机制**清空**了 bos/eos，这里它**修好**了。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  同一条提示，一次是灾难一次是修复 —— 所以不能把它当噪声过滤掉。）"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%9B%9B%E3%80%81%E5%9D%91-3%EF%BC%9A%7B%25-generation-%25%7D-%E4%B8%8E%22%E5%8F%AA%E5%AF%B9%E7%AD%94%E6%A1%88%E7%AE%97-loss%22">四、坑 3：<code>{% generation %}</code> 与"只对答案算 loss"<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E5%9D%91-3%EF%BC%9A%7B%25-generation-%25%7D-%E4%B8%8E%22%E5%8F%AA%E5%AF%B9%E7%AD%94%E6%A1%88%E7%AE%97-loss%22">¶</a></h2><p>8.5 §五 已经算过：我们这个任务里 <strong><code>output</code> 只占 token 的 1.37%</strong>。
+所以"只对答案算 loss"不是优化，是<strong>必须</strong>。</p>
+<p>TRL 提供两条路：</p>
+<table>
+<thead>
+<tr>
+<th>数据格式</th>
+<th>列名</th>
+<th>开关</th>
+<th>原理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>prompt-completion</strong></td>
+<td><code>prompt</code> / <code>completion</code></td>
+<td><code>completion_only_loss</code>（<strong>默认自动开</strong>）</td>
+<td>它自己知道哪里是 prompt</td>
+</tr>
+<tr>
+<td><strong>conversational</strong></td>
+<td><code>messages</code></td>
+<td><code>assistant_only_loss=True</code></td>
+<td>靠模板生成 <strong>assistant 掩码</strong></td>
+</tr>
+</tbody>
+</table>
+<p>第二条路依赖一个东西：<strong>模板里必须有 <code>{% generation %}</code> 标记</strong>，
+用来告诉 <code>apply_chat_template</code> 哪一段是 assistant 说的。</p>
+<p><strong>而 Qwen2.5 的模板里没有这个标记。</strong></p>
+<h3 id="4.1%E3%80%80%E9%9D%99%E9%BB%98%E5%A4%B1%E8%B4%A5%E7%9A%84%E9%82%A3%E4%B8%80%E5%B1%82">4.1　静默失败的那一层<a class="anchor-link" href="#4.1%E3%80%80%E9%9D%99%E9%BB%98%E5%A4%B1%E8%B4%A5%E7%9A%84%E9%82%A3%E4%B8%80%E5%B1%82">¶</a></h3><p>直接调 tokenizer：</p>
+<div class="highlight"><pre><span></span><span class="n">out</span> <span class="o">=</span> <span class="n">tok</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span><span class="n">msgs</span><span class="p">,</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                              <span class="n">return_assistant_tokens_mask</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">return_dict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">sum</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="s2">"assistant_masks"</span><span class="p">])</span>     <span class="c1"># → 0</span>
+</pre></div>
+<p><strong>它只打印一条 warning，然后返回一个全 0 的掩码。</strong>
+如果你拿这个掩码去做 loss mask，结果是<strong>所有 token 都被屏蔽，
+loss 没有任何监督信号</strong> —— 而训练照样会跑。</p>
+<p><strong>好消息</strong>：TRL 0.24 把这个情况变成了显式报错（下面实测）。
+<strong>坏消息</strong>：如果你自己写 mask（很多人会），你拿到的是静默版本。</p>
+<blockquote>
+<p>⭐ <strong>所以本章统一走第一条路：<code>prompt</code> / <code>completion</code> 两列。</strong>
+它不依赖模板里的任何标记，TRL 自己就知道边界 ——
+这是一个"<strong>把正确性放进数据结构，而不是放进配置</strong>"的选择。
+（和 7.15 §五那条"把约束写进结构"是同一个思路。）</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 坑 3 实测：三个层次的表现</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"① 模板里到底有没有 {</span><span class="si">% g</span><span class="s2">eneration %}:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">tk_</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"base"</span><span class="p">,</span> <span class="n">tok_base</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Instruct"</span><span class="p">,</span> <span class="n">tok_inst</span><span class="p">)):</span>
+    <span class="n">ct</span> <span class="o">=</span> <span class="n">tk_</span><span class="o">.</span><span class="n">chat_template</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}</span><span class="s2"> '</span><span class="se">{{</span><span class="s2">% generation %</span><span class="se">}}</span><span class="s2">': </span><span class="si">{</span><span class="s1">'{</span><span class="si">% g</span><span class="s1">eneration %}'</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">ct</span><span class="si">}</span><span class="s2">"</span>
+          <span class="sa">f</span><span class="s2">"   （注意 'add_generation_prompt' 也含 'generation' 字样: "</span>
+          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'add_generation_prompt'</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">ct</span><span class="si">}</span><span class="s2">）"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">② 直接调 tokenizer —— 静默返回全 0 掩码:"</span><span class="p">)</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">tok_inst</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span><span class="n">msgs</span><span class="p">,</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                                   <span class="n">return_assistant_tokens_mask</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">return_dict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   assistant_masks 里 1 的个数: </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="s1">'assistant_masks'</span><span class="p">])</span><span class="si">}</span><span class="s2"> / "</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">])</span><span class="si">}</span><span class="s2">   ← 全 0，只有一条 warning"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">③ TRL 的 assistant_only_loss=True —— 它会报错（这是好事）:"</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">cfg2</span> <span class="o">=</span> <span class="n">SFTConfig</span><span class="p">(</span><span class="n">output_dir</span><span class="o">=</span><span class="s2">"sft_probe2"</span><span class="p">,</span> <span class="n">max_steps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">report_to</span><span class="o">=</span><span class="p">[],</span>
+                     <span class="n">assistant_only_loss</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">disable_tqdm</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">conv</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_list</span><span class="p">([{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="n">msgs</span><span class="p">}]</span> <span class="o">*</span> <span class="mi">8</span><span class="p">)</span>
+    <span class="n">SFTTrainer</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">m</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="n">cfg2</span><span class="p">,</span> <span class="n">train_dataset</span><span class="o">=</span><span class="n">conv</span><span class="p">,</span>
+               <span class="n">processing_class</span><span class="o">=</span><span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">INST</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"   没报错（说明你的 trl/模板和本课程不同）"</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   ✅ </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="mi">170</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">④ 本章用的那条路：prompt/completion 两列 —— 看它自动算出的掩码"</span><span class="p">)</span>
+<span class="n">tk2</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">BASE</span><span class="p">)</span>
+<span class="n">cfg3</span> <span class="o">=</span> <span class="n">SFTConfig</span><span class="p">(</span><span class="n">output_dir</span><span class="o">=</span><span class="s2">"sft_probe3"</span><span class="p">,</span> <span class="n">max_steps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">report_to</span><span class="o">=</span><span class="p">[],</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+                 <span class="n">eos_token</span><span class="o">=</span><span class="s2">"&lt;|im_end|&gt;"</span><span class="p">,</span> <span class="n">disable_tqdm</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">logging_steps</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+                 <span class="n">save_strategy</span><span class="o">=</span><span class="s2">"no"</span><span class="p">)</span>
+<span class="n">tr3</span> <span class="o">=</span> <span class="n">SFTTrainer</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">BASE</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span>
+                 <span class="n">args</span><span class="o">=</span><span class="n">cfg3</span><span class="p">,</span> <span class="n">train_dataset</span><span class="o">=</span><span class="n">demo</span><span class="p">,</span> <span class="n">processing_class</span><span class="o">=</span><span class="n">tk2</span><span class="p">)</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">tr3</span><span class="o">.</span><span class="n">train_dataset</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   处理后的列: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">cm</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"completion_mask"</span><span class="p">)</span>
+<span class="n">ids</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">cm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">mk</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">cm</span><span class="p">)</span> <span class="k">if</span> <span class="n">mk</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   总 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span><span class="si">}</span><span class="s2"> token，completion_mask=1 的 </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">cm</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   ⭐ mask=1 的部分解码回来: </span><span class="si">{</span><span class="n">tk2</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      （这就是 8.5 §5.1 那条'把 label 解码回来打印一遍'的验证）"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="4.2%E3%80%80%E5%AE%9E%E6%B5%8B%E7%BB%93%E6%9E%9C%EF%BC%9A%E4%B8%89%E4%B8%AA%E5%B1%82%E6%AC%A1%EF%BC%8C%E4%B8%89%E7%A7%8D%E8%A1%A8%E7%8E%B0">4.2　实测结果：三个层次，三种表现<a class="anchor-link" href="#4.2%E3%80%80%E5%AE%9E%E6%B5%8B%E7%BB%93%E6%9E%9C%EF%BC%9A%E4%B8%89%E4%B8%AA%E5%B1%82%E6%AC%A1%EF%BC%8C%E4%B8%89%E7%A7%8D%E8%A1%A8%E7%8E%B0">¶</a></h3><p><strong>① 模板里到底有没有 <code>{% generation %}</code></strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>'{% generation %}'</code> 在模板里</th>
+<th><code>'add_generation_prompt'</code> 在模板里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>base</td>
+<td><strong>False</strong></td>
+<td>True</td>
+</tr>
+<tr>
+<td>Instruct</td>
+<td><strong>False</strong></td>
+<td>True</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>注意第二列。</strong> 如果你用 <code>"generation" in template</code> 这种子串判断，
+会被 <code>add_generation_prompt</code> 骗到，得出"有"的错误结论。
+这两个东西完全不同：</p>
+<ul>
+<li><code>add_generation_prompt</code> 是<strong>渲染时的一个布尔参数</strong>（第二节讲的）</li>
+<li><code>{% generation %}</code> 是<strong>模板里的一个标记块</strong>，用来界定 assistant 段落</li>
+</ul>
+<p>我第一次检查就是用子串判断，于是以为模板支持 assistant 掩码。</p>
+</blockquote>
+<p><strong>② 直接调 tokenizer —— 静默失败</strong></p>
+<pre><code>assistant_masks 里 1 的个数: 0 / 29   ← 全 0，只有一条 warning
+</code></pre>
+<p><strong>29 个 token，掩码全是 0。</strong> 如果你拿它做 loss mask：
+<strong>所有 token 都被屏蔽，loss 没有任何监督信号</strong> —— 而训练会照样跑完，
+loss 曲线甚至可能看起来挺正常（它在一个空集上求平均）。</p>
+<p><strong>③ TRL 的 <code>assistant_only_loss=True</code> —— 显式报错（好事）</strong></p>
+<pre><code>RuntimeError: You're using `assistant_only_loss=True`, but at least one example
+has no assistant tokens. This usually means the tokenizer's chat template
+doesn't generate assistant masks — it may be missing the `{% generation %}` keyword...
+</code></pre>
+<p><strong>TRL 0.24 把第 ② 层的静默失败变成了显式报错</strong>，而且错误信息直接点出了
+<code>{% generation %}</code>。这是一个好的库设计 —— 但它只保护用 TRL 的人。</p>
+<p><strong>④ 本章用的那条路：<code>prompt</code>/<code>completion</code> 两列</strong></p>
+<pre><code>处理后的列: ['prompt', 'completion', 'input_ids', 'completion_mask']
+总 48 token，completion_mask=1 的 3
+⭐ mask=1 的部分解码回来: 'yes&lt;|im_end|&gt;\n'
+</code></pre>
+<p><strong>3 个 token：答案 + 结束标记 + 换行。</strong> 正是我们想要的。</p>
+<blockquote>
+<p>⭐⭐ <strong>这四层的关系值得记住：</strong></p>
+<p>| 层 | 行为 |
+|---|---|
+| 模板（Jinja 字符串） | <strong>缺标记，而且缺了看不出来</strong> |
+| <code>apply_chat_template</code> | <strong>静默返回全 0</strong>（只有 warning） |
+| TRL <code>assistant_only_loss</code> | <strong>显式报错</strong> |
+| TRL <code>prompt</code>/<code>completion</code> | <strong>不依赖那个标记，直接正确</strong> |</p>
+<p>越往下越安全，而越往下也越"把正确性放进数据结构"。
+这正是 7.15 §五 那条纪律：<strong>把约束写进结构，而不是写进配置。</strong></p>
+<p>顺便：最后那三行输出就是 8.5 §5.1 要求的那个验证
+（"把参与 loss 的 token 解码回来打印一遍"）—— 它在这里只要两行代码。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c015"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%94%E3%80%81HF-%E8%AF%BE%E7%A8%8B%E8%BF%99%E4%B8%80%E7%AB%A0%E7%9A%84%E4%BB%A3%E7%A0%81%EF%BC%8C%E5%9C%A8-TRL-0.24-%E4%B8%8A%E8%B7%91%E4%B8%8D%E4%BA%86">五、HF 课程这一章的代码，在 TRL 0.24 上跑不了<a class="anchor-link" href="#%E4%BA%94%E3%80%81HF-%E8%AF%BE%E7%A8%8B%E8%BF%99%E4%B8%80%E7%AB%A0%E7%9A%84%E4%BB%A3%E7%A0%81%EF%BC%8C%E5%9C%A8-TRL-0.24-%E4%B8%8A%E8%B7%91%E4%B8%8D%E4%BA%86">¶</a></h2><p>本课程参考 HF 课程的结构，但<strong>代码要能跑</strong>。这一节把三处不兼容实测出来，
+不是为了挑错，而是因为<strong>这件事本身就是一条要教的纪律</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>HF 课程的写法</th>
+<th>在 TRL 0.24 上</th>
+<th>该换成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setup_chat_format(model, tokenizer)</code>（11.3）</td>
+<td>❌ <code>ValueError: Chat template is already added</code></td>
+<td><code>trl.clone_chat_template(...)</code>（<code>setup_chat_format</code> 已标记 <strong>0.26 移除</strong>）</td>
+</tr>
+<tr>
+<td><code>SFTTrainer(..., max_seq_length=512)</code>（11.4）</td>
+<td>❌ <code>TypeError: unexpected keyword argument</code></td>
+<td><code>SFTConfig(max_length=512)</code></td>
+</tr>
+<tr>
+<td><code>assistant_only_loss=True</code> + Qwen 模板</td>
+<td>❌ <code>RuntimeError</code>（模板缺 <code>{% generation %}</code>）</td>
+<td>用 <code>prompt</code>/<code>completion</code> 两列</td>
+</tr>
+</tbody>
+</table>
+<p>下面这一格把前两条跑一遍（第三条上面已经跑过）。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c016">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 实测 HF 课程那两行</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">trl</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup_chat_format</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"① HF 课程 11.3: setup_chat_format(model=model, tokenizer=tokenizer)"</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">(</span><span class="n">record</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">w</span><span class="p">:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"always"</span><span class="p">)</span>
+        <span class="n">setup_chat_format</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">BASE</span><span class="p">,</span>
+                                                                    <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span>
+                          <span class="n">tokenizer</span><span class="o">=</span><span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">BASE</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"   成功"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">w</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"   警告:"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">message</span><span class="p">)[:</span><span class="mi">120</span><span class="p">])</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   ❌ </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="mi">160</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   原因：Qwen 的分词器**已经有**模板，而这个函数拒绝覆盖。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   而且它的 docstring 写了：deprecated，0.26 版移除。"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">② HF 课程 11.4: SFTTrainer(..., max_seq_length=...)"</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">SFTTrainer</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">m</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="n">SFTConfig</span><span class="p">(</span><span class="n">output_dir</span><span class="o">=</span><span class="s2">"sft_probe4"</span><span class="p">,</span> <span class="n">max_steps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+                                       <span class="n">report_to</span><span class="o">=</span><span class="p">[],</span> <span class="n">disable_tqdm</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+               <span class="n">train_dataset</span><span class="o">=</span><span class="n">demo</span><span class="p">,</span> <span class="n">processing_class</span><span class="o">=</span><span class="n">tok_base</span><span class="p">,</span> <span class="n">max_seq_length</span><span class="o">=</span><span class="mi">512</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"   成功"</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">TypeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   ❌ TypeError: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)[:</span><span class="mi">140</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   正确写法：长度限制放在 SFTConfig 里，参数名是 max_length。"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">dataclasses</span>
+<span class="n">f</span> <span class="o">=</span> <span class="p">{</span><span class="n">x</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="n">SFTConfig</span><span class="p">)}</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">SFTConfig 里和长度/掩码相关的字段: "</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">any</span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="p">(</span><span class="s1">'max_len'</span><span class="p">,</span><span class="s1">'loss'</span><span class="p">,</span><span class="s1">'pack'</span><span class="p">,</span><span class="s1">'eos'</span><span class="p">)))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c017"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%85%AD%E3%80%81%E5%B0%8F%E7%BB%93">六、小结<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E5%B0%8F%E7%BB%93">¶</a></h2><table>
+<thead>
+<tr>
+<th></th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>chat_template</code> 是<strong>分词器里的一个 Jinja2 字符串</strong>，跟分词器走不跟模型走。换模型模板就换了，而你的代码一行不改 —— 所以<strong>不会注意到</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td>⭐ <strong>"有模板"≠"会对话"。</strong> base 和 Instruct 的模板只差一句默认 system 提示，但 9.1 实测 base 的解析失败率是 <strong>100%</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>训练用 <code>add_generation_prompt=False</code>，推理用 <code>True</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>模板有固定开销</strong>（本节实测 31 个 token）；自己写一句短的中文 system 反而比默认的英文 system 更省</td>
+</tr>
+<tr>
+<td>5</td>
+<td>⭐⭐ <strong>base 模型的 eos（<code>&lt;\|endoftext\|&gt;</code>）和模板的结束标记（<code>&lt;\|im_end\|&gt;</code>）不一致</strong> → 生成不会停。修法：<code>SFTConfig(eos_token="&lt;\|im_end\|&gt;")</code>，或 <code>clone_chat_template</code>（它会<strong>同步 tokenizer 和 model 两边</strong>）</td>
+</tr>
+<tr>
+<td>5b</td>
+<td>⚠️ 而 <code>SFTConfig(eos_token=...)</code> 的同步<strong>发生在 <code>train()</code> 里，不是构造时</strong> —— 本节实测。构造完就存模型等于没修</td>
+</tr>
+<tr>
+<td>6</td>
+<td>⭐⭐ Qwen 模板<strong>没有 <code>{% generation %}</code></strong>，所以 <code>return_assistant_tokens_mask=True</code> <strong>静默返回全 0 掩码</strong>（只有一条 warning）。TRL 0.24 把它变成了显式报错，但自己写 mask 的人拿到的是静默版</td>
+</tr>
+<tr>
+<td>7</td>
+<td>⭐ 所以本章统一用 <strong><code>prompt</code> / <code>completion</code> 两列</strong>：不依赖模板里的任何标记，<strong>把正确性放进数据结构而不是配置</strong></td>
+</tr>
+<tr>
+<td>8</td>
+<td>HF 课程 11.3/11.4 的三处写法在 TRL 0.24 上会抛异常。<strong>照抄文档之前先跑一行</strong></td>
+</tr>
+<tr>
+<td>9</td>
+<td>7.13 那条 <code>Updated tokens: ...</code> 的提示，在那里是 bug 的来源，在这里是修复的证据 —— <strong>同一条提示不能当噪声过滤掉</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>下一节：<a href="09-sft__9.3-sft-trainer.html">9.3 用 SFTTrainer 微调</a></strong> ——
+把启动子任务真的训一遍，并做本章最重要的那个对照：
+<strong>只对答案算 loss，和对整段算 loss，差多少。</strong></p>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../09-sft__9-2.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="09-sft__9.1-cls-vs-sft.html">← 9.1　分类微调 vs 指令微调：两套范式的成本账</a>
+<a class="next" href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

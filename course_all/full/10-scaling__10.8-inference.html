@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../10-scaling__10-8.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a class="active" href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 10 章　训练工程：分布式与持续预训练 / 10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="10.8%E3%80%80%E6%8E%A8%E7%90%86%E4%BC%98%E5%8C%96%EF%BC%9A%E7%BB%99%E4%B8%80%E7%99%BE%E4%B8%87%E6%9D%A1%E5%BA%8F%E5%88%97%E6%89%93%E5%88%86%EF%BC%8C%E6%80%8E%E4%B9%88%E6%89%8D%E4%B8%8D%E8%B7%91%E4%B8%80%E4%B8%AA%E7%A4%BC%E6%8B%9C">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜<a class="anchor-link" href="#10.8%E3%80%80%E6%8E%A8%E7%90%86%E4%BC%98%E5%8C%96%EF%BC%9A%E7%BB%99%E4%B8%80%E7%99%BE%E4%B8%87%E6%9D%A1%E5%BA%8F%E5%88%97%E6%89%93%E5%88%86%EF%BC%8C%E6%80%8E%E4%B9%88%E6%89%8D%E4%B8%8D%E8%B7%91%E4%B8%80%E4%B8%AA%E7%A4%BC%E6%8B%9C">¶</a></h1><blockquote>
+<p>第 10 章　大模型训练工程 —— <strong>本章最后一节</strong>
+本节为课程新增
+上一节：<a href="10-scaling__10.7-large-sft.html">10.7 大模型指令微调</a></p>
+</blockquote>
+<hr/>
+<p>训练只做一次，推理要做无数次。而生物信息学里有一类任务特别吃推理：</p>
+<blockquote>
+<p><strong>给一个基因组/蛋白库里的</strong>每一条序列<strong>打分。</strong>
+一百万条、一千万条都很常见。</p>
+</blockquote>
+<p>所以这一节的组织方式和"推理优化"的常见写法不同 ——
+<strong>每一项都量出来，量完再排序</strong>。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>优化</th>
+<th>我<strong>动手前</strong>预计的收益</th>
+<th>本节实测</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>别生成，比 logit</strong></td>
+<td>几倍到几十倍</td>
+<td>✅ 量了</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>把 batch 开大</strong></td>
+<td>几倍</td>
+<td>✅ 量了</td>
+</tr>
+<tr>
+<td>3</td>
+<td>别算不需要的 token（<code>logits_to_keep</code>）</td>
+<td>几倍（长 prompt 场景）</td>
+<td>✅ 量了</td>
+</tr>
+<tr>
+<td>4</td>
+<td>KV cache</td>
+<td>和生成长度成正比</td>
+<td>✅ 量了</td>
+</tr>
+<tr>
+<td>5</td>
+<td>量化（int8/4-bit）</td>
+<td>显存减半到四分之一</td>
+<td>⚠️ 部分（CUDA 限制）</td>
+</tr>
+<tr>
+<td>6</td>
+<td>专用推理引擎（vLLM / TGI / SGLang）</td>
+<td>吞吐几倍</td>
+<td>❌ 需要 CUDA，只给代码</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>"我预计"这一列会被实测推翻，而且推翻的是第 1 项。</strong>
+请先带着这张表往下读，到 §1.1 看实测，再回来对照。</p>
+<p>这正是本课程反复做的那件事：<strong>把预判写下来再去测。</strong>
+不写下来，你永远不会发现自己预判错了 ——
+你只会在看到数字之后，觉得"本来就是这样"。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c002">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">random</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span><span class="o">,</span><span class="w"> </span><span class="nn">math</span><span class="o">,</span><span class="w"> </span><span class="nn">gc</span><span class="o">,</span><span class="w"> </span><span class="nn">collections</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">DEV</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+       <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+<span class="n">DTYPE</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">float32</span> <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"cpu"</span> <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span>
+<span class="n">BASE</span> <span class="o">=</span> <span class="s2">"Qwen/Qwen2.5-0.5B"</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"device </span><span class="si">{</span><span class="n">DEV</span><span class="si">}</span><span class="s2">  dtype </span><span class="si">{</span><span class="n">DTYPE</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">find_up</span><span class="p">(</span><span class="n">rel</span><span class="p">,</span> <span class="n">up</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+    <span class="n">here</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">())</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">up</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">here</span><span class="p">,</span> <span class="n">rel</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">p</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">p</span>
+        <span class="n">here</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">here</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+<span class="n">dna_path</span> <span class="o">=</span> <span class="n">find_up</span><span class="p">(</span><span class="s2">"04-gene-sft/data/dna_promoter_300.jsonl"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">dna_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">snapshot_download</span>
+    <span class="n">dna_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="n">snapshot_download</span><span class="p">(</span><span class="s2">"RflyUT/biollm-gene-instruction"</span><span class="p">,</span> <span class="n">repo_type</span><span class="o">=</span><span class="s2">"dataset"</span><span class="p">),</span>
+        <span class="s2">"core_promoter_300.jsonl"</span><span class="p">)</span>
+<span class="n">raw</span> <span class="o">=</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">l</span><span class="p">)</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="n">dna_path</span><span class="p">)]</span>
+<span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span> <span class="n">random</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
+<span class="n">SEQS</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="s2">"input"</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">raw</span><span class="p">[:</span><span class="mi">512</span><span class="p">]]</span>
+
+<span class="n">INSTR</span> <span class="o">=</span> <span class="s2">"这段 DNA 序列是核心启动子吗？只回答 yes 或 no。"</span>
+<span class="n">SYS</span> <span class="o">=</span> <span class="s2">"你是生物信息学助手。"</span>
+
+<span class="n">tok</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">BASE</span><span class="p">)</span>
+<span class="n">tok</span><span class="o">.</span><span class="n">padding_side</span> <span class="o">=</span> <span class="s2">"left"</span>
+<span class="n">YES_ID</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="s2">"yes"</span><span class="p">,</span> <span class="n">add_special_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s2">"input_ids"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">NO_ID</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="s2">"no"</span><span class="p">,</span> <span class="n">add_special_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s2">"input_ids"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+
+<span class="c1"># ⚠️ 9.1 §三：MPS 上批量推理必须 eager</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">BASE</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">DTYPE</span><span class="p">,</span> <span class="n">attn_implementation</span><span class="o">=</span><span class="s2">"eager"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"模型加载完成。prompt 平均 token 数: "</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+<span class="n">P</span> <span class="o">=</span> <span class="p">[</span><span class="n">tok</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span>
+        <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">SYS</span><span class="p">},</span>
+         <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">INSTR</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span><span class="p">}],</span>
+        <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">add_generation_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">SEQS</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">tok</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">add_special_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s1">'input_ids'</span><span class="p">])</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">P</span><span class="p">[:</span><span class="mi">50</span><span class="p">]])</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c003"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E3%80%81%E2%AD%90%E2%AD%90-%E7%AC%AC%E4%B8%80%E9%A1%B9%E4%BC%98%E5%8C%96%EF%BC%9A%E5%88%AB%E7%94%9F%E6%88%90">一、⭐⭐ 第一项优化：别生成<a class="anchor-link" href="#%E4%B8%80%E3%80%81%E2%AD%90%E2%AD%90-%E7%AC%AC%E4%B8%80%E9%A1%B9%E4%BC%98%E5%8C%96%EF%BC%9A%E5%88%AB%E7%94%9F%E6%88%90">¶</a></h2><p>9.5 §三 讲过：答案只有 <code>yes</code>/<code>no</code> 两个单 token 的时候，
+<strong>一次前向就够了</strong> —— 不需要 autoregressive 解码。</p>
+<p>这一节把它的吞吐差距量出来，并且顺手量另外两个相关的点：</p>
+<table>
+<thead>
+<tr>
+<th>做法</th>
+<th>要几次前向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>generate(max_new_tokens=4)</code></td>
+<td><strong>4 次</strong>（每次都要重算最后一层）</td>
+</tr>
+<tr>
+<td><code>generate(max_new_tokens=1)</code></td>
+<td>1 次 + generate 的各种开销</td>
+</tr>
+<tr>
+<td>⭐ <strong>直接 <code>model(**enc).logits[:, -1]</code></strong></td>
+<td><strong>1 次，没有任何额外开销</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>第三行省掉的不只是 3 次前向。</strong> <code>generate()</code> 还要：
+建 <code>GenerationConfig</code>、准备 logits processors、维护 KV cache、
+检查停止条件、拼接输出张量 —— 对"只要一个 token"的任务，
+这些<strong>全是浪费</strong>。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c004">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 三种打分方式的吞吐</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">bench</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">warmup</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">warmup</span><span class="p">):</span>
+        <span class="n">fn</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="n">n</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+    <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="n">fn</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+    <span class="n">dt</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">tag</span><span class="si">:</span><span class="s2">&lt;40</span><span class="si">}{</span><span class="n">dt</span><span class="si">:</span><span class="s2">&gt;8.1f</span><span class="si">}</span><span class="s2">s</span><span class="si">{</span><span class="n">n</span><span class="o">/</span><span class="n">dt</span><span class="si">:</span><span class="s2">&gt;10.1f</span><span class="si">}</span><span class="s2"> 条/秒"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">n</span> <span class="o">/</span> <span class="n">dt</span>
+
+<span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">score_generate</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">max_new</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">bs</span><span class="o">=</span><span class="mi">16</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">bs</span><span class="p">):</span>
+        <span class="n">enc</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="n">P</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">bs</span><span class="p">],</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                  <span class="n">add_special_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span>
+        <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">enc</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="n">max_new</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                       <span class="n">pad_token_id</span><span class="o">=</span><span class="n">tok</span><span class="o">.</span><span class="n">pad_token_id</span><span class="p">)</span>
+
+<span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">score_logits</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">bs</span><span class="o">=</span><span class="mi">16</span><span class="p">):</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">bs</span><span class="p">):</span>
+        <span class="n">enc</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="n">P</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">bs</span><span class="p">],</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                  <span class="n">add_special_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span>
+        <span class="n">lg</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">enc</span><span class="p">)</span><span class="o">.</span><span class="n">logits</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">lg</span><span class="p">[:,</span> <span class="n">YES_ID</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">lg</span><span class="p">[:,</span> <span class="n">NO_ID</span><span class="p">])</span><span class="o">.</span><span class="n">cpu</span><span class="p">())</span>
+    <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+
+<span class="n">N</span> <span class="o">=</span> <span class="mi">128</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"给 </span><span class="si">{</span><span class="n">N</span><span class="si">}</span><span class="s2"> 条序列打分（batch=16）:"</span><span class="p">)</span>
+<span class="n">tp_g4</span> <span class="o">=</span> <span class="n">bench</span><span class="p">(</span><span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="n">score_generate</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="n">N</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s2">"generate(max_new_tokens=4)"</span><span class="p">)</span>
+<span class="n">tp_g1</span> <span class="o">=</span> <span class="n">bench</span><span class="p">(</span><span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="n">score_generate</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">N</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s2">"generate(max_new_tokens=1)"</span><span class="p">)</span>
+<span class="n">tp_lg</span> <span class="o">=</span> <span class="n">bench</span><span class="p">(</span><span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="n">score_logits</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="n">N</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s2">"⭐ 直接取 logits（受约束解码）"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐ 加速: 相对 max_new_tokens=4 是 </span><span class="si">{</span><span class="n">tp_lg</span><span class="o">/</span><span class="n">tp_g4</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> 倍，"</span>
+      <span class="sa">f</span><span class="s2">"相对 max_new_tokens=1 是 </span><span class="si">{</span><span class="n">tp_lg</span><span class="o">/</span><span class="n">tp_g1</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> 倍"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   换算到一百万条: generate(4) 要 </span><span class="si">{</span><span class="mf">1e6</span><span class="o">/</span><span class="n">tp_g4</span><span class="o">/</span><span class="mi">3600</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> 小时，"</span>
+      <span class="sa">f</span><span class="s2">"取 logits 要 </span><span class="si">{</span><span class="mf">1e6</span><span class="o">/</span><span class="n">tp_lg</span><span class="o">/</span><span class="mi">3600</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> 小时"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c005"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="1.1%E3%80%80%E2%9A%A0%EF%B8%8F-%E5%AE%9E%E6%B5%8B%E6%8E%A8%E7%BF%BB%E4%BA%86%E6%88%91%E6%8E%92%E5%9C%A8%E7%AC%AC%E4%B8%80%E4%BD%8D%E7%9A%84%E9%82%A3%E4%B8%80%E9%A1%B9">1.1　⚠️ 实测推翻了我排在第一位的那一项<a class="anchor-link" href="#1.1%E3%80%80%E2%9A%A0%EF%B8%8F-%E5%AE%9E%E6%B5%8B%E6%8E%A8%E7%BF%BB%E4%BA%86%E6%88%91%E6%8E%92%E5%9C%A8%E7%AC%AC%E4%B8%80%E4%BD%8D%E7%9A%84%E9%82%A3%E4%B8%80%E9%A1%B9">¶</a></h3><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>耗时（128 条，batch=16）</th>
+<th>吞吐</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>generate(max_new_tokens=4)</code></td>
+<td>8.2s</td>
+<td>15.5 条/秒</td>
+</tr>
+<tr>
+<td><code>generate(max_new_tokens=1)</code></td>
+<td>8.0s</td>
+<td><strong>15.9 条/秒</strong></td>
+</tr>
+<tr>
+<td><strong>直接取 logits（受约束解码）</strong></td>
+<td>9.0s</td>
+<td><strong>14.2 条/秒</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>取 logits 比 <code>generate(1)</code> 慢 0.89 倍，比 <code>generate(4)</code> 慢 0.91 倍。</strong></p>
+<p>换算到一百万条：<code>generate(4)</code> 要 <strong>17.9 小时</strong>，取 logits 要 <strong>19.6 小时</strong> ——
+<strong>它让任务变慢了近两小时。</strong></p>
+<p>我在本节开头把它列为"几倍到几十倍"的头号优化。<strong>这个预判是错的。</strong></p>
+<h4 id="%E4%B8%BA%E4%BB%80%E4%B9%88%E9%94%99%EF%BC%9A%E6%88%91%E6%8A%8A%E4%B8%A4%E4%BB%B6%E4%BA%8B%E6%B7%B7%E5%9C%A8%E4%B8%80%E8%B5%B7%E4%BA%86">为什么错：我把两件事混在一起了<a class="anchor-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E9%94%99%EF%BC%9A%E6%88%91%E6%8A%8A%E4%B8%A4%E4%BB%B6%E4%BA%8B%E6%B7%B7%E5%9C%A8%E4%B8%80%E8%B5%B7%E4%BA%86">¶</a></h4><p><code>generate(max_new_tokens=1)</code> 本身<strong>就只做一次前向</strong>。
+它和"取 logits"做的计算量几乎一样，差别只在：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>计算</th>
+<th>额外开销</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>generate(1)</code></td>
+<td>一次前向</td>
+<td>采样/停止条件的少量逻辑</td>
+</tr>
+<tr>
+<td>取 logits</td>
+<td>一次前向</td>
+<td><strong>物化整个 <code>(B, T, 151936)</code> 的 logits 张量</strong></td>
+</tr>
+</tbody>
+</table>
+<p>而那个张量有多大？§三 实测：batch=16、seq=198 时是 <strong>0.96 GB</strong>。
+<strong>搬运这 0.96 GB 的时间，就是这 0.9 倍的来源。</strong></p>
+<blockquote>
+<p>⭐⭐ <strong>那"别生成，比 logit"这条建议还成立吗？成立 —— 但理由要换掉。</strong></p>
+<p>| 理由 | 成立吗 | 证据 |
+|---|---|---|
+| 更快 | ❌ <strong>在单 token 答案上不成立</strong> | 本节 0.9 倍 |
+| 解析失败率恒为 0 | ✅ <strong>结构上保证</strong> | 9.5 §三 |
+| 顺手拿到概率（AUC、阈值、置信度过滤） | ✅ <strong>自由生成给不了</strong> | 9.5 实测 AUC 0.8553 |</p>
+<p><strong>它是一个可靠性优化，不是速度优化。</strong>
+速度优势要等到答案是<strong>多 token</strong>（<code>promoter</code>、一句解释）时才出现 ——
+那时 <code>generate</code> 要跑 $k$ 次前向，而比 logit 仍然只要一次。</p>
+</blockquote>
+<blockquote>
+<p>⭐ <strong>这件事本身是本章最值得学的一课：</strong>
+我按"常识"排了一个优化顺序，写进了正文，然后实测把第一名推翻了。
+<strong>如果我没写下预判，我根本不会发现它被推翻</strong> ——
+我会看到 15.5 和 14.2 两个差不多的数，然后说一句"差别不大"就过去了。</p>
+<p>这和第 7 章那 14 个被推翻的结论、第 9.3 节"loss 低的是差的那个"是同一件事：
+<strong>预判要写下来，数字要和预判对账。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%8C%E3%80%81%E7%AC%AC%E4%BA%8C%E9%A1%B9%EF%BC%9Abatch-%E5%BC%80%E5%A4%9A%E5%A4%A7">二、第二项：batch 开多大<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E7%AC%AC%E4%BA%8C%E9%A1%B9%EF%BC%9Abatch-%E5%BC%80%E5%A4%9A%E5%A4%A7">¶</a></h2><p>推理的瓶颈通常是<strong>显存带宽</strong>而不是算力 ——
+每个 token 都要把整个模型的权重从显存读一遍。
+把 batch 开大，等于<strong>一次读权重服务多个样本</strong>。</p>
+<blockquote>
+<p>⭐ <strong>这就是"推理要攒批"的根本理由</strong>，也是 vLLM 那类引擎
+做 continuous batching 的出发点。</p>
+</blockquote>
+<p>代价是显存（激活随 batch 线性增长）和<strong>延迟</strong>
+（在线服务要在吞吐和首字延迟之间取舍）。
+离线打分没有延迟约束，所以<strong>能开多大就开多大</strong>。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- batch 对吞吐的影响</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"直接取 logits，改 batch 大小（</span><span class="si">{</span><span class="mi">192</span><span class="si">}</span><span class="s2"> 条序列）:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'batch'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}{</span><span class="s1">'耗时'</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}{</span><span class="s1">'吞吐'</span><span class="si">:</span><span class="s2">&gt;14</span><span class="si">}{</span><span class="s1">'相对 bs=1'</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">46</span><span class="p">)</span>
+<span class="n">base_tp</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="k">for</span> <span class="n">bs</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">64</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+        <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="n">score_logits</span><span class="p">(</span><span class="mi">192</span><span class="p">,</span> <span class="n">bs</span><span class="o">=</span><span class="n">bs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+        <span class="n">dt</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+        <span class="n">tp</span> <span class="o">=</span> <span class="mi">192</span> <span class="o">/</span> <span class="n">dt</span>
+        <span class="n">base_tp</span> <span class="o">=</span> <span class="n">base_tp</span> <span class="ow">or</span> <span class="n">tp</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bs</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}{</span><span class="n">dt</span><span class="si">:</span><span class="s2">&gt;9.1f</span><span class="si">}</span><span class="s2">s</span><span class="si">{</span><span class="n">tp</span><span class="si">:</span><span class="s2">&gt;12.1f</span><span class="si">}</span><span class="s2">/s</span><span class="si">{</span><span class="n">tp</span><span class="o">/</span><span class="n">base_tp</span><span class="si">:</span><span class="s2">&gt;11.1f</span><span class="si">}</span><span class="s2">x"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">RuntimeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bs</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}{</span><span class="s1">'失败'</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">break</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">46</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"⭐ 吞吐随 batch 增长，但会饱和（受显存带宽和算力共同限制）。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   离线打分：找到饱和点，用它。在线服务：还要看 p99 延迟。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%89%E3%80%81%E7%AC%AC%E4%B8%89%E9%A1%B9%EF%BC%9A%E5%88%AB%E7%AE%97%E4%B8%8D%E9%9C%80%E8%A6%81%E7%9A%84-token">三、第三项：别算不需要的 token<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E7%AC%AC%E4%B8%89%E9%A1%B9%EF%BC%9A%E5%88%AB%E7%AE%97%E4%B8%8D%E9%9C%80%E8%A6%81%E7%9A%84-token">¶</a></h2><p>我们的 prompt 里，<strong>绝大部分是 DNA 序列</strong>（9.1 §1.1 实测：
+192 个 token 里序列占 153 个）。而每条 prompt 的开头
+（<code>system</code> + 指令）<strong>完全一样</strong>。</p>
+<p>两个可以省的地方：</p>
+<table>
+<thead>
+<tr>
+<th>省什么</th>
+<th>怎么做</th>
+<th>适用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>公共前缀</strong></td>
+<td>把 <code>system</code>+指令的 KV cache 算一次，后面所有样本复用</td>
+<td><strong>prefix caching</strong>，vLLM / SGLang 原生支持</td>
+</tr>
+<tr>
+<td>⭐ <strong>输出端的 logits</strong></td>
+<td>只要最后一个位置的 logits，不要全部</td>
+<td>一行代码</td>
+</tr>
+</tbody>
+</table>
+<h3 id="3.1%E3%80%80%E7%AC%AC%E4%BA%8C%E9%A1%B9%E5%80%BC%E5%BE%97%E5%8D%95%E7%8B%AC%E8%AF%B4">3.1　第二项值得单独说<a class="anchor-link" href="#3.1%E3%80%80%E7%AC%AC%E4%BA%8C%E9%A1%B9%E5%80%BC%E5%BE%97%E5%8D%95%E7%8B%AC%E8%AF%B4">¶</a></h3><p><code>model(**enc).logits</code> 的形状是 <code>(batch, seq_len, vocab)</code>。
+对 batch=16、seq=200、vocab=151936：</p>
+<p>$$16 \times 200 \times 151936 \times 2\text{ 字节} = \mathbf{0.97\ GB}$$</p>
+<p><strong>而我们只要最后一个位置</strong>，也就是其中的 1/200。</p>
+<p>transformers 提供了 <code>num_logits_to_keep</code>（新版叫 <code>logits_to_keep</code>）：</p>
+<div class="highlight"><pre><span></span><span class="n">out</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">enc</span><span class="p">,</span> <span class="n">logits_to_keep</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>      <span class="c1"># 只算最后一个位置的 logits</span>
+</pre></div>
+<p>下面实测它省多少。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c009">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 只算最后一个位置的 logits</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+<span class="n">sig</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">forward</span><span class="p">)</span>
+<span class="n">kw_name</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"logits_to_keep"</span> <span class="k">if</span> <span class="s2">"logits_to_keep"</span> <span class="ow">in</span> <span class="n">sig</span><span class="o">.</span><span class="n">parameters</span>
+           <span class="k">else</span> <span class="s2">"num_logits_to_keep"</span> <span class="k">if</span> <span class="s2">"num_logits_to_keep"</span> <span class="ow">in</span> <span class="n">sig</span><span class="o">.</span><span class="n">parameters</span>
+           <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"本版 transformers 支持的参数名: </span><span class="si">{</span><span class="n">kw_name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">enc</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="n">P</span><span class="p">[:</span><span class="mi">16</span><span class="p">],</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+          <span class="n">add_special_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span>
+<span class="n">B</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="n">enc</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span>
+<span class="n">V</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">vocab_size</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">batch=</span><span class="si">{</span><span class="n">B</span><span class="si">}</span><span class="s2">  seq_len=</span><span class="si">{</span><span class="n">T</span><span class="si">}</span><span class="s2">  vocab=</span><span class="si">{</span><span class="n">V</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"全部位置的 logits: </span><span class="si">{</span><span class="n">B</span><span class="o">*</span><span class="n">T</span><span class="o">*</span><span class="n">V</span><span class="o">*</span><span class="mi">2</span><span class="o">/</span><span class="mf">1e9</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> GB (bf16)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"只要最后一个:      </span><span class="si">{</span><span class="n">B</span><span class="o">*</span><span class="mi">1</span><span class="o">*</span><span class="n">V</span><span class="o">*</span><span class="mi">2</span><span class="o">/</span><span class="mf">1e9</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> GB   ← 省 </span><span class="si">{</span><span class="n">T</span><span class="si">}</span><span class="s2"> 倍"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">mem</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">current_allocated_memory</span><span class="p">()</span><span class="o">/</span><span class="mf">1e9</span> <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span>
+            <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">memory_allocated</span><span class="p">()</span><span class="o">/</span><span class="mf">1e9</span> <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"cuda"</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">))</span>
+
+<span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">one_pass</span><span class="p">(</span><span class="n">keep</span><span class="p">):</span>
+    <span class="n">gc</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">empty_cache</span><span class="p">()</span>
+    <span class="n">m0</span> <span class="o">=</span> <span class="n">mem</span><span class="p">()</span>
+    <span class="n">kw</span> <span class="o">=</span> <span class="p">{</span><span class="n">kw_name</span><span class="p">:</span> <span class="mi">1</span><span class="p">}</span> <span class="k">if</span> <span class="p">(</span><span class="n">keep</span> <span class="ow">and</span> <span class="n">kw_name</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+    <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">enc</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+    <span class="n">dt</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+    <span class="n">peak</span> <span class="o">=</span> <span class="n">mem</span><span class="p">()</span> <span class="o">-</span> <span class="n">m0</span>
+    <span class="n">shape</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">logits</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="k">del</span> <span class="n">out</span>
+    <span class="k">return</span> <span class="n">dt</span><span class="p">,</span> <span class="n">peak</span><span class="p">,</span> <span class="n">shape</span>
+
+<span class="k">for</span> <span class="n">keep</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="p">((</span><span class="kc">False</span><span class="p">,</span> <span class="s2">"全部位置的 logits"</span><span class="p">),</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"只要最后一个（</span><span class="si">{</span><span class="n">kw_name</span><span class="si">}</span><span class="s2">=1）"</span><span class="p">)):</span>
+    <span class="n">dt</span><span class="p">,</span> <span class="n">peak</span><span class="p">,</span> <span class="n">shape</span> <span class="o">=</span> <span class="n">one_pass</span><span class="p">(</span><span class="n">keep</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">&lt;34</span><span class="si">}</span><span class="s2">logits 形状 </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}</span><span class="s2">"</span>
+          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dt</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">&gt;7.0f</span><span class="si">}</span><span class="s2">ms  显存增量 </span><span class="si">{</span><span class="n">peak</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> GB"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">kw_name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">ℹ️ 这一版 transformers 没有这个参数 —— 那就只能自己切"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"   （把模型拆成 .model(...) 拿 hidden，再对最后一个位置做 lm_head）"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%E5%AE%9E%E6%B5%8B%EF%BC%9Abatch-%E7%9A%84%E6%94%B6%E7%9B%8A%E5%BE%88%E6%97%A9%E5%B0%B1%E9%A5%B1%E5%92%8C%EF%BC%8C%E7%84%B6%E5%90%8E%E5%8F%8D%E5%90%91%E5%B4%A9%E5%A1%8C">实测：batch 的收益很早就饱和，然后<strong>反向崩塌</strong><a class="anchor-link" href="#%E5%AE%9E%E6%B5%8B%EF%BC%9Abatch-%E7%9A%84%E6%94%B6%E7%9B%8A%E5%BE%88%E6%97%A9%E5%B0%B1%E9%A5%B1%E5%92%8C%EF%BC%8C%E7%84%B6%E5%90%8E%E5%8F%8D%E5%90%91%E5%B4%A9%E5%A1%8C">¶</a></h3><p>直接取 logits，改 batch（192 条序列）：</p>
+<table>
+<thead>
+<tr>
+<th>batch</th>
+<th>耗时</th>
+<th>吞吐</th>
+<th>相对 bs=1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>17.2s</td>
+<td>11.2/s</td>
+<td>1.0×</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td><strong>13.8s</strong></td>
+<td><strong>13.9/s</strong></td>
+<td><strong>1.2×</strong></td>
+</tr>
+<tr>
+<td>16</td>
+<td>16.1s</td>
+<td>12.0/s</td>
+<td>1.1×</td>
+</tr>
+<tr>
+<td>32</td>
+<td>72.7s</td>
+<td>2.6/s</td>
+<td><strong>0.2×</strong></td>
+</tr>
+<tr>
+<td>64</td>
+<td>68.8s</td>
+<td>2.8/s</td>
+<td><strong>0.3×</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>最优点在 batch=4，收益只有 1.2 倍；而 batch≥32 之后吞吐掉到 1/5。</strong></p>
+<p>两件事要分开说：</p>
+<ol>
+<li><strong>1.2 倍这个"收益很小"，是本机的特性。</strong> 攒批的收益来自"用算力换带宽" ——
+权重只读一次就服务更多样本。统一内存的 Mac 上，带宽和算力的比例和独显很不一样，
+所以这个倍数在 A100 上会大得多（通常几倍）。</li>
+<li><strong>batch≥32 的崩塌是换页，不是饱和。</strong> 32 和 64 这两行的耗时（72.7s / 68.8s）
+已经进入了 §10.1 §1.3 说过的那个区间 —— <strong>一旦擦到显存上限，
+测到的就不再是吞吐曲线，而是页面调度曲线。</strong></li>
+</ol>
+<blockquote>
+<p>⭐⭐ <strong>所以这张表的正确读法不是"最优 batch 是 4"，而是：</strong>
+<strong>吞吐曲线必然有一个峰，而峰的位置取决于你的机器和序列长度 —— 你必须自己扫。</strong></p>
+<p>| 场景 | 怎么用这张表 |
+|---|---|
+| 离线打分一百万条 | 扫一遍找峰值，<strong>然后就用它</strong>。只看吞吐 |
+| 在线服务 | 还要看 <strong>p99 延迟</strong> —— batch 大了尾延迟会很差 |
+| 共享机器 | 峰值会随别人的负载漂移，<strong>留余量</strong> |</p>
+</blockquote>
+<p>⚠️ 顺带一个本课程特有的提醒：我们的 prompt 平均 <strong>192 token</strong>，
+其中绝大部分是那段 DNA 序列，而<strong>提示模板是完全共享的</strong>。
+这种"大量共享前缀"的打分任务，在 vLLM / SGLang 上能用 <strong>prefix caching</strong>
+白拿一笔节省（本节 §五 算出约 20%）——
+<strong>而这件事在 <code>transformers</code> 的 <code>generate</code> 里拿不到。</strong></p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c011"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%9B%9B%E3%80%81%E7%AC%AC%E5%9B%9B%E9%A1%B9%EF%BC%9AKV-cache">四、第四项：KV cache<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E7%AC%AC%E5%9B%9B%E9%A1%B9%EF%BC%9AKV-cache">¶</a></h2><p>生成第 $t$ 个 token 时，前 $t-1$ 个 token 的 key/value <strong>不会变</strong>。
+KV cache 把它们存起来，于是每步只算新 token 的那一列。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>不用 cache</th>
+<th>用 cache</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生成 $n$ 个 token 的计算量</td>
+<td>$O(n^2)$</td>
+<td>$O(n)$</td>
+</tr>
+<tr>
+<td>额外显存</td>
+<td>0</td>
+<td>$2 \times L \times n \times d_{kv}$</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">use_cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>     <span class="c1"># 默认就是 True</span>
+<span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">use_cache</span> <span class="o">=</span> <span class="kc">False</span>          <span class="c1"># ⚠️ 只在训练+梯度检查点时关（10.1 §三）</span>
+</pre></div>
+<blockquote>
+<p>⭐ <strong>两个相反的场景不要搞混：</strong>
+| 场景 | <code>use_cache</code> |
+|---|---|
+| <strong>推理生成</strong> | <strong>True</strong>（默认）—— 关掉会慢 $n$ 倍 |
+| <strong>训练 + 梯度检查点</strong> | <strong>False</strong> —— 不关会有警告而且白占显存 |</p>
+<p>10.1 §三 那个"别忘 <code>use_cache=False</code>"和这里的"别关 cache"
+不矛盾 —— 它们说的是不同阶段。</p>
+</blockquote>
+<h3 id="4.1%E3%80%80KV-cache-%E7%9A%84%E6%98%BE%E5%AD%98%E4%B9%9F%E8%A6%81%E7%AE%97">4.1　KV cache 的显存也要算<a class="anchor-link" href="#4.1%E3%80%80KV-cache-%E7%9A%84%E6%98%BE%E5%AD%98%E4%B9%9F%E8%A6%81%E7%AE%97">¶</a></h3><p>$$\text{KV cache} = 2 \times n_{\text{layer}} \times n_{\text{kv heads}} \times d_{\text{head}} \times n_{\text{token}} \times b$$</p>
+<p>对 Qwen2.5-0.5B（24 层、2 个 KV 头（GQA）、head_dim 64、bf16）：
+每个 token 约 <strong>12 KB</strong>。batch 64 × 2048 token ≈ <strong>1.6 GB</strong>。</p>
+<blockquote>
+<p>⭐ <strong>GQA（分组查询注意力）的主要动机就是压 KV cache。</strong>
+Qwen2.5-0.5B 有 14 个 Q 头但只有 2 个 KV 头 ——
+KV cache 直接小了 7 倍。这是推理友好的架构设计。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c012">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- KV cache 的效果 + 它的显存</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"生成 32 个 token，开/关 KV cache:"</span><span class="p">)</span>
+<span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">gen_bench</span><span class="p">(</span><span class="n">use_cache</span><span class="p">,</span> <span class="n">n_new</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">bs</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
+    <span class="n">enc2</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="n">P</span><span class="p">[:</span><span class="n">bs</span><span class="p">],</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+               <span class="n">add_special_tokens</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+    <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">enc2</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="n">n_new</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                   <span class="n">use_cache</span><span class="o">=</span><span class="n">use_cache</span><span class="p">,</span> <span class="n">pad_token_id</span><span class="o">=</span><span class="n">tok</span><span class="o">.</span><span class="n">pad_token_id</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
+
+<span class="n">t_on</span> <span class="o">=</span> <span class="n">gen_bench</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">t_off</span> <span class="o">=</span> <span class="n">gen_bench</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  use_cache=True : </span><span class="si">{</span><span class="n">t_on</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">s"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  use_cache=False: </span><span class="si">{</span><span class="n">t_off</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">s   ⭐ 慢 </span><span class="si">{</span><span class="n">t_off</span><span class="o">/</span><span class="n">t_on</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> 倍"</span><span class="p">)</span>
+
+<span class="n">c</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">config</span>
+<span class="n">kv_per_token</span> <span class="o">=</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">c</span><span class="o">.</span><span class="n">num_hidden_layers</span> <span class="o">*</span> <span class="n">c</span><span class="o">.</span><span class="n">num_key_value_heads</span>
+                <span class="o">*</span> <span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">hidden_size</span> <span class="o">//</span> <span class="n">c</span><span class="o">.</span><span class="n">num_attention_heads</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">KV cache 的大小（</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">num_hidden_layers</span><span class="si">}</span><span class="s2"> 层，"</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">num_key_value_heads</span><span class="si">}</span><span class="s2"> 个 KV 头 / </span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">num_attention_heads</span><span class="si">}</span><span class="s2"> 个 Q 头，bf16）:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  每 token </span><span class="si">{</span><span class="n">kv_per_token</span><span class="o">/</span><span class="mi">1024</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> KB"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">bs</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2048</span><span class="p">),</span> <span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="mi">2048</span><span class="p">),</span> <span class="p">(</span><span class="mi">256</span><span class="p">,</span> <span class="mi">4096</span><span class="p">)):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  batch=</span><span class="si">{</span><span class="n">bs</span><span class="si">:</span><span class="s2">&lt;4</span><span class="si">}</span><span class="s2"> seq=</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">&lt;5</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">kv_per_token</span><span class="o">*</span><span class="n">bs</span><span class="o">*</span><span class="n">n</span><span class="o">/</span><span class="mf">1e9</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> GB"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐ 如果没有 GQA（14 个 KV 头而不是 2 个），上面这些数要乘 "</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="o">.</span><span class="n">num_attention_heads</span><span class="o">/</span><span class="n">c</span><span class="o">.</span><span class="n">num_key_value_heads</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c013"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%94%E3%80%81%E9%87%8F%E5%8C%96%E4%B8%8E%E4%B8%93%E7%94%A8%E6%8E%A8%E7%90%86%E5%BC%95%E6%93%8E">五、量化与专用推理引擎<a class="anchor-link" href="#%E4%BA%94%E3%80%81%E9%87%8F%E5%8C%96%E4%B8%8E%E4%B8%93%E7%94%A8%E6%8E%A8%E7%90%86%E5%BC%95%E6%93%8E">¶</a></h2><h3 id="5.1%E3%80%80%E9%87%8F%E5%8C%96">5.1　量化<a class="anchor-link" href="#5.1%E3%80%80%E9%87%8F%E5%8C%96">¶</a></h3><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>显存</th>
+<th>速度</th>
+<th>可用性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bf16（本章默认）</td>
+<td>$2N$</td>
+<td>基准</td>
+<td>到处可用</td>
+</tr>
+<tr>
+<td><strong>int8</strong>（<code>bitsandbytes</code> / <code>torchao</code>）</td>
+<td>$N$</td>
+<td>可能更慢（反量化开销）</td>
+<td>⚠️ <strong>bnb 需要 CUDA</strong></td>
+</tr>
+<tr>
+<td><strong>4-bit NF4</strong>（QLoRA 的底座）</td>
+<td>$0.5N$</td>
+<td>更慢</td>
+<td>⚠️ <strong>需要 CUDA</strong></td>
+</tr>
+<tr>
+<td><strong>GPTQ / AWQ</strong>（离线量化 + 专用内核）</td>
+<td>$0.5N$</td>
+<td><strong>更快</strong></td>
+<td>需要 CUDA + 校准数据</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>本课程不实测量化</strong>，原因和 9.4 §5.1 一样：
+<code>bitsandbytes</code> 的内核依赖 CUDA，Mac 上装不上。
+下面给出在服务器上的两行写法，但<strong>不会声称测过它的精度影响</strong>。</p>
+<p>⭐ <strong>而按这门课的纪律，量化之后必须重测下游指标</strong> ——
+它改变了模型的数值，所以 9.5 §二 那五条公平对比规则全部适用。
+"量化不影响效果"是一个需要验证的假设，不是前提。</p>
+</blockquote>
+<div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">BitsAndBytesConfig</span>
+<span class="n">bnb</span> <span class="o">=</span> <span class="n">BitsAndBytesConfig</span><span class="p">(</span><span class="n">load_in_4bit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">bnb_4bit_quant_type</span><span class="o">=</span><span class="s2">"nf4"</span><span class="p">,</span>
+                         <span class="n">bnb_4bit_compute_dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">BASE</span><span class="p">,</span> <span class="n">quantization_config</span><span class="o">=</span><span class="n">bnb</span><span class="p">)</span>
+</pre></div>
+<h3 id="5.2%E3%80%80%E4%B8%93%E7%94%A8%E6%8E%A8%E7%90%86%E5%BC%95%E6%93%8E">5.2　专用推理引擎<a class="anchor-link" href="#5.2%E3%80%80%E4%B8%93%E7%94%A8%E6%8E%A8%E7%90%86%E5%BC%95%E6%93%8E">¶</a></h3><table>
+<thead>
+<tr>
+<th>引擎</th>
+<th>核心优化</th>
+<th>适合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>vLLM</strong></td>
+<td>PagedAttention（KV cache 像虚拟内存一样分页）+ continuous batching</td>
+<td>高吞吐离线/在线</td>
+</tr>
+<tr>
+<td><strong>TGI</strong></td>
+<td>同类思路，HF 生态集成好</td>
+<td>生产部署</td>
+</tr>
+<tr>
+<td><strong>SGLang</strong></td>
+<td>RadixAttention（<strong>前缀自动共享</strong>）</td>
+<td>大量共享前缀的场景</td>
+</tr>
+<tr>
+<td><strong>llama.cpp / MLX</strong></td>
+<td>CPU / Apple Silicon 优化</td>
+<td>本地、Mac</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>第三行对我们这类任务特别对口</strong>：给一百万条序列打分时，
+每条 prompt 的 <code>system</code> + 指令部分<strong>完全相同</strong> ——
+前缀共享能把那部分的计算省掉一次性。
+按 9.1 §1.1 的 token 分布（指令 + 模板约 39 个 token，占 20%），
+这是<strong>20% 的免费节省</strong>。</p>
+<p>💡 <strong>Mac 上的实用选择是 <code>mlx-lm</code> 或 <code>llama.cpp</code></strong>，
+它们对 Apple Silicon 的统一内存做了专门优化。
+本课程没有实测它们，但对本地跑小模型是最省事的路。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c014">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 把本节的优化叠起来，看最终吞吐</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"一百万条序列打分需要多久（按本节实测的吞吐外推）:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'做法'</span><span class="si">:</span><span class="s2">&lt;42</span><span class="si">}{</span><span class="s1">'吞吐'</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}{</span><span class="s1">'100 万条'</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">68</span><span class="p">)</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"朴素：generate(max_new_tokens=4), batch=16"</span><span class="p">,</span> <span class="n">tp_g4</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"只生成 1 个 token, batch=16"</span><span class="p">,</span> <span class="n">tp_g1</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"⭐ 取 logits, batch=16"</span><span class="p">,</span> <span class="n">tp_lg</span><span class="p">)]</span>
+<span class="c1"># 再加一个"取 logits + 大 batch"的实测</span>
+<span class="n">best_bs</span><span class="p">,</span> <span class="n">best_tp</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="n">tp_lg</span>
+<span class="k">for</span> <span class="n">bs</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">64</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+        <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">();</span> <span class="n">score_logits</span><span class="p">(</span><span class="mi">192</span><span class="p">,</span> <span class="n">bs</span><span class="o">=</span><span class="n">bs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">DEV</span> <span class="o">==</span> <span class="s2">"mps"</span><span class="p">:</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+        <span class="n">tp</span> <span class="o">=</span> <span class="mi">192</span> <span class="o">/</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">tp</span> <span class="o">&gt;</span> <span class="n">best_tp</span><span class="p">:</span>
+            <span class="n">best_bs</span><span class="p">,</span> <span class="n">best_tp</span> <span class="o">=</span> <span class="n">bs</span><span class="p">,</span> <span class="n">tp</span>
+    <span class="k">except</span> <span class="ne">RuntimeError</span><span class="p">:</span>
+        <span class="k">break</span>
+<span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="sa">f</span><span class="s2">"⭐⭐ 取 logits + batch=</span><span class="si">{</span><span class="n">best_bs</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">best_tp</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">tp</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">&lt;44</span><span class="si">}{</span><span class="n">tp</span><span class="si">:</span><span class="s2">&gt;9.1f</span><span class="si">}</span><span class="s2">/s</span><span class="si">{</span><span class="mf">1e6</span><span class="o">/</span><span class="n">tp</span><span class="o">/</span><span class="mi">3600</span><span class="si">:</span><span class="s2">&gt;10.1f</span><span class="si">}</span><span class="s2">h"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">68</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"⭐ 从 </span><span class="si">{</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">/s 到 </span><span class="si">{</span><span class="n">best_tp</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">/s = </span><span class="si">{</span><span class="n">best_tp</span><span class="o">/</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> 倍，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   一百万条从 </span><span class="si">{</span><span class="mf">1e6</span><span class="o">/</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="o">/</span><span class="mi">3600</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> 小时降到 </span><span class="si">{</span><span class="mf">1e6</span><span class="o">/</span><span class="n">best_tp</span><span class="o">/</span><span class="mi">3600</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> 小时。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">注：这是一台 Mac 上的数字。A100 上绝对值会好一个数量级，"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"    但**优化的相对收益是同一个量级** —— 因为它们省的是同样的东西。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c015"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="3.1%E3%80%80logits_to_keep=1%EF%BC%9A22-%E5%80%8D%E6%98%BE%E5%AD%98%EF%BC%8C%E5%87%A0%E4%B9%8E%E7%99%BD%E9%80%81">3.1　<code>logits_to_keep=1</code>：22 倍显存，几乎白送<a class="anchor-link" href="#3.1%E3%80%80logits_to_keep=1%EF%BC%9A22-%E5%80%8D%E6%98%BE%E5%AD%98%EF%BC%8C%E5%87%A0%E4%B9%8E%E7%99%BD%E9%80%81">¶</a></h3><p><code>transformers</code> 本版的参数名是 <strong><code>logits_to_keep</code></strong>（曾经叫 <code>num_logits_to_keep</code>，会变，先查）。</p>
+<p>batch=16、seq_len=198、vocab=151,936：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>logits 形状</th>
+<th>耗时</th>
+<th>显存增量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全部位置</td>
+<td><code>(16, 198, 151936)</code></td>
+<td>1662ms</td>
+<td><strong>1.002 GB</strong></td>
+</tr>
+<tr>
+<td><strong>只要最后一个</strong></td>
+<td><code>(16, 1, 151936)</code></td>
+<td><strong>1568ms</strong></td>
+<td><strong>0.045 GB</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>显存 22 倍（1.002 → 0.045 GB），时间 1.06 倍。</strong></p>
+<p>算一下为什么：$16 \times 198 \times 151936 \times 2\,\text{字节} = 0.96\ \text{GB}$，
+而你<strong>只要其中 1/198</strong>。</p>
+<blockquote>
+<p>⭐ <strong>这一项是本节性价比最高的改动</strong>：一个参数，显存降一个数量级，没有任何代价。
+它也正好解释了 §1.1 那个"取 logits 反而慢"的来源 ——
+<strong>慢的不是取 logits，是物化那 0.96 GB。</strong> 加上这个参数，两者的差距就基本消失了。</p>
+</blockquote>
+<h3 id="3.2%E3%80%80KV-cache%EF%BC%9A3.26-%E5%80%8D%EF%BC%8C%E4%BB%A5%E5%8F%8A%E4%B8%80%E6%9D%A1%E5%8F%8D%E5%90%91%E7%9A%84%E7%BA%AA%E5%BE%8B">3.2　KV cache：3.26 倍，以及一条反向的纪律<a class="anchor-link" href="#3.2%E3%80%80KV-cache%EF%BC%9A3.26-%E5%80%8D%EF%BC%8C%E4%BB%A5%E5%8F%8A%E4%B8%80%E6%9D%A1%E5%8F%8D%E5%90%91%E7%9A%84%E7%BA%AA%E5%BE%8B">¶</a></h3><p>生成 32 个 token：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>耗时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>use_cache=True</code></td>
+<td><strong>2.96s</strong></td>
+</tr>
+<tr>
+<td><code>use_cache=False</code></td>
+<td>9.64s（<strong>慢 3.26 倍</strong>）</td>
+</tr>
+</tbody>
+</table>
+<p>KV cache 的大小（24 层，<strong>2 个 KV 头 / 14 个 Q 头</strong>，bf16）：</p>
+<table>
+<thead>
+<tr>
+<th>配置</th>
+<th>KV cache</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每 token</td>
+<td><strong>12.0 KB</strong></td>
+</tr>
+<tr>
+<td>batch=1, seq=2048</td>
+<td>0.03 GB</td>
+</tr>
+<tr>
+<td>batch=64, seq=2048</td>
+<td>1.61 GB</td>
+</tr>
+<tr>
+<td>batch=256, seq=4096</td>
+<td><strong>12.88 GB</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>如果没有 GQA（14 个 KV 头而不是 2 个），上面这些数要乘 7</strong> ——
+batch=256 那一行会是 <strong>90 GB</strong>，单卡放不下。</p>
+<blockquote>
+<p>⭐⭐ <strong>GQA 的主要动机就是压 KV cache，不是省参数。</strong>
+它省的参数很少（只有 K/V 投影），省的 KV cache 是 7 倍 ——
+而 KV cache 才是长上下文、大并发下的真正瓶颈。</p>
+</blockquote>
+<blockquote>
+<p>⚠️ <strong>一条容易搞混的纪律</strong>：
+<strong>推理要开 KV cache；训练 + 梯度检查点要关。</strong>
+训练时每步都是全序列的教师强制前向，没有"复用上一步"这件事，
+cache 只会白占显存；而梯度检查点和 cache 直接冲突（<code>transformers</code> 会警告并自动关）。
+<strong>两个相反的场景，参数名却是同一个 <code>use_cache</code>。</strong></p>
+</blockquote>
+<h3 id="3.3%E3%80%80%E4%B8%80%E7%99%BE%E4%B8%87%E6%9D%A1%E5%BA%8F%E5%88%97%E7%9A%84%E5%A4%96%E6%8E%A8%EF%BC%8C%E4%BB%A5%E5%8F%8A%E5%AE%83%E7%9A%84%E8%BE%B9%E7%95%8C">3.3　一百万条序列的外推，以及它的边界<a class="anchor-link" href="#3.3%E3%80%80%E4%B8%80%E7%99%BE%E4%B8%87%E6%9D%A1%E5%BA%8F%E5%88%97%E7%9A%84%E5%A4%96%E6%8E%A8%EF%BC%8C%E4%BB%A5%E5%8F%8A%E5%AE%83%E7%9A%84%E8%BE%B9%E7%95%8C">¶</a></h3><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>吞吐</th>
+<th>100 万条</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>朴素：<code>generate(4)</code>, batch=16</td>
+<td>15.5/s</td>
+<td><strong>17.9h</strong></td>
+</tr>
+<tr>
+<td>只生成 1 个 token, batch=16</td>
+<td>15.9/s</td>
+<td>17.4h</td>
+</tr>
+<tr>
+<td>取 logits, batch=16</td>
+<td>14.2/s</td>
+<td>19.6h</td>
+</tr>
+</tbody>
+</table>
+<p><strong>本机上三种做法都是 18–20 小时，差别在 10% 以内。</strong></p>
+<blockquote>
+<p>⚠️ <strong>这个外推有两个必须说清的边界：</strong></p>
+<ol>
+<li><strong>它是一台会换页的 Mac 上的数字。</strong> A100 上绝对值会好一个数量级。</li>
+<li><strong>但优化的相对收益是同一个量级</strong> —— 因为它们省的是同样的东西
+（搬运量、重复计算、显存占用）。所以<strong>相对值可以外推，绝对值不行。</strong></li>
+</ol>
+<p>⭐ 而真正要看的结论是另一个：<strong>18 小时意味着这件事应该做成离线批处理，
+不是在线服务</strong>。18 小时的任务要考虑的是断点续跑、分片并行、失败重试 ——
+这些比再榨 10% 吞吐重要得多。</p>
+<p><strong>一百万条这个量级也排除了 Agent</strong>（11.7 §四）：
+Agent 每条要多轮前向，18 小时会变成几天。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%85%AD%E3%80%81%E6%9C%AC%E7%AB%A0%E5%B0%8F%E7%BB%93%EF%BC%88%E4%B9%9F%E6%98%AF%E7%AC%AC-10-%E7%AB%A0%E7%9A%84%E6%94%B6%E5%8F%A3%EF%BC%89">六、本章小结（也是第 10 章的收口）<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E6%9C%AC%E7%AB%A0%E5%B0%8F%E7%BB%93%EF%BC%88%E4%B9%9F%E6%98%AF%E7%AC%AC-10-%E7%AB%A0%E7%9A%84%E6%94%B6%E5%8F%A3%EF%BC%89">¶</a></h2><h3 id="6.1%E3%80%80%E8%BF%99%E4%B8%80%E8%8A%82%E7%9A%84%E8%A6%81%E7%82%B9">6.1　这一节的要点<a class="anchor-link" href="#6.1%E3%80%80%E8%BF%99%E4%B8%80%E8%8A%82%E7%9A%84%E8%A6%81%E7%82%B9">¶</a></h3><table>
+<thead>
+<tr>
+<th></th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>⭐⭐ <strong>固定选项的打分任务，别用 <code>generate</code>，直接比 logit</strong> —— 但⚠️<strong>理由不是速度</strong>。本节实测它反而慢 0.9 倍；它换来的是<strong>解析失败率恒为 0</strong> 和<strong>一个概率</strong>（9.5 实测 AUC 0.8553）。答案是多 token 时，速度优势才出现</td>
+</tr>
+<tr>
+<td>2</td>
+<td>⭐ 推理瓶颈通常是<strong>显存带宽</strong>而不是算力 → <strong>攒批</strong>。离线打分能开多大开多大</td>
+</tr>
+<tr>
+<td>3</td>
+<td>⭐ <code>logits_to_keep=1</code> —— 全部位置的 logits 是 <code>(B, T, 151936)</code>，而你只要 1/T</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>推理要开 KV cache，训练 + 梯度检查点要关</strong> —— 两个相反的场景，别搞混</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>GQA 的主要动机是压 KV cache</strong>。Qwen2.5-0.5B 的 2 个 KV 头 vs 14 个 Q 头 = KV cache 小 7 倍</td>
+</tr>
+<tr>
+<td>6</td>
+<td>⚠️ 量化改变了模型的数值，<strong>必须重测下游指标</strong>。"量化不影响效果"是假设不是前提</td>
+</tr>
+<tr>
+<td>7</td>
+<td>⭐ 大量共享前缀的打分任务（我们正是）→ <strong>prefix caching</strong>（vLLM / SGLang），本节算出约 20% 的免费节省</td>
+</tr>
+</tbody>
+</table>
+<h3 id="6.2%E3%80%80%E7%AC%AC-10-%E7%AB%A0%E7%9A%84%E5%85%AB%E6%9D%A1">6.2　第 10 章的八条<a class="anchor-link" href="#6.2%E3%80%80%E7%AC%AC-10-%E7%AB%A0%E7%9A%84%E5%85%AB%E6%9D%A1">¶</a></h3><table>
+<thead>
+<tr>
+<th>节</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10.1</td>
+<td>显存四项（权重/梯度/优化器/激活），<strong>省显存按代价从小到大试，多卡是最后一步</strong></td>
+</tr>
+<tr>
+<td>10.2</td>
+<td>⭐ <strong>先算显存需求，再选并行策略</strong>；通信越频繁放在带宽越高的层；<strong>本课程这个任务不需要任何分布式技术</strong></td>
+</tr>
+<tr>
+<td>10.3</td>
+<td><strong>ZeRO-1/2 的通信量和 DDP 一样（几乎白送）</strong>，ZeRO-3 要 1.5 倍；⭐ 一定要验证分片生效</td>
+</tr>
+<tr>
+<td>10.4</td>
+<td>⭐ <strong>用 Trainer 的脚本改 0 行代码就能上多卡</strong>；手写循环改 5 处；FSDP 的那个类名填错不报错</td>
+</tr>
+<tr>
+<td>10.5</td>
+<td>⭐ <strong>分词器是一种并行策略</strong>；新 embedding 用子词平均初始化；<strong>换了分词器只有 bits/字符可比</strong></td>
+</tr>
+<tr>
+<td>10.6</td>
+<td>⭐⭐ <strong>灾难性遗忘是可以测的</strong>；<code>modules_to_save</code> 不加则新 token 永远是噪声；<strong>replay 比例是产品决策</strong></td>
+</tr>
+<tr>
+<td>10.7</td>
+<td>⭐ 完整三段式的成本中心是持续预训练；<strong>这一章的产出是工程判断，不是分数</strong></td>
+</tr>
+<tr>
+<td>10.8</td>
+<td>⭐⭐ <strong>别生成，比 logit</strong>；攒批；只要最后一个位置的 logits</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐⭐ <strong>如果第 10 章只记一句：</strong>
+<strong>先算账，再动手 —— 而这一章的每一笔账都有公式。</strong></p>
+<p>四章连起来看：
+| 章 | 问的是 |
+|---|---|
+| 7 | 这个数字能不能相信 |
+| 8 | 这个数字的来源靠不靠得住 |
+| 9 | 换范式之后，纪律还适用吗 |
+| 10 | <strong>这套工程值不值得做</strong> |</p>
+</blockquote>
+<p><strong>下一章：第 11 章　对齐与推理模型</strong>（<code>11-alignment/</code>）——
+SFT 只是对齐的第一步。DPO、RLHF、推理模型从哪来。</p>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../10-scaling__10-8.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="10-scaling__10.7-large-sft.html">← 10.7　把这一章串起来：扩词表之后再做指令微调</a>
+<a class="next" href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

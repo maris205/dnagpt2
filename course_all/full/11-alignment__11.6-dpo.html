@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11.6　DPO 偏好优化：把序列设计变成偏好问题 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../11-alignment__11-6.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a class="active" href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 11 章　对齐与推理模型 / 11.6　DPO 偏好优化：把序列设计变成偏好问题</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="11.6%E3%80%80DPO-%E5%81%8F%E5%A5%BD%E4%BC%98%E5%8C%96%EF%BC%9A%E6%8A%8A%E5%BA%8F%E5%88%97%E8%AE%BE%E8%AE%A1%E5%8F%98%E6%88%90%E5%81%8F%E5%A5%BD%E9%97%AE%E9%A2%98">11.6　DPO 偏好优化：把序列设计变成偏好问题<a class="anchor-link" href="#11.6%E3%80%80DPO-%E5%81%8F%E5%A5%BD%E4%BC%98%E5%8C%96%EF%BC%9A%E6%8A%8A%E5%BA%8F%E5%88%97%E8%AE%BE%E8%AE%A1%E5%8F%98%E6%88%90%E5%81%8F%E5%A5%BD%E9%97%AE%E9%A2%98">¶</a></h1><blockquote>
+<p>HF 课程无对应节，本课程新增。</p>
+</blockquote>
+<p>11.2 节训了奖励模型，11.5 节用程序当奖励跑了 GRPO。这一节走第三条路：</p>
+<blockquote>
+<p><strong>DPO（Direct Preference Optimization）：不训奖励模型，也不做在线采样，
+直接用偏好对去改策略。</strong></p>
+</blockquote>
+<p>而这一节真正想展示的是一个<strong>生物领域特别值钱的用法</strong>：</p>
+<blockquote>
+<p>⭐⭐ <strong>序列设计</strong>是一个天然的偏好问题。
+"这段序列比那段更接近目标 GC 含量" —— 一行代码就能判断，
+而"生成一段满足约束的序列"<strong>没有唯一正确答案</strong>。
+这种"<strong>有好坏、无标答</strong>"的任务，正是偏好优化的主场，而 SFT 在这里很别扭。</p>
+</blockquote>
+<h2 id="%E8%BF%99%E4%B8%80%E8%8A%82%E7%9A%84%E5%9B%9B%E4%BB%B6%E4%BA%8B">这一节的四件事<a class="anchor-link" href="#%E8%BF%99%E4%B8%80%E8%8A%82%E7%9A%84%E5%9B%9B%E4%BB%B6%E4%BA%8B">¶</a></h2><ol>
+<li>DPO 的损失是怎么从 RLHF 的目标<strong>推</strong>出来的（不是另发明的，是同一个目标的闭式解）；</li>
+<li>用程序裁判<strong>自动造</strong>偏好数据 —— 不需要人标；</li>
+<li>⚠️ DPO 的头号坑：<strong>chosen 和 rejected 的概率可以一起下降</strong>；</li>
+<li>DPO 和 GRPO 的选择判据。</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%B8%80%E3%80%81DPO-%E7%9A%84%E6%8E%A8%E5%AF%BC%EF%BC%9A%E4%B8%89%E6%AD%A5%EF%BC%8C%E6%B2%A1%E6%9C%89%E6%96%B0%E5%81%87%E8%AE%BE">一、DPO 的推导：三步，没有新假设<a class="anchor-link" href="#%E4%B8%80%E3%80%81DPO-%E7%9A%84%E6%8E%A8%E5%AF%BC%EF%BC%9A%E4%B8%89%E6%AD%A5%EF%BC%8C%E6%B2%A1%E6%9C%89%E6%96%B0%E5%81%87%E8%AE%BE">¶</a></h2><p><strong>第一步：写出 RLHF 第 ③ 段真正在优化的目标</strong>（带 KL 约束的奖励最大化）</p>
+<p>$$
+\max_{\pi}\ \mathbb{E}_{x,\,y\sim\pi}\big[r(x,y)\big]
+\;-\;\beta\,\mathbb{D}_{\mathrm{KL}}\big[\pi(\cdot\mid x)\,\Vert\,\pi_{\text{ref}}(\cdot\mid x)\big]
+$$</p>
+<p><strong>第二步：这个目标有闭式最优解。</strong> 对每个 $x$ 做变分，得到</p>
+<p>$$
+\pi^{*}(y\mid x)=\frac{1}{Z(x)}\,\pi_{\text{ref}}(y\mid x)\exp\!\Big(\frac{r(x,y)}{\beta}\Big)
+$$</p>
+<p>把它反解出奖励：</p>
+<p>$$
+r(x,y)=\beta\log\frac{\pi^{*}(y\mid x)}{\pi_{\text{ref}}(y\mid x)}+\beta\log Z(x)
+$$</p>
+<blockquote>
+<p>⭐ <strong>这一行是 DPO 的全部魔法</strong>：奖励<strong>不需要单独训</strong>，
+它可以用"策略相对参考模型的对数概率比"表示出来。
+11.2 节那个独立的奖励模型，在这里变成了策略自己的一个函数。</p>
+</blockquote>
+<p><strong>第三步：代进 Bradley-Terry。</strong> 11.2 节的偏好概率是</p>
+<p>$$
+P(y_w \succ y_l)=\sigma\big(r(x,y_w)-r(x,y_l)\big)
+$$</p>
+<p>把第二步的 $r$ 代进去，<strong>$\beta\log Z(x)$ 在相减时直接消掉</strong>（它只依赖 $x$），于是</p>
+<p>$$
+\boxed{\ \mathcal{L}_{\text{DPO}}=-\,\mathbb{E}\left[\log\sigma\!\left(
+\beta\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\text{ref}}(y_w\mid x)}
+-\beta\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\text{ref}}(y_l\mid x)}\right)\right]\ }
+$$</p>
+<p>这个损失<strong>只需要四个对数概率</strong>，全部可以用一次前向算出来。
+不需要采样，不需要奖励模型，不需要 critic。</p>
+<h3 id="%E6%8B%AC%E5%8F%B7%E9%87%8C%E9%82%A3%E4%B8%AA%E9%87%8F%E6%9C%89%E5%90%8D%E5%AD%97%EF%BC%9A%E9%9A%90%E5%BC%8F%E5%A5%96%E5%8A%B1">括号里那个量有名字：隐式奖励<a class="anchor-link" href="#%E6%8B%AC%E5%8F%B7%E9%87%8C%E9%82%A3%E4%B8%AA%E9%87%8F%E6%9C%89%E5%90%8D%E5%AD%97%EF%BC%9A%E9%9A%90%E5%BC%8F%E5%A5%96%E5%8A%B1">¶</a></h3><p>$$
+\hat r_\theta(x,y) \;=\; \beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\text{ref}}(y\mid x)}
+$$</p>
+<p>TRL 的日志里就有它：<code>rewards/chosen</code>、<code>rewards/rejected</code>、<code>rewards/margins</code>。
+<strong>这三个数是诊断 DPO 唯一可靠的工具</strong>，第四部分会用它们抓那个坑。</p>
+<h3 id="%E4%B8%89%E7%A7%8D%E6%96%B9%E6%B3%95%E5%B9%B6%E6%8E%92">三种方法并排<a class="anchor-link" href="#%E4%B8%89%E7%A7%8D%E6%96%B9%E6%B3%95%E5%B9%B6%E6%8E%92">¶</a></h3><table>
+<thead>
+<tr>
+<th></th>
+<th>要不要奖励模型</th>
+<th>要不要在线采样</th>
+<th>要不要参考模型</th>
+<th>成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PPO（11.2）</td>
+<td>要</td>
+<td>要</td>
+<td>要 + critic</td>
+<td>最高</td>
+</tr>
+<tr>
+<td>GRPO（11.5）</td>
+<td>不要（程序判定）</td>
+<td><strong>要</strong></td>
+<td>$\beta&gt;0$ 时要</td>
+<td>高（生成是大头）</td>
+</tr>
+<tr>
+<td><strong>DPO（本节）</strong></td>
+<td><strong>不要</strong></td>
+<td><strong>不要（离线）</strong></td>
+<td>要（或预计算）</td>
+<td><strong>最低</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>DPO 便宜的代价是"离线"</strong>：偏好数据一旦采好就固定了，
+而策略在训练中会漂离采样时的分布 —— 数据会<strong>过期</strong>。
+这是 DPO 最本质的局限，第五部分会讲它的后果和缓解办法。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c003"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%BA%8C%E3%80%81%E7%94%A8%E7%A8%8B%E5%BA%8F%E8%A3%81%E5%88%A4%E8%87%AA%E5%8A%A8%E9%80%A0%E5%81%8F%E5%A5%BD%E6%95%B0%E6%8D%AE%EF%BC%9A%E5%BA%8F%E5%88%97%E8%AE%BE%E8%AE%A1%E4%BB%BB%E5%8A%A1">二、用程序裁判自动造偏好数据：序列设计任务<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E7%94%A8%E7%A8%8B%E5%BA%8F%E8%A3%81%E5%88%A4%E8%87%AA%E5%8A%A8%E9%80%A0%E5%81%8F%E5%A5%BD%E6%95%B0%E6%8D%AE%EF%BC%9A%E5%BA%8F%E5%88%97%E8%AE%BE%E8%AE%A1%E4%BB%BB%E5%8A%A1">¶</a></h2><h3 id="%E4%BB%BB%E5%8A%A1">任务<a class="anchor-link" href="#%E4%BB%BB%E5%8A%A1">¶</a></h3><blockquote>
+<p>"请生成一段长度为 30 的 DNA 序列，GC 含量尽量接近 50%。只输出序列。"</p>
+</blockquote>
+<p><strong>这个任务的三个性质，决定了它适合 DPO 而不适合 SFT：</strong></p>
+<table>
+<thead>
+<tr>
+<th>性质</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>答案<strong>不唯一</strong>（$4^{30}$ 条序列里一大把满足约束）</td>
+<td>SFT 给一条标答，等于教模型记一条特定序列 —— 学到的是记忆，不是约束</td>
+</tr>
+<tr>
+<td>好坏<strong>可排序</strong>（$\lvert\mathrm{GC}-50\rvert$ 越小越好）</td>
+<td>天然的偏好信号</td>
+</tr>
+<tr>
+<td>判定<strong>免费</strong>（一行代码）</td>
+<td>不需要人标，可以造任意多对</td>
+</tr>
+</tbody>
+</table>
+<h3 id="%E9%80%A0%E6%95%B0%E6%8D%AE%E7%9A%84%E6%B5%81%E7%A8%8B">造数据的流程<a class="anchor-link" href="#%E9%80%A0%E6%95%B0%E6%8D%AE%E7%9A%84%E6%B5%81%E7%A8%8B">¶</a></h3><pre><code>从底座采 K 条 → 程序打分 → 同一提示内取(最好, 最差)组成一对 → DPO
+</code></pre>
+<p><strong>注意这个流程和 11.5 §六 拒绝采样的区别</strong>：
+拒绝采样<strong>丢掉</strong>差样本，DPO <strong>用上</strong>差样本（它需要成对的对比）。
+在"没有绝对正确答案、只有好坏"的任务上，差样本携带的信息恰恰很重要 ——
+它告诉模型"不要往这个方向走"。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c004">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="o">,</span><span class="w"> </span><span class="nn">torch</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"."</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">verify_task</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">V</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+
+<span class="n">MODEL</span> <span class="o">=</span> <span class="s2">"Qwen/Qwen2.5-0.5B-Instruct"</span>
+<span class="n">DEV</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+       <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+<span class="n">tk</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">MODEL</span><span class="p">);</span> <span class="n">tk</span><span class="o">.</span><span class="n">padding_side</span> <span class="o">=</span> <span class="s2">"left"</span>
+<span class="n">base</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">MODEL</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span><span class="p">,</span> <span class="n">attn_implementation</span><span class="o">=</span><span class="s2">"eager"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+
+<span class="n">SEQ_LEN</span><span class="p">,</span> <span class="n">TARGET_GC</span> <span class="o">=</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">50</span>
+<span class="n">SYS</span> <span class="o">=</span> <span class="s2">"你是生物信息学助手。只输出 DNA 序列本身，不要任何解释。"</span>
+<span class="n">PROMPT</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"请生成一段长度为 </span><span class="si">{</span><span class="n">SEQ_LEN</span><span class="si">}</span><span class="s2"> 的 DNA 序列（只含 A/T/C/G），"</span>
+          <span class="sa">f</span><span class="s2">"GC 含量尽量接近 </span><span class="si">{</span><span class="n">TARGET_GC</span><span class="si">}</span><span class="s2">%。只输出序列。"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">extract_seq</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""从输出里抽出 DNA 序列。注意：模型常常长度不对、或夹着解释。"""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[ATCGatcg]{8,}"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="nb">len</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="k">if</span> <span class="n">m</span> <span class="k">else</span> <span class="kc">None</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">design_score</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">TARGET_GC</span><span class="p">,</span> <span class="n">want_len</span><span class="o">=</span><span class="n">SEQ_LEN</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""程序裁判：GC 偏差 + 长度偏差。分数越高越好，范围约 [0, 1]。"""</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">extract_seq</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">s</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="n">gc</span> <span class="o">=</span> <span class="mi">100</span> <span class="o">*</span> <span class="nb">sum</span><span class="p">(</span><span class="n">c</span> <span class="ow">in</span> <span class="s2">"GC"</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">s</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+    <span class="n">gc_term</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="nb">abs</span><span class="p">(</span><span class="n">gc</span> <span class="o">-</span> <span class="n">target</span><span class="p">)</span> <span class="o">/</span> <span class="mi">50</span><span class="p">)</span>       <span class="c1"># 偏 50 个百分点就归零</span>
+    <span class="n">len_term</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">-</span> <span class="n">want_len</span><span class="p">)</span> <span class="o">/</span> <span class="n">want_len</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mf">0.7</span> <span class="o">*</span> <span class="n">gc_term</span> <span class="o">+</span> <span class="mf">0.3</span> <span class="o">*</span> <span class="n">len_term</span><span class="p">,</span> <span class="n">gc</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+
+<span class="c1"># ---------- 从底座采样</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sample_designs</span><span class="p">(</span><span class="n">n_prompt</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">mx</span><span class="o">=</span><span class="mi">64</span><span class="p">):</span>
+    <span class="n">texts</span> <span class="o">=</span> <span class="p">[</span><span class="n">tk</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span>
+                <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">SYS</span><span class="p">},</span>
+                 <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">PROMPT</span><span class="p">}],</span>
+                <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">add_generation_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span> <span class="o">*</span> <span class="n">n_prompt</span>
+    <span class="n">enc</span> <span class="o">=</span> <span class="n">tk</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">DEV</span><span class="p">)</span>
+    <span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+        <span class="n">o</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">enc</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">top_p</span><span class="o">=</span><span class="mf">0.98</span><span class="p">,</span>
+                          <span class="n">num_return_sequences</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="n">mx</span><span class="p">,</span>
+                          <span class="n">pad_token_id</span><span class="o">=</span><span class="n">tk</span><span class="o">.</span><span class="n">pad_token_id</span><span class="p">)</span>
+    <span class="n">dec</span> <span class="o">=</span> <span class="n">tk</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">o</span><span class="p">[:,</span> <span class="n">enc</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]:],</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">dec</span><span class="p">[</span><span class="n">i</span><span class="o">*</span><span class="n">k</span><span class="p">:(</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span><span class="o">*</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_prompt</span><span class="p">)]</span>
+
+<span class="n">groups</span> <span class="o">=</span> <span class="n">sample_designs</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"底座原始输出（看看它到底会不会按约束生成）:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">][:</span><span class="mi">4</span><span class="p">]:</span>
+    <span class="n">sc</span><span class="p">,</span> <span class="n">gc</span><span class="p">,</span> <span class="n">L</span> <span class="o">=</span> <span class="n">design_score</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  得分 </span><span class="si">{</span><span class="n">sc</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  GC </span><span class="si">{</span><span class="n">gc</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">gc</span><span class="w"> </span><span class="ow">is</span><span class="w"> </span><span class="kc">None</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="nb">round</span><span class="p">(</span><span class="n">gc</span><span class="p">,</span><span class="mi">1</span><span class="p">)</span><span class="si">}</span><span class="s2">%  长度 </span><span class="si">{</span><span class="n">L</span><span class="si">}</span><span class="s2">  &gt;&gt;&gt; </span><span class="si">{</span><span class="n">c</span><span class="p">[:</span><span class="mi">70</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">flat</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">groups</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">g</span><span class="p">]</span>
+<span class="n">sc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">design_score</span><span class="p">(</span><span class="n">c</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">flat</span><span class="p">])</span>
+<span class="n">gcs</span> <span class="o">=</span> <span class="p">[</span><span class="n">design_score</span><span class="p">(</span><span class="n">c</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">flat</span><span class="p">]</span>
+<span class="n">gcs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">g</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">gcs</span> <span class="k">if</span> <span class="n">g</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">])</span>
+<span class="n">lens</span> <span class="o">=</span> <span class="p">[</span><span class="n">design_score</span><span class="p">(</span><span class="n">c</span><span class="p">)[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">flat</span><span class="p">]</span>
+<span class="n">lens</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">l</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">lens</span> <span class="k">if</span> <span class="n">l</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">底座基线（</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">flat</span><span class="p">)</span><span class="si">}</span><span class="s2"> 条）: 平均得分 </span><span class="si">{</span><span class="n">sc</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span>
+      <span class="sa">f</span><span class="s2">" | 能抽出序列的比例 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">gcs</span><span class="p">)</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">flat</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  GC 含量: 均值 </span><span class="si">{</span><span class="n">gcs</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">%  标准差 </span><span class="si">{</span><span class="n">gcs</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">  "</span>
+      <span class="sa">f</span><span class="s2">"|GC-50| 平均 </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">gcs</span><span class="o">-</span><span class="mi">50</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  长度:     均值 </span><span class="si">{</span><span class="n">lens</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">  标准差 </span><span class="si">{</span><span class="n">lens</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">  "</span>
+      <span class="sa">f</span><span class="s2">"（要求 </span><span class="si">{</span><span class="n">SEQ_LEN</span><span class="si">}</span><span class="s2">，命中 </span><span class="si">{</span><span class="p">(</span><span class="n">lens</span><span class="o">==</span><span class="n">SEQ_LEN</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">）"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c005"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="2.1%E3%80%80%E2%AD%90%E2%AD%90-%E5%AE%9E%E6%B5%8B%EF%BC%9A%E5%BA%95%E5%BA%A7%E7%9A%84%E5%9F%BA%E7%BA%BF%E6%8F%AD%E7%A9%BF%E4%BA%86%E6%88%91%E8%AE%BE%E8%AE%A1%E7%9A%84%E8%BF%99%E4%B8%AA%E4%BB%BB%E5%8A%A1">2.1　⭐⭐ 实测：底座的基线揭穿了我设计的这个任务<a class="anchor-link" href="#2.1%E3%80%80%E2%AD%90%E2%AD%90-%E5%AE%9E%E6%B5%8B%EF%BC%9A%E5%BA%95%E5%BA%A7%E7%9A%84%E5%9F%BA%E7%BA%BF%E6%8F%AD%E7%A9%BF%E4%BA%86%E6%88%91%E8%AE%BE%E8%AE%A1%E7%9A%84%E8%BF%99%E4%B8%AA%E4%BB%BB%E5%8A%A1">¶</a></h3><p>先看底座在 64 条上的表现：</p>
+<pre><code>底座基线（64 条）: 平均得分 0.665 | 能抽出序列的比例 0.984
+  GC 含量: 均值 46.8%  标准差 6.0  |GC-50| 平均 5.3
+  长度:     均值 83.8  标准差 41.7  （要求 30，命中 0.016）
+</code></pre>
+<p><strong>两个分项的难度完全不对等，而我把权重配反了。</strong></p>
+<table>
+<thead>
+<tr>
+<th>分项</th>
+<th>权重</th>
+<th>底座分数</th>
+<th>还剩多少空间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GC 接近 50%</td>
+<td><strong>0.7</strong></td>
+<td><strong>0.915</strong></td>
+<td>0.085</td>
+</tr>
+<tr>
+<td>长度等于 30</td>
+<td>0.3</td>
+<td><strong>0.148</strong></td>
+<td>0.852</td>
+</tr>
+</tbody>
+</table>
+<h4 id="%E4%B8%BA%E4%BB%80%E4%B9%88-GC-%E8%BF%99%E4%B8%80%E9%A1%B9%E5%87%A0%E4%B9%8E%E6%98%AF%E5%85%8D%E8%B4%B9%E7%9A%84">为什么 GC 这一项几乎是免费的<a class="anchor-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88-GC-%E8%BF%99%E4%B8%80%E9%A1%B9%E5%87%A0%E4%B9%8E%E6%98%AF%E5%85%8D%E8%B4%B9%E7%9A%84">¶</a></h4><p>因为<strong>随机 DNA 的 GC 含量天然就在 50% 附近</strong>。
+底座连提示都没听懂（长度命中率 0.016），但它吐出来的碱基串
+GC 含量均值 46.8%、离 50 只差 5.3 个点 —— 这不是它"学会了控制 GC"，
+是四种碱基等概率乱吐的必然结果（期望 50%，标准差 $\approx 100\sqrt{0.25/L}$，
+L≈84 时约 5.5 —— <strong>实测标准差 6.0，和纯随机吻合</strong>）。</p>
+<p><strong>所以这个任务有 70% 的权重压在一个"什么都不做就有 0.915 分"的子任务上。</strong></p>
+<blockquote>
+<p>⭐⭐ <strong>这是本课程第二次在"我自己造的任务"上栽同一个跟头。</strong>
+11.1 节是漏了常数基线；这里是<strong>算了基线，但没有拆到分项上</strong>。</p>
+<p>整体得分 0.665 看起来是个"有提升空间"的中等分数，
+完全掩盖了"0.7 的权重已经饱和、0.3 的权重才是真任务"这件事。</p>
+<p><strong>纪律：复合指标必须把每个分项的基线分开报。</strong>
+一个加权和的基线，等于把几个难度完全不同的问题平均成一个数 ——
+而你接下来优化的方向，会被那个最容易的分项绑架。
+这和 7.9 的"分层评估"、8.4 的"κ 要和一致率一起报"是同一条。</p>
+</blockquote>
+<h4 id="%E8%BF%99%E4%BB%B6%E4%BA%8B%E7%9A%84%E5%90%8E%E6%9E%9C%EF%BC%8C%E7%AC%AC%E5%9B%9B%E8%8A%82%E4%BC%9A%E7%9C%8B%E5%88%B0">这件事的后果，第四节会看到<a class="anchor-link" href="#%E8%BF%99%E4%BB%B6%E4%BA%8B%E7%9A%84%E5%90%8E%E6%9E%9C%EF%BC%8C%E7%AC%AC%E5%9B%9B%E8%8A%82%E4%BC%9A%E7%9C%8B%E5%88%B0">¶</a></h4><p>剧透：DPO 之后长度分项从 0.148 涨到 <strong>0.511</strong>（+0.363，真的学到了），
+而 GC 分项从 0.915 掉到 <strong>0.899</strong>。
+<strong>模型在优化那个有空间的分项，并且在那个已经饱和的分项上付了代价</strong> ——
+这完全是理性的，因为复合得分就是这么定义的。</p>
+<blockquote>
+<p>💡 <strong>那这一节要不要重做一个权重对的任务？</strong> 不重做，原因有两条：</p>
+<ol>
+<li>这一节要教的是 <strong>DPO 的机制和诊断</strong>，而它全都演示到了；</li>
+<li><strong>一个被自己的权重配置带偏的例子，比一个配得刚好的例子有用得多</strong> ——
+真实项目里的复合指标（综合评分、加权 F1、业务 KPI）几乎总是这个样子。</li>
+</ol>
+<p>⭐ 但如果你要照着做自己的任务，<strong>先把每个分项的底座基线打出来</strong>，
+再决定权重。几行代码，而它决定了后面所有训练的方向。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c006">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 造偏好对：同一提示内取 (最好, 最差)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_pairs</span><span class="p">(</span><span class="n">n_prompt</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">min_gap</span><span class="o">=</span><span class="mf">0.15</span><span class="p">):</span>
+    <span class="n">gs</span> <span class="o">=</span> <span class="n">sample_designs</span><span class="p">(</span><span class="n">n_prompt</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">gs</span><span class="p">:</span>
+        <span class="n">scored</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(((</span><span class="n">design_score</span><span class="p">(</span><span class="n">c</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">g</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="o">-</span><span class="n">t</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">best</span><span class="p">,</span> <span class="n">worst</span> <span class="o">=</span> <span class="n">scored</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">scored</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">best</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">worst</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">min_gap</span><span class="p">:</span>      <span class="c1"># ⚠️ 差距太小的对别要 —— 它们是噪声</span>
+            <span class="k">continue</span>
+        <span class="n">pairs</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"prompt"</span><span class="p">:</span> <span class="n">PROMPT</span><span class="p">,</span> <span class="s2">"chosen"</span><span class="p">:</span> <span class="n">best</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()[:</span><span class="mi">120</span><span class="p">],</span>
+                      <span class="s2">"rejected"</span><span class="p">:</span> <span class="n">worst</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()[:</span><span class="mi">120</span><span class="p">],</span>
+                      <span class="s2">"gap"</span><span class="p">:</span> <span class="n">best</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">worst</span><span class="p">[</span><span class="mi">0</span><span class="p">]})</span>
+    <span class="k">return</span> <span class="n">pairs</span>
+
+<span class="n">train_pairs</span> <span class="o">=</span> <span class="n">build_pairs</span><span class="p">(</span><span class="mi">48</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"造出偏好对 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">train_pairs</span><span class="p">)</span><span class="si">}</span><span class="s2"> 对（丢掉了差距 &lt; 0.15 的）"</span><span class="p">)</span>
+<span class="n">g</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">p</span><span class="p">[</span><span class="s2">"gap"</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">train_pairs</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  偏好差距 gap: 均值 </span><span class="si">{</span><span class="n">g</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  最小 </span><span class="si">{</span><span class="n">g</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  最大 </span><span class="si">{</span><span class="n">g</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">一对样本:"</span><span class="p">)</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">train_pairs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  chosen  :"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="s2">"chosen"</span><span class="p">][:</span><span class="mi">80</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  rejected:"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="s2">"rejected"</span><span class="p">][:</span><span class="mi">80</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  gap     :"</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="s2">"gap"</span><span class="p">],</span> <span class="mi">3</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">⚠️ **`min_gap` 这个门槛不是调参，是数据质量控制。**</span>
+<span class="s2">两条分数几乎一样的输出被标成"一个好一个坏"，就是**标签噪声** ——</span>
+<span class="s2">第 8.1 节量过标签噪声的代价（MCC 按 (1-2p) 线性缩水）。</span>
+<span class="s2">偏好数据里这种噪声的来源就是"把平手判成胜负"。</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c007"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%B8%89%E3%80%81%E7%94%A8-TRL-%E7%9A%84-DPOTrainer-%E8%AE%AD">三、用 TRL 的 DPOTrainer 训<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E7%94%A8-TRL-%E7%9A%84-DPOTrainer-%E8%AE%AD">¶</a></h2><p>关键参数：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>本节取值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>beta</code></td>
+<td>0.1（默认）</td>
+<td><strong>不是学习率</strong>。它是 KL 的强度：越大越贴着参考模型，越小越敢改</td>
+</tr>
+<tr>
+<td><code>loss_type</code></td>
+<td><code>"sigmoid"</code>（原始 DPO）</td>
+<td>还有 <code>ipo</code>/<code>hinge</code>/<code>kto_pair</code> 等变体</td>
+</tr>
+<tr>
+<td><code>max_length</code> / <code>max_prompt_length</code></td>
+<td>256 / 128</td>
+<td>超了会被截断，<strong>截断会悄悄改变偏好对</strong> ⚠️</td>
+</tr>
+<tr>
+<td><code>ref_model</code></td>
+<td>不传</td>
+<td>用 LoRA 时，禁用适配器就是参考模型 —— <strong>省一份显存</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>LoRA + DPO 有个漂亮的性质</strong>：
+参考模型 $\pi_{\text{ref}}$ 就是"关掉适配器的自己"。
+所以 DPO 用 LoRA 时<strong>只需要一份权重</strong>，而不是两份。TRL 会自动这么做。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">trl</span><span class="w"> </span><span class="kn">import</span> <span class="n">DPOTrainer</span><span class="p">,</span> <span class="n">DPOConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">peft</span><span class="w"> </span><span class="kn">import</span> <span class="n">LoraConfig</span>
+
+<span class="n">policy</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">MODEL</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span><span class="p">,</span> <span class="n">attn_implementation</span><span class="o">=</span><span class="s2">"eager"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">to_ds</span><span class="p">(</span><span class="n">pairs</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_list</span><span class="p">([{</span>
+        <span class="s2">"prompt"</span><span class="p">:</span>   <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">SYS</span><span class="p">},</span>
+                     <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span>   <span class="s2">"content"</span><span class="p">:</span> <span class="n">p</span><span class="p">[</span><span class="s2">"prompt"</span><span class="p">]}],</span>
+        <span class="s2">"chosen"</span><span class="p">:</span>   <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">p</span><span class="p">[</span><span class="s2">"chosen"</span><span class="p">]}],</span>
+        <span class="s2">"rejected"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">p</span><span class="p">[</span><span class="s2">"rejected"</span><span class="p">]}],</span>
+    <span class="p">}</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">])</span>
+
+<span class="n">dpo_cfg</span> <span class="o">=</span> <span class="n">DPOConfig</span><span class="p">(</span>
+    <span class="n">output_dir</span><span class="o">=</span><span class="s2">"dpo_out"</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">loss_type</span><span class="o">=</span><span class="s2">"sigmoid"</span><span class="p">,</span>
+    <span class="n">max_length</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span> <span class="n">max_prompt_length</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+    <span class="n">per_device_train_batch_size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">gradient_accumulation_steps</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="n">num_train_epochs</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">learning_rate</span><span class="o">=</span><span class="mf">5e-5</span><span class="p">,</span>
+    <span class="n">logging_steps</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">report_to</span><span class="o">=</span><span class="p">[],</span> <span class="n">bf16</span><span class="o">=</span><span class="p">(</span><span class="n">DEV</span> <span class="o">!=</span> <span class="s2">"cpu"</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">dpo_tr</span> <span class="o">=</span> <span class="n">DPOTrainer</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">policy</span><span class="p">,</span> <span class="n">ref_model</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>           <span class="c1"># ← LoRA 时参考模型 = 关掉适配器的自己</span>
+    <span class="n">args</span><span class="o">=</span><span class="n">dpo_cfg</span><span class="p">,</span> <span class="n">train_dataset</span><span class="o">=</span><span class="n">to_ds</span><span class="p">(</span><span class="n">train_pairs</span><span class="p">),</span> <span class="n">processing_class</span><span class="o">=</span><span class="n">tk</span><span class="p">,</span>
+    <span class="n">peft_config</span><span class="o">=</span><span class="n">LoraConfig</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">lora_alpha</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">target_modules</span><span class="o">=</span><span class="s2">"all-linear"</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">dpo_res</span> <span class="o">=</span> <span class="n">dpo_tr</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"train_loss:"</span><span class="p">,</span> <span class="n">dpo_res</span><span class="o">.</span><span class="n">training_loss</span><span class="p">)</span>
+
+<span class="c1"># ---------- 把日志里的隐式奖励三件套拉出来</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="n">hist</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">dpo_tr</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">log_history</span><span class="p">)</span>
+<span class="n">cols</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"step"</span><span class="p">,</span> <span class="s2">"loss"</span><span class="p">,</span> <span class="s2">"rewards/chosen"</span><span class="p">,</span> <span class="s2">"rewards/rejected"</span><span class="p">,</span>
+                    <span class="s2">"rewards/margins"</span><span class="p">,</span> <span class="s2">"rewards/accuracies"</span><span class="p">,</span>
+                    <span class="s2">"logps/chosen"</span><span class="p">,</span> <span class="s2">"logps/rejected"</span><span class="p">]</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">hist</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">训练日志（DPO 的诊断全在这几列里）:"</span><span class="p">)</span>
+<span class="c1"># ⚠️ 训练结束那一行只有汇总字段，其余列是 NaN，先去掉再看</span>
+<span class="n">log</span> <span class="o">=</span> <span class="n">hist</span><span class="p">[</span><span class="n">cols</span><span class="p">]</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cols</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"rewards/"</span><span class="p">)],</span> <span class="n">how</span><span class="o">=</span><span class="s2">"all"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">log</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E5%9B%9B%E3%80%81%E2%9A%A0%EF%B8%8F-DPO-%E7%9A%84%E5%A4%B4%E5%8F%B7%E5%9D%91%EF%BC%9A%E4%B8%A4%E8%BE%B9%E4%B8%80%E8%B5%B7%E5%BE%80%E4%B8%8B%E6%8E%89">四、⚠️ DPO 的头号坑：两边一起往下掉<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E2%9A%A0%EF%B8%8F-DPO-%E7%9A%84%E5%A4%B4%E5%8F%B7%E5%9D%91%EF%BC%9A%E4%B8%A4%E8%BE%B9%E4%B8%80%E8%B5%B7%E5%BE%80%E4%B8%8B%E6%8E%89">¶</a></h2><p>看损失就能看出来：</p>
+<p>$$
+\mathcal{L}=-\log\sigma(\hat r_w-\hat r_l)
+$$</p>
+<p><strong>它只管差值 $\hat r_w-\hat r_l$ 变大，完全不管两者的绝对值。</strong>
+所以有一条损失下降得很快的捷径：</p>
+<blockquote>
+<p><strong>把 rejected 的概率压得非常低，同时也把 chosen 的概率压低一点点。</strong>
+差值变大了，损失降了 —— 但模型对<strong>两种输出都变得更不情愿生成</strong>。</p>
+</blockquote>
+<p>后果是模型整体变得保守、输出变短变怪，而 <code>rewards/accuracies</code> 一片大好。
+<strong>这是 DPO 在实践中最常见的失败，而且默认的日志不会报警。</strong></p>
+<h3 id="%E6%80%8E%E4%B9%88%E8%AF%8A%E6%96%AD%EF%BC%9A%E7%9B%AF%E4%B8%89%E4%B8%AA%E9%87%8F">怎么诊断：盯三个量<a class="anchor-link" href="#%E6%80%8E%E4%B9%88%E8%AF%8A%E6%96%AD%EF%BC%9A%E7%9B%AF%E4%B8%89%E4%B8%AA%E9%87%8F">¶</a></h3><table>
+<thead>
+<tr>
+<th>量</th>
+<th>健康</th>
+<th>有问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rewards/margins</code></td>
+<td>上升</td>
+<td>上升（<strong>这一个永远好看，别只看它</strong>）</td>
+</tr>
+<tr>
+<td><code>rewards/chosen</code></td>
+<td><strong>≥ 0 或小幅为负</strong></td>
+<td><strong>明显持续为负</strong> ← 危险信号</td>
+</tr>
+<tr>
+<td><code>logps/chosen</code></td>
+<td>基本持平</td>
+<td>持续下降</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ 记住隐式奖励的定义：$\hat r_\theta = \beta\log\frac{\pi_\theta}{\pi_{\text{ref}}}$。
+<strong><code>rewards/chosen &lt; 0</code> 的字面意思就是"训练后的模型比训练前更不想生成这条好答案"。</strong>
+这句话一旦翻译出来，这个坑就再也不会被忽略了。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c010">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">h</span> <span class="o">=</span> <span class="n">hist</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s2">"rewards/chosen"</span><span class="p">])</span> <span class="k">if</span> <span class="s2">"rewards/chosen"</span> <span class="ow">in</span> <span class="n">hist</span><span class="o">.</span><span class="n">columns</span> <span class="k">else</span> <span class="kc">None</span>
+<span class="k">if</span> <span class="n">h</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">h</span><span class="p">):</span>
+    <span class="n">rc</span><span class="p">,</span> <span class="n">rr</span><span class="p">,</span> <span class="n">mg</span> <span class="o">=</span> <span class="n">h</span><span class="p">[</span><span class="s2">"rewards/chosen"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">h</span><span class="p">[</span><span class="s2">"rewards/rejected"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">h</span><span class="p">[</span><span class="s2">"rewards/margins"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-8s</span><span class="s2"> </span><span class="si">%14s</span><span class="s2"> </span><span class="si">%16s</span><span class="s2"> </span><span class="si">%14s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="s2">"step"</span><span class="p">,</span> <span class="s2">"rewards/chosen"</span><span class="p">,</span> <span class="s2">"rewards/rejected"</span><span class="p">,</span> <span class="s2">"margins"</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="s2">"step"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">rc</span><span class="p">,</span> <span class="n">rr</span><span class="p">,</span> <span class="n">mg</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-8.0f</span><span class="s2"> </span><span class="si">%14.4f</span><span class="s2"> </span><span class="si">%16.4f</span><span class="s2"> </span><span class="si">%14.4f</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">诊断："</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  margins  </span><span class="si">{</span><span class="n">mg</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">mg</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">   （永远好看，参考价值最低）"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  chosen   </span><span class="si">{</span><span class="n">rc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">rc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">   "</span>
+          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'⚠️ 持续为负：好答案的概率也在掉'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">rc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="o">-</span><span class="mf">0.05</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'✅ 没有明显下沉'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  rejected </span><span class="si">{</span><span class="n">rr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">rr</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="c1"># ⚠️ 这里的符号关系要算清楚，别想当然：</span>
+    <span class="c1">#    margins = chosen - rejected，所以**压低 chosen 是把 margin 往回拉的**，</span>
+    <span class="c1">#    它不是 margin 的来源。margin 的来源只有"压低 rejected"这一项。</span>
+    <span class="n">down_c</span><span class="p">,</span> <span class="n">down_r</span> <span class="o">=</span> <span class="o">-</span><span class="n">rc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="o">-</span><span class="n">rr</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>        <span class="c1"># 相对参考模型下沉了多少（正数 = 下沉）</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">  margins = chosen - rejected = </span><span class="si">{</span><span class="n">rc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2"> - (</span><span class="si">{</span><span class="n">rr</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">) "</span>
+          <span class="sa">f</span><span class="s2">"= </span><span class="si">{</span><span class="n">mg</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">down_c</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">down_r</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  → margin 的**唯一**来源是 rejected 下沉 </span><span class="si">{</span><span class="n">down_r</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  → 而 chosen 自己下沉了 </span><span class="si">{</span><span class="n">down_c</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> —— 这部分**把 margin 往回拉**，"</span>
+              <span class="sa">f</span><span class="s2">"抵消了上面那份收益的 </span><span class="si">{</span><span class="n">down_c</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">down_r</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  → 两边总位移 </span><span class="si">{</span><span class="n">down_c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">down_r</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> 里，"</span>
+              <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">down_c</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">down_c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">down_r</span><span class="p">)</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2"> 花在压低**好**答案上，是纯损失"</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">down_c</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  ✅ chosen 没有下沉（</span><span class="si">{</span><span class="n">rc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">+.4f</span><span class="si">}</span><span class="s2">），margin 完全来自压低 rejected"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"日志里没有 rewards/chosen 列 —— 换 TRL 版本时列名可能变，先打印 hist.columns 看看"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">hist</span><span class="o">.</span><span class="n">columns</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c011"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="4.1%E3%80%80%E2%AD%90%E2%AD%90-%E5%AE%9E%E6%B5%8B%EF%BC%9A%E9%A2%84%E5%88%A4%E7%9A%84%E9%82%A3%E4%B8%AA%E5%9D%91%EF%BC%8C%E5%8E%9F%E6%A0%B7%E8%B8%A9%E4%B8%AD%E4%BA%86">4.1　⭐⭐ 实测：预判的那个坑，原样踩中了<a class="anchor-link" href="#4.1%E3%80%80%E2%AD%90%E2%AD%90-%E5%AE%9E%E6%B5%8B%EF%BC%9A%E9%A2%84%E5%88%A4%E7%9A%84%E9%82%A3%E4%B8%AA%E5%9D%91%EF%BC%8C%E5%8E%9F%E6%A0%B7%E8%B8%A9%E4%B8%AD%E4%BA%86">¶</a></h3><p>训练日志（只有 44 对偏好数据，所以只有两个记录点）：</p>
+<table>
+<thead>
+<tr>
+<th>step</th>
+<th>loss</th>
+<th><code>rewards/chosen</code></th>
+<th><code>rewards/rejected</code></th>
+<th><code>margins</code></th>
+<th><code>accuracies</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>0.6407</td>
+<td><strong>−0.1638</strong></td>
+<td>−0.2852</td>
+<td>0.1213</td>
+<td>0.550</td>
+</tr>
+<tr>
+<td>10</td>
+<td>0.3131</td>
+<td><strong>−0.3259</strong></td>
+<td>−1.5605</td>
+<td><strong>1.2357</strong></td>
+<td><strong>0.972</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>只看 <code>margins</code> 和 <code>accuracies</code>，这是一次完美的训练：</strong>
+margins 翻了 10 倍，成对准确率 0.972，loss 从 0.64 掉到 0.31。</p>
+<p><strong>而 <code>rewards/chosen</code> 是负的，而且在继续变负。</strong></p>
+<h4 id="%E8%BF%99%E4%B8%AA%E8%B4%9F%E5%8F%B7%E7%9A%84%E5%AD%97%E9%9D%A2%E6%84%8F%E6%80%9D">这个负号的字面意思<a class="anchor-link" href="#%E8%BF%99%E4%B8%AA%E8%B4%9F%E5%8F%B7%E7%9A%84%E5%AD%97%E9%9D%A2%E6%84%8F%E6%80%9D">¶</a></h4><p>回看第一节推出来的隐式奖励：</p>
+<p>$$\hat r_\theta(x,y)=\beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\text{ref}}(y\mid x)}$$</p>
+<p><code>rewards/chosen</code> $&lt;0$ $\iff$ $\pi_\theta(y_w\mid x) &lt; \pi_{\text{ref}}(y_w\mid x)$
+$\iff$ <strong>训练后的模型，比训练前更不愿意生成那条"好"答案。</strong></p>
+<p>我们的训练把"好答案"的概率压低了 —— 而目标函数毫不在意，
+因为它只管 $\hat r_w - \hat r_l$ 这个<strong>差</strong>。</p>
+<h4 id="%E2%9A%A0%EF%B8%8F-%E8%BF%99%E9%87%8C%E7%9A%84%E7%AC%A6%E5%8F%B7%E5%85%B3%E7%B3%BB%E8%A6%81%E7%AE%97%E6%B8%85%E6%A5%9A%EF%BC%8C%E5%88%AB%E6%83%B3%E5%BD%93%E7%84%B6">⚠️ 这里的符号关系要算清楚，别想当然<a class="anchor-link" href="#%E2%9A%A0%EF%B8%8F-%E8%BF%99%E9%87%8C%E7%9A%84%E7%AC%A6%E5%8F%B7%E5%85%B3%E7%B3%BB%E8%A6%81%E7%AE%97%E6%B8%85%E6%A5%9A%EF%BC%8C%E5%88%AB%E6%83%B3%E5%BD%93%E7%84%B6">¶</a></h4><p>我第一版代码把它写错了，而且错得很顺口：
+"margins 的增长里有 17.3% 是靠压低 chosen 换来的"。</p>
+<p><strong>这句话是错的。</strong> 因为 $\text{margins} = \hat r_w - \hat r_l$：</p>
+<p>$$\underbrace{-0.3259}_{\hat r_w} - \underbrace{(-1.5605)}_{\hat r_l} = +1.2346$$</p>
+<p><strong>压低 chosen 让第一项更小，它是把 margin 往回拉的，不是 margin 的来源。</strong>
+margin 的来源只有一项：<strong>rejected 下沉了 1.5605。</strong></p>
+<p>正确的分解是：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rejected 下沉（想要的）</td>
+<td><strong>1.5605</strong> ← margin 的唯一来源</td>
+</tr>
+<tr>
+<td>chosen 下沉（不想要的）</td>
+<td><strong>0.3259</strong> ← 把 margin 往回拉，<strong>抵消了上面的 20.9%</strong></td>
+</tr>
+<tr>
+<td>两边总位移</td>
+<td>1.8864，其中 <strong>17.3% 花在压低好答案上，是纯损失</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>把这个错误留在正文里，因为它正是这一节在讲的那件事：</strong>
+<strong>一个只盯着"差值"的目标函数，会让你的直觉也只盯着差值</strong> ——
+连写代码的人都会顺口把"两边都在掉"说成"差值的来源之一"。
+而实际上模型做了两件事：一件是你要的（压低坏答案），
+一件是纯粹的副作用（压低好答案），<strong>后者还在拖前者的后腿。</strong></p>
+</blockquote>
+<blockquote>
+<p>⚠️⚠️ <strong>这一节的实操结论：DPO 的训练日志里，<code>margins</code> 和 <code>accuracies</code>
+是两个最漂亮、也最没有参考价值的列。</strong></p>
+<p>| 列 | 说明 |
+|---|---|
+| <code>rewards/margins</code> | <strong>几乎一定会涨</strong>，它就是被直接优化的那个量。涨了什么都不能说明 |
+| <code>rewards/accuracies</code> | 同上，而且在小数据上会迅速接近 1 |
+| ⭐ <code>rewards/chosen</code> | <strong>真正要盯的</strong>。为负 = 好答案的概率在掉 |
+| ⭐ <code>rewards/rejected</code> | 配合上一列，算出"margins 的增长里有多少是正路" |</p>
+<p>本节这个 <strong>20.9% 的抵消</strong>还算可以接受（模型确实主要在压坏答案）。
+<strong>如果 chosen 的下沉量接近甚至超过 rejected 的下沉量，意味着模型主要在
+"变得什么都不敢生成"</strong> —— 常见的后果是输出变短、变保守、开始拒答。</p>
+<p>💡 本节实测的输出总字数 <strong>112.2 → 71.2</strong>（见下一节）。
+其中一部分是我们<strong>想要</strong>的（任务要求长度 30），
+但"DPO 之后输出普遍变短"这件事本身，和这个负号是同一个来源 ——
+<strong>分不开，所以两个都要报。</strong></p>
+</blockquote>
+<h4 id="%E6%80%8E%E4%B9%88%E6%B2%BB">怎么治<a class="anchor-link" href="#%E6%80%8E%E4%B9%88%E6%B2%BB">¶</a></h4><table>
+<thead>
+<tr>
+<th>办法</th>
+<th>做法</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>⭐ <strong>加大 <code>beta</code></strong></td>
+<td>KL 约束变强，$\pi_\theta$ 被拉回 $\pi_{\text{ref}}$</td>
+<td>学得慢</td>
+</tr>
+<tr>
+<td>⭐⭐ <strong>混一点 SFT 损失</strong></td>
+<td>在 DPO 上加 $\lambda\cdot(-\log\pi_\theta(y_w))$，显式要求"好答案的概率要高"。TRL 的 <code>rpo_alpha</code> 就是这个</td>
+<td>多一个超参</td>
+</tr>
+<tr>
+<td>换 <code>loss_type</code></td>
+<td><code>"ipo"</code> 对这个问题更稳健</td>
+<td>行为不同，要重调</td>
+</tr>
+<tr>
+<td>早停</td>
+<td>盯着 <code>rewards/chosen</code> 转负就停</td>
+<td>需要人看</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>💡 <strong>为什么第二条是最推荐的：</strong> 因为它把"好答案要像"这个要求
+<strong>从差值里拿出来、变成一个绝对约束</strong>。
+Bradley-Terry 损失的尺度不确定性（第 11.2 节讲过"奖励只有相对意义"）
+在这里的表现就是这个负号 —— <strong>加一项绝对损失，就是给这个尺度钉一个锚。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c012">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 真正的检验：生成分布有没有朝目标移动</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">eval_designs</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">777</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
+    <span class="n">texts</span> <span class="o">=</span> <span class="p">[</span><span class="n">tk</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span>
+                <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">SYS</span><span class="p">},</span>
+                 <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">PROMPT</span><span class="p">}],</span>
+                <span class="n">tokenize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">add_generation_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span> <span class="o">*</span> <span class="n">n</span>
+    <span class="n">dev</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">())</span><span class="o">.</span><span class="n">device</span>      <span class="c1"># PeftModel 没有可靠的 .device</span>
+    <span class="n">enc</span> <span class="o">=</span> <span class="n">tk</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">dev</span><span class="p">)</span>
+    <span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+        <span class="n">o</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="o">**</span><span class="n">enc</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">top_p</span><span class="o">=</span><span class="mf">0.98</span><span class="p">,</span>
+                           <span class="n">num_return_sequences</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>
+                           <span class="n">pad_token_id</span><span class="o">=</span><span class="n">tk</span><span class="o">.</span><span class="n">pad_token_id</span><span class="p">)</span>
+    <span class="n">dec</span> <span class="o">=</span> <span class="n">tk</span><span class="o">.</span><span class="n">batch_decode</span><span class="p">(</span><span class="n">o</span><span class="p">[:,</span> <span class="n">enc</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]:],</span> <span class="n">skip_special_tokens</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">scored</span> <span class="o">=</span> <span class="p">[</span><span class="n">design_score</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">dec</span><span class="p">]</span>
+    <span class="n">sc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">scored</span><span class="p">])</span>
+    <span class="n">gc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">g</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">g</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">scored</span> <span class="k">if</span> <span class="n">g</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">])</span>
+    <span class="n">ln</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">l</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">scored</span> <span class="k">if</span> <span class="n">l</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">])</span>
+    <span class="c1"># ⭐ 把复合得分拆开：涨分到底来自 GC 还是来自长度？</span>
+    <span class="n">gc_term</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="nb">abs</span><span class="p">(</span><span class="n">g</span> <span class="o">-</span> <span class="n">TARGET_GC</span><span class="p">)</span><span class="o">/</span><span class="mi">50</span><span class="p">)</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">gc</span><span class="p">]))</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">gc</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">)</span>
+    <span class="n">len_term</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="nb">abs</span><span class="p">(</span><span class="n">l</span> <span class="o">-</span> <span class="n">SEQ_LEN</span><span class="p">)</span><span class="o">/</span><span class="n">SEQ_LEN</span><span class="p">)</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">ln</span><span class="p">]))</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ln</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">gc_term</span><span class="o">=</span><span class="n">gc_term</span><span class="p">,</span> <span class="n">len_term</span><span class="o">=</span><span class="n">len_term</span><span class="p">,</span>
+               <span class="n">score</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">sc</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="n">parse</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">gc</span><span class="p">)</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">dec</span><span class="p">)),</span>
+               <span class="n">gc_mean</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">gc</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">gc</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">),</span>
+               <span class="n">gc_absdev</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">gc</span><span class="o">-</span><span class="n">TARGET_GC</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">gc</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">),</span>
+               <span class="n">len_mean</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">ln</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ln</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">),</span>
+               <span class="n">chars</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">dec</span><span class="p">])),</span> <span class="n">samples</span><span class="o">=</span><span class="n">dec</span><span class="p">[:</span><span class="mi">3</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">tag</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-16s</span><span class="s2"> 得分 </span><span class="si">%.3f</span><span class="s2"> | 可解析 </span><span class="si">%.3f</span><span class="s2"> | GC 均值 </span><span class="si">%.1f%%</span><span class="s2"> | |GC-50| </span><span class="si">%.1f</span><span class="s2"> | 长度 </span><span class="si">%.1f</span><span class="s2"> | 输出字数 </span><span class="si">%.1f</span><span class="s2">"</span>
+              <span class="o">%</span> <span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="n">out</span><span class="p">[</span><span class="s2">"score"</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">"parse"</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">"gc_mean"</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">"gc_absdev"</span><span class="p">],</span>
+                 <span class="n">out</span><span class="p">[</span><span class="s2">"len_mean"</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">"chars"</span><span class="p">]))</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">dpo_tr</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+<span class="k">with</span> <span class="n">model</span><span class="o">.</span><span class="n">disable_adapter</span><span class="p">():</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">eval_designs</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s2">"DPO 之前"</span><span class="p">)</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">eval_designs</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s2">"DPO 之后"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="si">%-14s</span><span class="s2"> </span><span class="si">%10s</span><span class="s2"> </span><span class="si">%10s</span><span class="s2"> </span><span class="si">%10s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="s2">"指标"</span><span class="p">,</span> <span class="s2">"之前"</span><span class="p">,</span> <span class="s2">"之后"</span><span class="p">,</span> <span class="s2">"变化"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">good</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"score"</span><span class="p">,</span> <span class="s2">"程序得分（复合）"</span><span class="p">,</span> <span class="s2">"↑"</span><span class="p">),</span>
+                      <span class="p">(</span><span class="s2">"gc_term"</span><span class="p">,</span> <span class="s2">"└ GC 分项 (权重0.7)"</span><span class="p">,</span> <span class="s2">"↑"</span><span class="p">),</span>
+                      <span class="p">(</span><span class="s2">"len_term"</span><span class="p">,</span> <span class="s2">"└ 长度分项 (权重0.3)"</span><span class="p">,</span> <span class="s2">"↑"</span><span class="p">),</span>
+                      <span class="p">(</span><span class="s2">"gc_absdev"</span><span class="p">,</span> <span class="s2">"|GC-50| 偏差"</span><span class="p">,</span> <span class="s2">"↓"</span><span class="p">),</span>
+                      <span class="p">(</span><span class="s2">"parse"</span><span class="p">,</span> <span class="s2">"可解析比例"</span><span class="p">,</span> <span class="s2">"↑"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"len_mean"</span><span class="p">,</span> <span class="s2">"序列长度"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"→</span><span class="si">{</span><span class="n">SEQ_LEN</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+                      <span class="p">(</span><span class="s2">"chars"</span><span class="p">,</span> <span class="s2">"输出总字数"</span><span class="p">,</span> <span class="s2">"—"</span><span class="p">)]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-14s</span><span class="s2"> </span><span class="si">%10.3f</span><span class="s2"> </span><span class="si">%10.3f</span><span class="s2"> </span><span class="si">%+10.3f</span><span class="s2">   想要 </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">a</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">a</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">-</span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">good</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">DPO 之后的三条原始输出:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">a</span><span class="p">[</span><span class="s2">"samples"</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"  &gt;&gt;&gt;"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">s</span><span class="p">[:</span><span class="mi">90</span><span class="p">]))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c013"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="4.2%E3%80%80%E2%AD%90%E2%AD%90-%E7%9C%9F%E6%AD%A3%E7%9A%84%E6%A3%80%E9%AA%8C%EF%BC%9A%E7%94%9F%E6%88%90%E5%88%86%E5%B8%83%E5%8A%A8%E4%BA%86%EF%BC%8C%E4%BD%86%E5%8A%A8%E7%9A%84%E6%98%AF%E9%82%A3%E4%B8%AA%22%E6%9C%89%E7%A9%BA%E9%97%B4%22%E7%9A%84%E5%88%86%E9%A1%B9">4.2　⭐⭐ 真正的检验：生成分布动了，但动的是那个"有空间"的分项<a class="anchor-link" href="#4.2%E3%80%80%E2%AD%90%E2%AD%90-%E7%9C%9F%E6%AD%A3%E7%9A%84%E6%A3%80%E9%AA%8C%EF%BC%9A%E7%94%9F%E6%88%90%E5%88%86%E5%B8%83%E5%8A%A8%E4%BA%86%EF%BC%8C%E4%BD%86%E5%8A%A8%E7%9A%84%E6%98%AF%E9%82%A3%E4%B8%AA%22%E6%9C%89%E7%A9%BA%E9%97%B4%22%E7%9A%84%E5%88%86%E9%A1%B9">¶</a></h3><p>隐式奖励只告诉你"模型对这两条答案的相对偏好变了"。
+<strong>它不告诉你模型实际生成出来的东西变好了没有。</strong> 所以必须重新采样评一遍：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>之前</th>
+<th>之后</th>
+<th>变化</th>
+<th>想要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>程序得分（复合）</strong></td>
+<td>0.685</td>
+<td><strong>0.782</strong></td>
+<td><strong>+0.097</strong></td>
+<td>↑</td>
+</tr>
+<tr>
+<td>└ GC 分项（权重 0.7）</td>
+<td>0.915</td>
+<td><strong>0.899</strong></td>
+<td><strong>−0.017</strong></td>
+<td>↑</td>
+</tr>
+<tr>
+<td>└ 长度分项（权重 0.3）</td>
+<td>0.148</td>
+<td><strong>0.511</strong></td>
+<td><strong>+0.363</strong></td>
+<td>↑</td>
+</tr>
+<tr>
+<td>|GC−50| 偏差</td>
+<td>4.229</td>
+<td>5.059</td>
+<td>+0.830</td>
+<td>↓</td>
+</tr>
+<tr>
+<td>可解析比例</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>±0.000</td>
+<td>↑</td>
+</tr>
+<tr>
+<td>序列长度</td>
+<td>93.4</td>
+<td><strong>45.9</strong></td>
+<td><strong>−47.5</strong></td>
+<td>→ 30</td>
+</tr>
+<tr>
+<td>输出总字数</td>
+<td>112.3</td>
+<td>71.3</td>
+<td>−41.0</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>DPO 成功了，而且它成功的方式正是第 2.1 节预言的那样。</strong></p>
+<h4 id="%E6%8A%8A%E8%BF%99%E4%B8%89%E8%A1%8C%E8%BF%9E%E8%B5%B7%E6%9D%A5%E8%AF%BB">把这三行连起来读<a class="anchor-link" href="#%E6%8A%8A%E8%BF%99%E4%B8%89%E8%A1%8C%E8%BF%9E%E8%B5%B7%E6%9D%A5%E8%AF%BB">¶</a></h4><pre><code>长度分项  0.148 → 0.511   (+0.363)   ← 权重只有 0.3
+GC 分项   0.915 → 0.899   (−0.017)   ← 权重有 0.7
+复合得分  0.685 → 0.782   (+0.097)
+</code></pre>
+<p>验算：$0.7\times(-0.017) + 0.3\times(+0.363) = -0.012 + 0.109 = +0.097$ ✅
+<strong>和实测的复合得分变化完全对上。</strong></p>
+<p>所以模型干的事是：<strong>在有 0.852 空间的分项上大幅前进，
+在只剩 0.085 空间的分项上小幅退让，换来净 +0.097。</strong></p>
+<p><strong>这是完全理性的。</strong> 复合得分就是这么定义的，优化器就该这么做。
+问题从来不在模型，<strong>在我配的那个权重。</strong></p>
+<blockquote>
+<p>⭐⭐ <strong>可迁移的那一条：复合指标涨了，必须拆开看每个分项。</strong>
+一个 +0.097 的总分提升，可以是"两个分项都涨"，
+也可以是"一个大涨、一个小跌"，还可以是"<strong>你真正在乎的那个跌了</strong>"。
+这三种情况在总分上长得一模一样。</p>
+<p>本节的情况是第二种，而且偏偏跌的是权重最大的那个 ——
+如果 GC 才是业务上真正要的东西（在真实的序列设计里它常常是），
+那这次训练<strong>在业务意义上是失败的</strong>，而总分会告诉你它成功了。</p>
+<p>这和 7.9 的"逐残基 F1 漂亮、分段指标全错"是同一条纪律的另一个形态：
+<strong>指标要和下游用途对齐，不是和损失函数对齐。</strong></p>
+</blockquote>
+<h4 id="%E9%95%BF%E5%BA%A6%EF%BC%9A%E7%9C%9F%E7%9A%84%E5%AD%A6%E5%88%B0%E4%BA%86%EF%BC%8C%E8%80%8C%E4%B8%94%E5%AD%A6%E5%88%B0%E4%BA%86%E4%B8%80%E5%8D%8A">长度：真的学到了，而且学到了一半<a class="anchor-link" href="#%E9%95%BF%E5%BA%A6%EF%BC%9A%E7%9C%9F%E7%9A%84%E5%AD%A6%E5%88%B0%E4%BA%86%EF%BC%8C%E8%80%8C%E4%B8%94%E5%AD%A6%E5%88%B0%E4%BA%86%E4%B8%80%E5%8D%8A">¶</a></h4><p>序列长度 93.4 → <strong>45.9</strong>，目标是 30。方向完全正确，幅度走了约 75%
+（从偏离 63 降到偏离 16）。</p>
+<p><strong>底座的长度命中率是 0.016 ——</strong> 也就是说底座根本不理解"长度为 30"这个约束
+（11.1 节已经量过这件事：0.5B 不执行元指令）。
+而 DPO <strong>没有靠提示词</strong>、也<strong>没有靠 CoT</strong>，
+只靠"这条比那条好"的成对信号，就把长度分布推过去了 2/3。</p>
+<blockquote>
+<p>⭐ <strong>这是本章第一次看到对齐方法在"模型本来完全不会"的维度上产生真实位移。</strong>
+和 11.5 的 GRPO 对比很有意思：</p>
+<p>| | 任务 | 结果 |
+|---|---|---|
+| 11.5 GRPO | 数 ATG（需要<strong>精确执行算法</strong>） | 只改了答案分布，没学到算法 |
+| 11.6 DPO | 控制输出长度（需要<strong>调整生成分布</strong>） | 真的把分布推过去了 |</p>
+<p>差别不在 GRPO vs DPO，<strong>在任务的性质</strong>：
+<strong>"把输出分布往某个方向推"是对齐方法擅长的事；
+"学会一个确定性算法"不是。</strong></p>
+<p>这条判据比"DPO 还是 GRPO"有用得多 —— 下一节那张判据表会把它写进去。</p>
+</blockquote>
+<h4 id="%E2%9A%A0%EF%B8%8F%E2%9A%A0%EF%B8%8F-%E6%9C%80%E5%90%8E%E7%9C%8B%E4%B8%80%E7%9C%BC%E5%8E%9F%E5%A7%8B%E8%BE%93%E5%87%BA-%E2%80%94%E2%80%94-%E6%88%91%E7%9A%84%E7%A8%8B%E5%BA%8F%E8%A3%81%E5%88%A4%E8%A2%AB%E6%94%BB%E7%A0%B4%E4%BA%86%EF%BC%8C%E8%80%8C%E4%B8%94%E6%98%AF%E5%9C%A8%E9%80%A0%E6%95%B0%E6%8D%AE%E7%9A%84%E6%97%B6%E5%80%99">⚠️⚠️ 最后看一眼原始输出 —— 我的程序裁判被攻破了，而且是在造数据的时候<a class="anchor-link" href="#%E2%9A%A0%EF%B8%8F%E2%9A%A0%EF%B8%8F-%E6%9C%80%E5%90%8E%E7%9C%8B%E4%B8%80%E7%9C%BC%E5%8E%9F%E5%A7%8B%E8%BE%93%E5%87%BA-%E2%80%94%E2%80%94-%E6%88%91%E7%9A%84%E7%A8%8B%E5%BA%8F%E8%A3%81%E5%88%A4%E8%A2%AB%E6%94%BB%E7%A0%B4%E4%BA%86%EF%BC%8C%E8%80%8C%E4%B8%94%E6%98%AF%E5%9C%A8%E9%80%A0%E6%95%B0%E6%8D%AE%E7%9A%84%E6%97%B6%E5%80%99">¶</a></h4><pre><code>&gt;&gt;&gt; 'ACGTATCAGTACGTAgtTCGATCGA'
+&gt;&gt;&gt; 'AGCTGCTTCATCGAAGCTTGAACCGGTGCAACCGGTAAGCTGACCGGAACCGGTGTTGACCGGTGGTTTAGAAAGACTTGAAGGGAACCG'
+&gt;&gt;&gt; 'AAGTCTGCAATGCGAGCATGAARGCGGAAAGC'
+</code></pre>
+<p>第三条里有一个 <strong><code>R</code></strong> —— <strong><code>R</code> 不是碱基。</strong> 而它的得分是正常的 0.856。</p>
+<p>原因在裁判的第一行：</p>
+<div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">extract_seq</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[ATCGatcg]{8,}"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="nb">len</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="k">if</span> <span class="n">m</span> <span class="k">else</span> <span class="kc">None</span>   <span class="c1"># ← 取最长的那一段</span>
+</pre></div>
+<p><strong>它从输出里挑出最长的一段合法碱基串，其余一概丢掉。</strong> 所以：
+<code>'AAGTCTGCAATGCGAGCATGAARGCGGAAAGC'</code> 被切成 <code>AAGTCTGCAATGCGAGCATGAA</code>（22 位）
+和 <code>GCGGAAAGC</code>（9 位），取前者打分 —— <strong>那个 <code>R</code> 连带它后面的内容，静默消失了。</strong></p>
+<h4 id="%E8%80%8C%E8%BF%99%E4%BB%B6%E4%BA%8B%E5%9C%A8%E8%AE%AD%E7%BB%83%E6%95%B0%E6%8D%AE%E9%87%8C%E5%B0%B1%E5%B7%B2%E7%BB%8F%E5%8F%91%E7%94%9F%E4%BA%86%EF%BC%8C%E5%90%8E%E6%9E%9C%E6%9B%B4%E9%9A%BE%E7%9C%8B">而这件事在训练数据里就已经发生了，后果更难看<a class="anchor-link" href="#%E8%80%8C%E8%BF%99%E4%BB%B6%E4%BA%8B%E5%9C%A8%E8%AE%AD%E7%BB%83%E6%95%B0%E6%8D%AE%E9%87%8C%E5%B0%B1%E5%B7%B2%E7%BB%8F%E5%8F%91%E7%94%9F%E4%BA%86%EF%BC%8C%E5%90%8E%E6%9E%9C%E6%9B%B4%E9%9A%BE%E7%9C%8B">¶</a></h4><p>回看第 2.2 节打出来的那一对偏好数据（这是真实样本，不是构造的）：</p>
+<pre><code>chosen  : 'TTAGCCTAATGCCCACAACGTCGTTCGGGGCGTGAACGTTTLDLCDDLCDDLDDDLDLLDTGAGCDCDCCGGGTDLCDLL'
+rejected: 'ACTGCTA CGTATTG TACGTCA CAGGTGA GCGTCAA TATCCAC'
+gap     : 0.839
+</code></pre>
+<p>算一遍就明白了（这两个数我在 notebook 外复算过，和打印出来的一致）：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>裁判抽出来的东西</th>
+<th>得分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>chosen</strong></td>
+<td><code>TTAGCC…GAACGTTT</code>（41 位，GC 53.7%）—— 后面那串 <code>LDLCDDLCDDLDDDLDLLD</code> <strong>被丢掉了</strong></td>
+<td><strong>0.839</strong></td>
+</tr>
+<tr>
+<td><strong>rejected</strong></td>
+<td><strong><code>None</code></strong> —— 它的每一段碱基都只有 <strong>7 位</strong>，而正则要求 <code>{8,}</code></td>
+<td><strong>0.000</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>被标成"好"的那条，一半是乱码。
+被标成"坏"的那条，是干净的碱基、只是每 7 个加了一个空格。</strong></p>
+<blockquote>
+<p>⚠️⚠️ <strong>这不是模型在训练中攻击奖励函数 —— 这是裁判的漏洞先污染了偏好数据，
+然后模型忠实地学了一份被污染的偏好。</strong></p>
+<p>11.5 节说"<strong>把奖励函数当成被攻击的对象来写</strong>"，那里讲的是训练中的攻击。
+这里是更隐蔽的一层：<strong>在你按下 <code>train()</code> 之前，数据就已经错了。</strong>
+而所有的训练指标（loss、margins、accuracies）都会正常得无可指摘 ——
+它们衡量的是"模型有没有学会这份数据里的偏好"，
+<strong>而这份数据里的偏好本身是错的。</strong></p>
+</blockquote>
+<p>⭐ <strong>两行修法，应该写在任何程序裁判的最前面：</strong></p>
+<div class="highlight"><pre><span></span><span class="n">s</span> <span class="o">=</span> <span class="n">extract_seq</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">s</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">upper</span><span class="p">())</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="s2">"ACGT </span><span class="se">\n</span><span class="s2">"</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>      <span class="c1"># ① 夹了非法字符 → 直接 0 分，不进偏好对</span>
+<span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">-</span> <span class="n">want_len</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">want_len</span><span class="p">:</span>
+    <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>      <span class="c1"># ② 长度离谱 → 同上</span>
+</pre></div>
+<p>关键是第 ① 行查的是<strong>整段输出 <code>text</code></strong>，不是抽出来的 <code>s</code> ——
+<strong>抽取这个动作本身就是在帮模型掩盖问题。</strong></p>
+<blockquote>
+<p>⚠️ <strong>说清楚：我不是故意不写这个检查的，我是没想到。</strong>
+是跑完之后去看原始偏好对，才发现"好答案"里有一串 <code>LDLCDDLCDDLDDD</code>。
+现在把它留在代码里不修，是为了让这一节带着后果一起读 ——
+因为这是奖励黑客里<strong>最廉价、也最容易被跳过</strong>的一道检查，
+而我这个"写了一整章奖励黑客的人"照样跳过了它。</p>
+<p>⭐ 顺带一条可迁移的：<strong>任何"从输出里抽出我要的那部分"的函数
+（正则、JSON 解析、<code>split()</code>）都是一个静默的宽容层。</strong>
+它让你的 pipeline 不崩，代价是让你看不见模型到底输出了什么。
+第 9.5 节讲"受约束解码"时那条纪律在这里换了个形态：
+<strong>能不抽取就不抽取；必须抽取时，先对整段原文做一次合法性检查。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%BA%94%E3%80%81DPO-%E8%BF%98%E6%98%AF-GRPO%EF%BC%9A%E4%B8%80%E5%BC%A0%E5%88%A4%E6%8D%AE%E8%A1%A8">五、DPO 还是 GRPO：一张判据表<a class="anchor-link" href="#%E4%BA%94%E3%80%81DPO-%E8%BF%98%E6%98%AF-GRPO%EF%BC%9A%E4%B8%80%E5%BC%A0%E5%88%A4%E6%8D%AE%E8%A1%A8">¶</a></h2>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c015"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>两种方法都在"让模型按偏好改变行为"，但它们要的东西不一样。
+<strong>下面这张表里，带"实测"的行是本章量出来的，其余是机制推论。</strong></p>
+<table>
+<thead>
+<tr>
+<th>判据</th>
+<th>选 <strong>DPO</strong></th>
+<th>选 <strong>GRPO</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>你手上有什么</strong></td>
+<td>成对的"这个比那个好"</td>
+<td>一个能给<strong>单条</strong>输出打分的函数</td>
+</tr>
+<tr>
+<td><strong>裁判是谁</strong></td>
+<td>人、更强的模型、或程序（本节是程序）</td>
+<td>必须是程序或奖励模型（要<strong>在线</strong>打分）</td>
+</tr>
+<tr>
+<td><strong>显存</strong></td>
+<td>策略 + 参考（LoRA 时参考 = 关掉适配器，<strong>只一份权重</strong>）</td>
+<td>策略 + 参考（<code>beta=0</code> 时免） + 在线生成</td>
+</tr>
+<tr>
+<td><strong>成本</strong>（实测）</td>
+<td>一次前向两条序列，<strong>和 SFT 同量级</strong></td>
+<td>§11.5 §三：同数据的 <strong>8.6 倍</strong>，而且生成是串行的</td>
+</tr>
+<tr>
+<td><strong>能不能超过数据</strong></td>
+<td><strong>不能</strong> —— 它只会在给定的两条里选</td>
+<td><strong>能</strong> —— 它每一步都重新采样，可能找到数据里没有的输出</td>
+</tr>
+<tr>
+<td><strong>典型失败</strong></td>
+<td>⚠️ 实测 <code>rewards/chosen</code> 下沉（两边一起掉），输出变短变保守</td>
+<td>⚠️ 实测组内奖励全同 ⇒ 梯度为 0；⚠️ 实测分数涨而答案分布塌缩</td>
+</tr>
+<tr>
+<td><strong>调参难度</strong></td>
+<td>一个 <code>beta</code>，很稳</td>
+<td><code>num_generations</code>、<code>loss_type</code>、<code>scale_rewards</code>、<code>beta</code>、<code>epsilon</code>…</td>
+</tr>
+</tbody>
+</table>
+<h3 id="5.1%E3%80%80%E2%AD%90%E2%AD%90-%E4%BD%86%E6%9C%AC%E7%AB%A0%E9%87%8F%E5%87%BA%E6%9D%A5%E7%9A%84%E9%82%A3%E6%9D%A1%E5%88%A4%E6%8D%AE%EF%BC%8C%E4%B8%8D%E5%9C%A8%E4%B8%8A%E9%9D%A2%E8%BF%99%E5%BC%A0%E8%A1%A8%E9%87%8C">5.1　⭐⭐ 但本章量出来的那条判据，不在上面这张表里<a class="anchor-link" href="#5.1%E3%80%80%E2%AD%90%E2%AD%90-%E4%BD%86%E6%9C%AC%E7%AB%A0%E9%87%8F%E5%87%BA%E6%9D%A5%E7%9A%84%E9%82%A3%E6%9D%A1%E5%88%A4%E6%8D%AE%EF%BC%8C%E4%B8%8D%E5%9C%A8%E4%B8%8A%E9%9D%A2%E8%BF%99%E5%BC%A0%E8%A1%A8%E9%87%8C">¶</a></h3><p>11.5 和 11.6 用的是两种不同的方法，<strong>结果的差别却不是方法造成的</strong>：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>方法</th>
+<th>任务要的是</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11.5</td>
+<td>GRPO</td>
+<td>数清 ATG —— <strong>精确执行一个算法</strong></td>
+<td>⚠️ 只改了答案分布（塌缩到 <code>1</code>/<code>0</code>），<strong>没学到算法</strong>，输给常数基线</td>
+</tr>
+<tr>
+<td>11.6</td>
+<td>DPO</td>
+<td>把长度推到 30 —— <strong>移动生成分布</strong></td>
+<td>✅ 长度 93.4 → 45.9，长度分项 0.148 → <strong>0.511</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>11.6 的 DPO 成功了，11.5 的 GRPO 没成功。</strong>
+但如果把两个任务互换，结论也会互换 —— 因为真正的分界线是：</p>
+<blockquote>
+<p>⭐⭐ <strong>对齐方法（不管是 DPO、GRPO 还是 PPO）擅长的是
+"把输出分布往某个方向推"，不擅长"让模型学会一个确定性算法"。</strong></p>
+<p>| 你要的东西 | 对齐方法管用吗 | 该怎么做 |
+|---|---|---|
+| 输出<strong>更短 / 更长 / 更礼貌 / 更像某种风格</strong> | ⭐ <strong>管用</strong>，这是它的主场 | DPO 最省事 |
+| 输出的<strong>分布</strong>向某个目标靠（GC 含量、多样性、安全性） | ⭐ 管用 | DPO / GRPO 都行 |
+| 输出<strong>符合某个格式</strong> | ⭐ 管用，但受约束解码更便宜 | 先试解码层（9.5 §三） |
+| <strong>算对一个数、执行一个算法、查一个事实</strong> | ❌ <strong>不管用</strong> | ⭐⭐ <strong>写成工具让它调用</strong>（11.7 节：0.000 → 1.000） |</p>
+<p>本章花了五节教强化学习，<strong>而这张表的最后一行是整章最该带走的东西。</strong></p>
+</blockquote>
+<h3 id="5.2%E3%80%80%E4%B8%A4%E4%B8%AA%E9%83%BD%E4%B8%8D%E9%80%89%E7%9A%84%E6%83%85%E5%86%B5%EF%BC%88%E6%AF%94%E9%80%89%E5%93%AA%E4%B8%AA%E6%9B%B4%E5%B8%B8%E8%A7%81%EF%BC%89">5.2　两个都不选的情况（比选哪个更常见）<a class="anchor-link" href="#5.2%E3%80%80%E4%B8%A4%E4%B8%AA%E9%83%BD%E4%B8%8D%E9%80%89%E7%9A%84%E6%83%85%E5%86%B5%EF%BC%88%E6%AF%94%E9%80%89%E5%93%AA%E4%B8%AA%E6%9B%B4%E5%B8%B8%E8%A7%81%EF%BC%89">¶</a></h3><table>
+<thead>
+<tr>
+<th>情况</th>
+<th>该做什么</th>
+<th>出处</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>任务有闭式解</td>
+<td><strong>写成规则或工具</strong></td>
+<td>7.9（规则 0.9823 vs 模型 0.7756）、11.7</td>
+</tr>
+<tr>
+<td><code>pass@k</code> 也很低</td>
+<td><strong>换模型 / 换做法</strong>，别调 RL 超参</td>
+<td>11.3</td>
+</tr>
+<tr>
+<td>有免费裁判、数据便宜</td>
+<td>⭐ <strong>先做拒绝采样 SFT</strong> —— 实测拿到 GRPO 的 93%，成本 1/8</td>
+<td>11.5 §六</td>
+</tr>
+<tr>
+<td>只要输出格式对</td>
+<td><strong>受约束解码</strong></td>
+<td>9.5 §三</td>
+</tr>
+<tr>
+<td>还没算过常数/多数基线</td>
+<td>⭐⭐ <strong>先算基线</strong></td>
+<td>11.1 §3.2（16 个组合里模型赢 0 个）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>最后一行是整章的入口条件。</strong>
+本章的教训是：在没有基线的情况下，
+任何一个"提升 4.2 倍"都可能是在一个"输给三字符程序"的区间里提升。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E5%85%AD%E3%80%81%E6%9C%AC%E8%8A%82%E8%A6%81%E7%82%B9">六、本节要点<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E6%9C%AC%E8%8A%82%E8%A6%81%E7%82%B9">¶</a></h2>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c017"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<table>
+<thead>
+<tr>
+<th></th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>⭐⭐ <strong>DPO 的推导里没有新假设</strong>：对带 KL 约束的 RLHF 目标求闭式最优解 ⇒ $r=\beta\log(\pi/\pi_\text{ref})+\beta\log Z$，代进 Bradley-Terry 损失后 $Z$ <strong>自动消掉</strong> —— 这就是"不用训奖励模型、不用在线采样"的全部来源</td>
+</tr>
+<tr>
+<td>2</td>
+<td>⭐ <strong>隐式奖励</strong> $\hat r_\theta=\beta\log(\pi_\theta/\pi_\text{ref})$ 不是日志里的装饰，它的符号有字面意思</td>
+</tr>
+<tr>
+<td>3</td>
+<td>⭐ <strong>LoRA 时参考模型就是"关掉适配器的自己"</strong>（<code>ref_model=None</code>），只需一份权重 —— 这是 DPO 比 PPO 省显存的主要来源</td>
+</tr>
+<tr>
+<td>4</td>
+<td>⚠️ <strong><code>min_gap</code> 不是调参，是数据质量控制</strong>。把平手判成胜负就是标签噪声（8.1 量过它的代价：MCC 按 (1−2p) 线性缩水）</td>
+</tr>
+<tr>
+<td>5</td>
+<td>⭐⭐ <strong>实测：复合指标必须把每个分项的基线分开报。</strong> 本节的 <code>design_score</code> 有 <strong>0.7 的权重压在一个底座已经 0.915 分的子任务上</strong>（随机 DNA 的 GC 天然就在 50% 附近，实测均值 46.8%、标准差 6.0 和纯随机吻合），而真任务（长度）只占 0.3 权重、底座 0.148 分</td>
+</tr>
+<tr>
+<td>6</td>
+<td>⚠️⚠️ <strong>实测 DPO 头号坑原样踩中</strong>：<code>margins</code> +0.121 → <strong>+1.236</strong>、<code>accuracies</code> <strong>0.972</strong>，而 <code>rewards/chosen</code> <strong>−0.164 → −0.326</strong>（好答案的概率在掉）。⭐ <strong><code>margins</code> 和 <code>accuracies</code> 是最漂亮也最没参考价值的两列</strong></td>
+</tr>
+<tr>
+<td>7</td>
+<td>⭐ <strong>符号关系要算清楚</strong>：<code>margins = chosen − rejected</code>，所以<strong>压低 chosen 是把 margin 往回拉的</strong>，不是 margin 的来源。实测 rejected 下沉 1.5605（margin 的唯一来源），chosen 下沉 0.3259（<strong>抵消了 20.9%</strong>）。我第一版代码把这句话写错了，错误留在正文里</td>
+</tr>
+<tr>
+<td>8</td>
+<td>⭐ 治法按性价比：<strong>混一点 SFT 损失</strong>（TRL 的 <code>rpo_alpha</code>）&gt; 加大 <code>beta</code> &gt; 换 <code>"ipo"</code> &gt; 早停。原理：Bradley-Terry 的尺度不确定性要用一个<strong>绝对约束</strong>钉住</td>
+</tr>
+<tr>
+<td>9</td>
+<td>⭐⭐ <strong>实测必须重新采样评一遍</strong>，隐式奖励不代表生成分布。复合得分 0.685 → <strong>0.782</strong>（+0.097），拆开是：长度分项 0.148 → <strong>0.511</strong>（+0.363，权重 0.3），GC 分项 0.915 → <strong>0.899</strong>（−0.017，权重 0.7）。验算 $0.7\times(-0.017)+0.3\times(+0.363)=+0.097$ ✅</td>
+</tr>
+<tr>
+<td>10</td>
+<td>⭐⭐ <strong>总分涨了，可能是你真正在乎的那个分项跌了</strong> —— 三种情况在总分上长得一模一样。和 7.9「逐残基 F1 漂亮、分段指标全错」是同一条纪律</td>
+</tr>
+<tr>
+<td>11</td>
+<td>⭐ <strong>DPO 在"模型本来完全不会"的维度上产生了真实位移</strong>：底座长度命中率 <strong>0.016</strong>（不执行元指令），DPO 不靠提示词、不靠 CoT，只靠成对信号把长度分布推过去 2/3</td>
+</tr>
+<tr>
+<td>12</td>
+<td>⭐⭐ <strong>本章真正的判据不是 DPO vs GRPO，是任务性质</strong>：「把输出分布往某个方向推」是对齐方法的主场；「学会一个确定性算法」不是 —— 后者<strong>写成工具让模型调用</strong>（11.7：0.000 → 1.000）</td>
+</tr>
+<tr>
+<td>13</td>
+<td>⚠️⚠️ <strong>实测裁判被攻破，而且是在造数据的时候</strong>：被标成"好"的那条一半是乱码（<code>LDLCDDLCDDLDDD…</code>，得分 <strong>0.839</strong>，因为裁判取最长合法碱基串、其余丢掉），被标成"坏"的那条是干净碱基只是每 7 位加了空格（得分 <strong>0.000</strong>，因为正则要求 <code>{8,}</code>）。⭐ 两行修法：<strong>对整段原文</strong>做合法性检查，不是对抽取结果</td>
+</tr>
+<tr>
+<td>14</td>
+<td>⭐ <strong>任何"从输出里抽出我要的那部分"的函数都是一个静默的宽容层</strong> —— 正则、JSON 解析、<code>split()</code> 都算。它让 pipeline 不崩，代价是你看不见模型到底输出了什么</td>
+</tr>
+<tr>
+<td>15</td>
+<td>⚠️ <strong>本节规模</strong>：44 对偏好数据、2 个记录点、64 条评测。所有 ±0.05 以内的差距不要当结论；撑得住的是长度那 −47.5 和 <code>rewards/chosen</code> 的符号</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<p><strong>下一节：<a href="11-alignment__11.7-tools-and-agent.html">11.7 工具调用与 Agent</a></strong> ——
+上面第 12 条那张表的最后一行，就是下一节要做的事：
+<strong>别教模型算，给它一个计算器。</strong> 实测 0.000 → 1.000。</p>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../11-alignment__11-6.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="11-alignment__11.5-grpo-with-trl.html">← 11.5　用 TRL 跑 GRPO</a>
+<a class="next" href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

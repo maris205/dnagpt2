@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4.1　分词算法总览 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../04-tokenizer__4-1.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a class="active" href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 4 章　分词器：Tokenizers 库 / 4.1　分词算法总览</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="4.1%E3%80%80%E5%88%86%E8%AF%8D%E7%AE%97%E6%B3%95%E6%80%BB%E8%A7%88">4.1　分词算法总览<a class="anchor-link" href="#4.1%E3%80%80%E5%88%86%E8%AF%8D%E7%AE%97%E6%B3%95%E6%80%BB%E8%A7%88">¶</a></h1><blockquote>
+<p>第 4 章　分词器：Tokenizers 库
+对应 HF 课程 6.1「本章简介」
+上一节：<a href="03-datasets__3.4-semantic-search.html">3.4 向量检索</a></p>
+</blockquote>
+<hr/>
+<h2 id="%E4%B8%BA%E4%BB%80%E4%B9%88%E8%AF%B4%E8%BF%99%E6%98%AF%E6%9C%80%E9%80%82%E5%90%88%E7%94%A8%E7%94%9F%E7%89%A9%E6%95%B0%E6%8D%AE%E8%AE%B2%E7%9A%84%E4%B8%80%E7%AB%A0">为什么说这是最适合用生物数据讲的一章<a class="anchor-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E8%AF%B4%E8%BF%99%E6%98%AF%E6%9C%80%E9%80%82%E5%90%88%E7%94%A8%E7%94%9F%E7%89%A9%E6%95%B0%E6%8D%AE%E8%AE%B2%E7%9A%84%E4%B8%80%E7%AB%A0">¶</a></h2><p>自然语言的分词混杂着太多东西：语义、语法、文化、语言学直觉。
+你看 BPE 把"苹果手机"切成"苹果"+"手机"，会下意识地用语义去理解它。</p>
+<p><strong>但 DNA 只有 ACGT 四个字母。</strong> 没有语义可言。</p>
+<p>这意味着：</p>
+<ul>
+<li>分词算法<strong>每一步在干什么，肉眼可见</strong></li>
+<li>词表只有几千个，<strong>可以整个打印出来看</strong></li>
+<li>压缩效果<strong>可以精确量化</strong></li>
+<li>而且最后你会看到 —— <strong>算法自己发现了生物学规律</strong></li>
+</ul>
+<p>这一章我们会手写 BPE、WordPiece、Unigram 三种算法，
+并用真实模型做实证对比。学完你对分词的理解会非常扎实。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">)]</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E3%80%81%E5%88%86%E8%AF%8D%E5%88%B0%E5%BA%95%E5%9C%A8%E8%A7%A3%E5%86%B3%E4%BB%80%E4%B9%88%E9%97%AE%E9%A2%98">一、分词到底在解决什么问题<a class="anchor-link" href="#%E4%B8%80%E3%80%81%E5%88%86%E8%AF%8D%E5%88%B0%E5%BA%95%E5%9C%A8%E8%A7%A3%E5%86%B3%E4%BB%80%E4%B9%88%E9%97%AE%E9%A2%98">¶</a></h2><p><strong>模型只认识整数。</strong> 2.2 节讲过，Tokenizer 的工作就是：</p>
+<pre><code>"ATGGCGTAA"  ──分词──&gt;  ["ATG", "GCG", "TAA"]  ──查表──&gt;  [152, 891, 47]
+</code></pre>
+<p>那"怎么切"就成了一个设计选择。它直接影响三件事：</p>
+<table>
+<thead>
+<tr>
+<th>影响</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>序列长度</strong></td>
+<td>切得越粗，token 越少 → 注意力的 O(n²) 代价越小</td>
+</tr>
+<tr>
+<td><strong>词表大小</strong></td>
+<td>词表越大，embedding 层参数越多</td>
+</tr>
+<tr>
+<td><strong>信息粒度</strong></td>
+<td>切得越粗，单碱基级别的信息越容易丢失</td>
+</tr>
+</tbody>
+</table>
+<p><strong>这三者互相矛盾</strong>，没有完美方案 —— 只有针对任务的权衡。
+这一节先把候选方案摆出来。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c003"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%8C%E3%80%81%E5%85%AD%E7%A7%8D%E5%88%86%E8%AF%8D%E6%96%B9%E6%A1%88">二、六种分词方案<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E5%85%AD%E7%A7%8D%E5%88%86%E8%AF%8D%E6%96%B9%E6%A1%88">¶</a></h2><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>做法</th>
+<th>词表大小</th>
+<th>代表模型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>字符级</strong></td>
+<td>每个碱基一个 token</td>
+<td>4 + 特殊</td>
+<td>HyenaDNA, Caduceus, ESM2</td>
+</tr>
+<tr>
+<td><strong>非重叠 k-mer</strong></td>
+<td>每 k 个碱基一组，不重叠</td>
+<td>4^k</td>
+<td>部分早期模型</td>
+</tr>
+<tr>
+<td><strong>重叠 k-mer</strong></td>
+<td>滑窗，步长 1</td>
+<td>4^k</td>
+<td><strong>DNABERT（第一代）</strong></td>
+</tr>
+<tr>
+<td><strong>BPE</strong></td>
+<td>从高频字符对开始合并</td>
+<td>可设定</td>
+<td><strong>DNABERT-2</strong>, ProtGPT2</td>
+</tr>
+<tr>
+<td><strong>WordPiece</strong></td>
+<td>类似 BPE，但按似然打分</td>
+<td>可设定</td>
+<td>BERT 系</td>
+</tr>
+<tr>
+<td><strong>Unigram</strong></td>
+<td>先大词表，再逐步裁剪</td>
+<td>可设定</td>
+<td>SentencePiece/T5</td>
+</tr>
+</tbody>
+</table>
+<p>先把前三种手写出来，看清楚它们的区别。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c004">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">SEQ</span> <span class="o">=</span> <span class="s2">"ATGGCGTAACCGGTTAACCGGATGAAACCCTTTGGGCATATGCGCGCTA"</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"测试序列（</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span><span class="si">}</span><span class="s2"> bp）:</span><span class="se">\n</span><span class="si">{</span><span class="n">SEQ</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># ---------- 1) 字符级 ----------</span>
+<span class="n">char_tokens</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span>
+
+<span class="c1"># ---------- 2) 非重叠 k-mer ----------</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">kmer_nonoverlap</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">-</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">k</span><span class="p">)]</span>
+
+<span class="c1"># ---------- 3) 重叠 k-mer（滑窗，步长 1）----------</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">kmer_overlap</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">6</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">-</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)]</span>
+
+<span class="n">schemes</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"字符级 (char)"</span><span class="p">:</span>        <span class="n">char_tokens</span><span class="p">,</span>
+    <span class="s2">"非重叠 3-mer (密码子)"</span><span class="p">:</span> <span class="n">kmer_nonoverlap</span><span class="p">(</span><span class="n">SEQ</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+    <span class="s2">"非重叠 6-mer"</span><span class="p">:</span>         <span class="n">kmer_nonoverlap</span><span class="p">(</span><span class="n">SEQ</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span>
+    <span class="s2">"重叠 6-mer"</span><span class="p">:</span>           <span class="n">kmer_overlap</span><span class="p">(</span><span class="n">SEQ</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'方案'</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}{</span><span class="s1">'token 数'</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}{</span><span class="s1">'压缩比'</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}{</span><span class="s1">'理论词表'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">62</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">toks</span> <span class="ow">in</span> <span class="n">schemes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">comp</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">toks</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"字符"</span> <span class="ow">in</span> <span class="n">name</span><span class="p">:</span>
+        <span class="n">vocab</span> <span class="o">=</span> <span class="mi">4</span>
+    <span class="k">elif</span> <span class="s2">"3-mer"</span> <span class="ow">in</span> <span class="n">name</span><span class="p">:</span>
+        <span class="n">vocab</span> <span class="o">=</span> <span class="mi">4</span> <span class="o">**</span> <span class="mi">3</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">vocab</span> <span class="o">=</span> <span class="mi">4</span> <span class="o">**</span> <span class="mi">6</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}{</span><span class="nb">len</span><span class="p">(</span><span class="n">toks</span><span class="p">)</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}{</span><span class="n">comp</span><span class="si">:</span><span class="s2">&lt;10.2f</span><span class="si">}{</span><span class="n">vocab</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">各方案切出来的前几个 token:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">toks</span> <span class="ow">in</span> <span class="n">schemes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">toks</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c005"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%F0%9F%9A%A8-%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%85%B3%E9%94%AE%E5%8F%91%E7%8E%B0%EF%BC%9A%E9%87%8D%E5%8F%A0-k-mer-%E6%A0%B9%E6%9C%AC%E4%B8%8D%E5%8E%8B%E7%BC%A9">🚨 第一个关键发现：重叠 k-mer 根本不压缩<a class="anchor-link" href="#%F0%9F%9A%A8-%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%85%B3%E9%94%AE%E5%8F%91%E7%8E%B0%EF%BC%9A%E9%87%8D%E5%8F%A0-k-mer-%E6%A0%B9%E6%9C%AC%E4%B8%8D%E5%8E%8B%E7%BC%A9">¶</a></h3><p>看上面的表 —— <strong>重叠 6-mer 的压缩比只有 1.02</strong>，几乎等于不压缩。</p>
+<p>为什么？因为滑窗步长是 1，长度 n 的序列会产生 <strong>n-k+1 个 token</strong>。
+序列长度基本没变，<strong>但词表从 4 暴涨到 4096</strong>。</p>
+<p>这是个很多人没意识到的事实：</p>
+<blockquote>
+<p><strong>重叠 k-mer 付出了 4096 的词表代价，却没有换来任何长度上的好处。</strong></p>
+</blockquote>
+<p>那它图什么？图的是<strong>每个 token 携带了局部上下文</strong>（2.3 节我们正是用这招让注意力学会找 motif 的）。
+但代价很大：</p>
+<ul>
+<li>embedding 层参数量 ×1000</li>
+<li>相邻 token 高度冗余（<code>ATGGCG</code> 和 <code>TGGCGT</code> 共享 5 个碱基）</li>
+<li>注意力的 O(n²) 代价一点没省</li>
+</ul>
+<p><strong>这正是 DNABERT 第二代改用 BPE 的核心原因。</strong> 下面我们用真实模型验证。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%89%E3%80%81%E5%AE%9E%E6%B5%8B%EF%BC%9A%E4%BA%94%E4%B8%AA%E7%9C%9F%E5%AE%9E%E6%A8%A1%E5%9E%8B%E7%9A%84%E5%88%86%E8%AF%8D%E5%99%A8">三、实测：五个真实模型的分词器<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E5%AE%9E%E6%B5%8B%EF%BC%9A%E4%BA%94%E4%B8%AA%E7%9C%9F%E5%AE%9E%E6%A8%A1%E5%9E%8B%E7%9A%84%E5%88%86%E8%AF%8D%E5%99%A8">¶</a></h2><p>本课程镜像的模型刚好覆盖了几种不同策略，直接对比。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c007">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span>
+
+<span class="n">TOKENIZERS</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"DNABERT-2"</span><span class="p">,</span>   <span class="s2">"RflyUT/DNABERT-2-117M"</span><span class="p">,</span>                  <span class="s2">"BPE"</span><span class="p">,</span>      <span class="nb">dict</span><span class="p">(</span><span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"DNA_bert_6"</span><span class="p">,</span>  <span class="s2">"RflyUT/DNA_bert_6"</span><span class="p">,</span>                      <span class="s2">"重叠6-mer"</span><span class="p">,</span> <span class="p">{}),</span>
+    <span class="p">(</span><span class="s2">"HyenaDNA"</span><span class="p">,</span>    <span class="s2">"RflyUT/hyenadna-small-32k-seqlen-hf"</span><span class="p">,</span>    <span class="s2">"字符级"</span><span class="p">,</span>    <span class="nb">dict</span><span class="p">(</span><span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"Caduceus"</span><span class="p">,</span>    <span class="s2">"RflyUT/caduceus-ps-seqlen-131k-d256-l16"</span><span class="p">,</span><span class="s2">"字符级"</span><span class="p">,</span>    <span class="nb">dict</span><span class="p">(</span><span class="n">trust_remote_code</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span>
+<span class="p">]</span>
+
+<span class="n">toks</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'模型'</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}{</span><span class="s1">'策略'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="s1">'词表大小'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">42</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">mid</span><span class="p">,</span> <span class="n">strategy</span><span class="p">,</span> <span class="n">kw</span> <span class="ow">in</span> <span class="n">TOKENIZERS</span><span class="p">:</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">mid</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+    <span class="n">toks</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">t</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}{</span><span class="n">strategy</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="n">t</span><span class="o">.</span><span class="n">vocab_size</span><span class="si">:</span><span class="s2">&lt;12,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"同一条序列，各模型的分词结果:</span><span class="se">\n</span><span class="s2">序列: </span><span class="si">{</span><span class="n">SEQ</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">strategy</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">TOKENIZERS</span><span class="p">:</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">toks</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+    <span class="n">tk</span> <span class="o">=</span> <span class="n">t</span><span class="o">.</span><span class="n">tokenize</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span>
+    <span class="n">comp</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">)</span> <span class="k">if</span> <span class="n">tk</span> <span class="k">else</span> <span class="mi">0</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"【</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">】(</span><span class="si">{</span><span class="n">strategy</span><span class="si">}</span><span class="s2">)  token 数 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">)</span><span class="si">}</span><span class="s2">  压缩比 </span><span class="si">{</span><span class="n">comp</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="si">{</span><span class="n">tk</span><span class="p">[:</span><span class="mi">12</span><span class="p">]</span><span class="si">}{</span><span class="s1">' ...'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">12</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%F0%9F%9A%A8-%E7%AC%AC%E4%BA%8C%E4%B8%AA%E5%8F%91%E7%8E%B0%EF%BC%9ADNA_bert_6-%E6%8A%8A%E6%95%B4%E6%9D%A1%E5%BA%8F%E5%88%97%E5%8F%98%E6%88%90%E4%BA%86-%5BUNK%5D">🚨 第二个发现：DNA_bert_6 把整条序列变成了 <code>[UNK]</code><a class="anchor-link" href="#%F0%9F%9A%A8-%E7%AC%AC%E4%BA%8C%E4%B8%AA%E5%8F%91%E7%8E%B0%EF%BC%9ADNA_bert_6-%E6%8A%8A%E6%95%B4%E6%9D%A1%E5%BA%8F%E5%88%97%E5%8F%98%E6%88%90%E4%BA%86-%5BUNK%5D">¶</a></h3><p>看上面的输出 —— <code>DNA_bert_6</code> 只输出了一个 <code>['[UNK]']</code>。</p>
+<p><strong>这不是 bug，是用法不对。</strong></p>
+<p>第一代 DNABERT 的分词器<strong>不做切分工作</strong> —— 它期望你<strong>已经把序列切成了空格分隔的 k-mer</strong>，
+它只负责查表。直接喂原始序列，整条都查不到，自然就是 <code>[UNK]</code>。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c010">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">t6</span> <span class="o">=</span> <span class="n">toks</span><span class="p">[</span><span class="s2">"DNA_bert_6"</span><span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"❌ 错误用法：直接喂原始序列"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="si">{</span><span class="n">t6</span><span class="o">.</span><span class="n">tokenize</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   → 整条序列查不到，变成一个 [UNK]</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 正确用法：先切成空格分隔的重叠 6-mer"</span><span class="p">)</span>
+<span class="n">kmer_text</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">SEQ</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">6</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span> <span class="o">-</span> <span class="mi">5</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   预处理后: </span><span class="si">{</span><span class="n">kmer_text</span><span class="p">[:</span><span class="mi">55</span><span class="p">]</span><span class="si">}</span><span class="s2"> ..."</span><span class="p">)</span>
+<span class="n">tk6</span> <span class="o">=</span> <span class="n">t6</span><span class="o">.</span><span class="n">tokenize</span><span class="p">(</span><span class="n">kmer_text</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   分词结果: </span><span class="si">{</span><span class="n">tk6</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span><span class="si">}</span><span class="s2"> ..."</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   token 数: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">tk6</span><span class="p">)</span><span class="si">}</span><span class="s2">   压缩比: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">tk6</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"""</span>
+<span class="s2">📌 这个坑值得记住:</span>
+
+<span class="s2">   如果你直接用第一代 DNABERT 而不做预处理，模型收到的是一堆 [UNK] ——</span>
+<span class="s2">   它【不会报错】，训练也能跑，但效果会莫名其妙地差。</span>
+
+<span class="s2">   这又是一个"不报错的 bug"。和 3.3 节的数据泄漏一样，</span>
+<span class="s2">   都属于"代码能跑、结果是错的"这一类最危险的问题。</span>
+
+<span class="s2">   拿到一个新模型，【先打印一遍分词结果】，确认它切得合理。</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># 修正后的完整对比</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'模型'</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}{</span><span class="s1">'策略'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="s1">'词表'</span><span class="si">:</span><span class="s2">&lt;9</span><span class="si">}{</span><span class="s1">'token数'</span><span class="si">:</span><span class="s2">&lt;9</span><span class="si">}{</span><span class="s1">'压缩比'</span><span class="si">:</span><span class="s2">&lt;9</span><span class="si">}{</span><span class="s1">'embedding参数'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">76</span><span class="p">)</span>
+
+<span class="n">results</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">strategy</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">TOKENIZERS</span><span class="p">:</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">toks</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"DNA_bert_6"</span><span class="p">:</span>
+        <span class="n">tk</span> <span class="o">=</span> <span class="n">t</span><span class="o">.</span><span class="n">tokenize</span><span class="p">(</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">SEQ</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">6</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span><span class="o">-</span><span class="mi">5</span><span class="p">)))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">tk</span> <span class="o">=</span> <span class="n">t</span><span class="o">.</span><span class="n">tokenize</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span>
+    <span class="n">comp</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">SEQ</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">)</span>
+    <span class="c1"># 假设 embedding 维度 768，估算词表带来的参数量</span>
+    <span class="n">emb_params</span> <span class="o">=</span> <span class="n">t</span><span class="o">.</span><span class="n">vocab_size</span> <span class="o">*</span> <span class="mi">768</span>
+    <span class="n">results</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">strategy</span><span class="p">,</span> <span class="n">t</span><span class="o">.</span><span class="n">vocab_size</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">),</span> <span class="n">comp</span><span class="p">,</span> <span class="n">emb_params</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}{</span><span class="n">strategy</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="n">t</span><span class="o">.</span><span class="n">vocab_size</span><span class="si">:</span><span class="s2">&lt;9,</span><span class="si">}{</span><span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">)</span><span class="si">:</span><span class="s2">&lt;9</span><span class="si">}{</span><span class="n">comp</span><span class="si">:</span><span class="s2">&lt;9.2f</span><span class="si">}{</span><span class="n">emb_params</span><span class="si">:</span><span class="s2">&gt;12,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">关键观察:</span>
+
+<span class="s2">1. BPE（DNABERT-2）压缩比 4.45 —— 序列长度缩到四分之一</span>
+<span class="s2">   这意味着注意力的计算量降到约 1/20（O(n²)）</span>
+
+<span class="s2">2. 重叠 6-mer 压缩比 1.11 —— 几乎不压缩，但词表 4101</span>
+<span class="s2">   付出了词表代价却没省下计算量</span>
+
+<span class="s2">3. 字符级词表只有 12，embedding 参数极少</span>
+<span class="s2">   但序列最长 —— 所以必须配合能处理长序列的架构（Hyena/Mamba）</span>
+
+<span class="s2">→ 没有"最好"的方案，只有"配什么架构"的问题。</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%9B%9B%E3%80%81%E5%8F%AF%E8%A7%86%E5%8C%96%EF%BC%9A%E5%90%8C%E4%B8%80%E6%9D%A1%E5%BA%8F%E5%88%97%E7%9A%84%E5%85%AD%E7%A7%8D%E5%88%87%E6%B3%95">四、可视化：同一条序列的六种切法<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E5%8F%AF%E8%A7%86%E5%8C%96%EF%BC%9A%E5%90%8C%E4%B8%80%E6%9D%A1%E5%BA%8F%E5%88%97%E7%9A%84%E5%85%AD%E7%A7%8D%E5%88%87%E6%B3%95">¶</a></h2><p>把切分结果画出来，直观感受差异。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c013">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.patches</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mpatches</span>
+
+<span class="n">VIZ_SEQ</span> <span class="o">=</span> <span class="s2">"ATGGCGTAACCGGTTAACCGGATGAAACCC"</span>
+
+<span class="n">viz</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"Character"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">VIZ_SEQ</span><span class="p">),</span>
+    <span class="s2">"3-mer (codon)"</span><span class="p">:</span> <span class="p">[</span><span class="n">VIZ_SEQ</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">3</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">VIZ_SEQ</span><span class="p">)</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)],</span>
+    <span class="s2">"6-mer (non-overlap)"</span><span class="p">:</span> <span class="p">[</span><span class="n">VIZ_SEQ</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">6</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">VIZ_SEQ</span><span class="p">)</span><span class="o">-</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">)],</span>
+    <span class="s2">"BPE (DNABERT-2)"</span><span class="p">:</span> <span class="n">toks</span><span class="p">[</span><span class="s2">"DNABERT-2"</span><span class="p">]</span><span class="o">.</span><span class="n">tokenize</span><span class="p">(</span><span class="n">VIZ_SEQ</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mf">3.6</span><span class="p">))</span>
+<span class="n">colors</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"#4C72B0"</span><span class="p">,</span> <span class="s2">"#DD8452"</span><span class="p">,</span> <span class="s2">"#55A868"</span><span class="p">,</span> <span class="s2">"#C44E52"</span><span class="p">,</span> <span class="s2">"#8172B3"</span><span class="p">,</span> <span class="s2">"#937860"</span><span class="p">]</span>
+
+<span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">tokens</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">viz</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">tk</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tokens</span><span class="p">):</span>
+        <span class="n">w</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">)</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">add_patch</span><span class="p">(</span><span class="n">mpatches</span><span class="o">.</span><span class="n">Rectangle</span><span class="p">((</span><span class="n">x</span><span class="p">,</span> <span class="o">-</span><span class="n">row</span><span class="p">),</span> <span class="n">w</span> <span class="o">-</span> <span class="mf">0.12</span><span class="p">,</span> <span class="mf">0.78</span><span class="p">,</span>
+                                        <span class="n">facecolor</span><span class="o">=</span><span class="n">colors</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">colors</span><span class="p">)],</span>
+                                        <span class="n">alpha</span><span class="o">=</span><span class="mf">0.65</span><span class="p">,</span> <span class="n">edgecolor</span><span class="o">=</span><span class="s2">"white"</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">1.2</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">w</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">ax</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">x</span> <span class="o">+</span> <span class="n">w</span><span class="o">/</span><span class="mi">2</span> <span class="o">-</span> <span class="mf">0.06</span><span class="p">,</span> <span class="o">-</span><span class="n">row</span> <span class="o">+</span> <span class="mf">0.39</span><span class="p">,</span> <span class="n">tk</span><span class="p">,</span> <span class="n">ha</span><span class="o">=</span><span class="s2">"center"</span><span class="p">,</span> <span class="n">va</span><span class="o">=</span><span class="s2">"center"</span><span class="p">,</span>
+                    <span class="n">fontsize</span><span class="o">=</span><span class="mf">7.5</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"white"</span><span class="p">,</span> <span class="n">family</span><span class="o">=</span><span class="s2">"monospace"</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"bold"</span><span class="p">)</span>
+        <span class="n">x</span> <span class="o">+=</span> <span class="n">w</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="o">-</span><span class="mf">0.6</span><span class="p">,</span> <span class="o">-</span><span class="n">row</span> <span class="o">+</span> <span class="mf">0.39</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">ha</span><span class="o">=</span><span class="s2">"right"</span><span class="p">,</span> <span class="n">va</span><span class="o">=</span><span class="s2">"center"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">x</span> <span class="o">+</span> <span class="mf">0.6</span><span class="p">,</span> <span class="o">-</span><span class="n">row</span> <span class="o">+</span> <span class="mf">0.39</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span><span class="si">}</span><span class="s2"> tokens"</span><span class="p">,</span>
+            <span class="n">ha</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span> <span class="n">va</span><span class="o">=</span><span class="s2">"center"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#666"</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">(</span><span class="o">-</span><span class="mi">13</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">VIZ_SEQ</span><span class="p">)</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">(</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">viz</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">1.1</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axis</span><span class="p">(</span><span class="s2">"off"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Same </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">VIZ_SEQ</span><span class="p">)</span><span class="si">}</span><span class="s2"> bp sequence, four tokenization schemes"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mf">12.5</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">();</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"序列: </span><span class="si">{</span><span class="n">VIZ_SEQ</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">注意 BPE 那一行：token 长度【不一样】——"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"  高频片段被合并成长 token，低频的保持短 —— 这是 BPE 的核心特点。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%94%E3%80%81%E8%9B%8B%E7%99%BD%E8%B4%A8%E4%BE%A7%E7%9A%84%E5%AF%B9%E6%AF%94">五、蛋白质侧的对比<a class="anchor-link" href="#%E4%BA%94%E3%80%81%E8%9B%8B%E7%99%BD%E8%B4%A8%E4%BE%A7%E7%9A%84%E5%AF%B9%E6%AF%94">¶</a></h2><p>DNA 只有 4 个字母，蛋白质有 20 个。字母表变大，分词策略也会不同。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c015">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="n">PROT</span> <span class="o">=</span> <span class="s2">"MKTVRQERLKSIVRILERSKEPVSGAQLAEELSVSRQVIVQDIAYLRSLGY"</span>
+
+<span class="n">prot_toks</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"ESM2 (字符级)"</span><span class="p">:</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"facebook/esm2_t12_35M_UR50D"</span><span class="p">),</span>
+    <span class="s2">"ProtGPT2 (BPE)"</span><span class="p">:</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"RflyUT/ProtGPT2"</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"蛋白质序列（</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">PROT</span><span class="p">)</span><span class="si">}</span><span class="s2"> 个氨基酸）:</span><span class="se">\n</span><span class="si">{</span><span class="n">PROT</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'模型'</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}{</span><span class="s1">'词表'</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}{</span><span class="s1">'token数'</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}{</span><span class="s1">'压缩比'</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">54</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">prot_toks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">tk</span> <span class="o">=</span> <span class="n">t</span><span class="o">.</span><span class="n">tokenize</span><span class="p">(</span><span class="n">PROT</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}{</span><span class="n">t</span><span class="o">.</span><span class="n">vocab_size</span><span class="si">:</span><span class="s2">&lt;10,</span><span class="si">}{</span><span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">)</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}{</span><span class="nb">len</span><span class="p">(</span><span class="n">PROT</span><span class="p">)</span><span class="o">/</span><span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">)</span><span class="si">:</span><span class="s2">&lt;10.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   </span><span class="si">{</span><span class="n">tk</span><span class="p">[:</span><span class="mi">10</span><span class="p">]</span><span class="si">}{</span><span class="s1">' ...'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">tk</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c016"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<blockquote>
+<h3 id="%F0%9F%92%A1-%E6%B3%A8%E6%84%8F-ProtGPT2-%E7%9A%84%E8%AF%8D%E8%A1%A8%E6%98%AF-50257">💡 注意 ProtGPT2 的词表是 50257<a class="anchor-link" href="#%F0%9F%92%A1-%E6%B3%A8%E6%84%8F-ProtGPT2-%E7%9A%84%E8%AF%8D%E8%A1%A8%E6%98%AF-50257">¶</a></h3><p>这正好是 <strong>GPT-2 的原始词表大小</strong> —— 说明它<strong>沿用了 GPT-2 的词表结构</strong>，
+只是在蛋白质序列上重新训练了合并规则。</p>
+<p>对比之下，DNABERT-2 的词表只有 4096。这个差异来自字母表大小：</p>
+<p>| | 字母表 | 合理的词表量级 |
+|---|---|---|
+| DNA | 4 | 几千 |
+| 蛋白质 | 20 | 几千到几万 |
+| 自然语言 | 几千汉字/几十字母 | 几万到几十万 |</p>
+<p>下一节我们会实际训练分词器，把"词表多大合适"这件事用曲线画出来。</p>
+</blockquote>
+<h2 id="%E5%85%AD%E3%80%81%E9%80%89%E6%8B%A9%E6%8C%87%E5%8D%97">六、选择指南<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E9%80%89%E6%8B%A9%E6%8C%87%E5%8D%97">¶</a></h2><p>综合这一节的发现，整理成决策表：</p>
+<table>
+<thead>
+<tr>
+<th>你的情况</th>
+<th>推荐方案</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>序列很长（&gt;10k），用 Hyena/Mamba 架构</td>
+<td><strong>字符级</strong></td>
+<td>架构本身能处理长序列，不需要压缩；保留最细粒度</td>
+</tr>
+<tr>
+<td>标准 Transformer，序列几千 bp</td>
+<td><strong>BPE</strong></td>
+<td>压缩序列长度，缓解 O(n²)</td>
+</tr>
+<tr>
+<td>需要<strong>固定粒度</strong>的位置对应（如逐碱基标注）</td>
+<td><strong>字符级</strong></td>
+<td>BPE 的变长 token 会让位置对应变复杂</td>
+</tr>
+<tr>
+<td>关注密码子结构（编码区分析）</td>
+<td><strong>非重叠 3-mer</strong></td>
+<td>和生物学的阅读框天然对齐</td>
+</tr>
+<tr>
+<td>复现老论文 / 用第一代 DNABERT</td>
+<td><strong>重叠 k-mer</strong></td>
+<td>必须和原模型一致，否则没法用预训练权重</td>
+</tr>
+<tr>
+<td>蛋白质任务</td>
+<td><strong>字符级（ESM 系）</strong></td>
+<td>20 个字母本身粒度就够，且主流模型都这么做</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>最重要的一条铁律</strong>（2.2 节强调过，这里再说一遍）：</p>
+<p><strong>用预训练模型时，必须用它自己的分词器。</strong></p>
+<p>换一个分词器 = 换一套 id 映射 = 模型学到的所有东西全部失效。
+而且<strong>不会报错</strong>，只是效果变成随机。</p>
+</blockquote>
+<h2 id="%E5%B0%8F%E7%BB%93">小结<a class="anchor-link" href="#%E5%B0%8F%E7%BB%93">¶</a></h2><table>
+<thead>
+<tr>
+<th>发现</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>重叠 k-mer 不压缩序列</strong></td>
+<td>压缩比 1.11，却要 4096 的词表</td>
+</tr>
+<tr>
+<td><strong>BPE 压缩比 4.45</strong></td>
+<td>注意力计算量降到约 1/20</td>
+</tr>
+<tr>
+<td><strong>字符级词表只有 12</strong></td>
+<td>但必须配长序列架构</td>
+</tr>
+<tr>
+<td><strong>DNA_bert_6 需要预切成 6-mer</strong></td>
+<td>否则整条变 <code>[UNK]</code>，而且不报错</td>
+</tr>
+<tr>
+<td><strong>ProtGPT2 沿用 GPT-2 的 50257 词表</strong></td>
+<td>字母表越大，词表通常越大</td>
+</tr>
+<tr>
+<td>分词方案和<strong>模型架构是配套的</strong></td>
+<td>不能单独选</td>
+</tr>
+</tbody>
+</table>
+<h2 id="%E4%B8%8B%E4%B8%80%E6%AD%A5">下一步<a class="anchor-link" href="#%E4%B8%8B%E4%B8%80%E6%AD%A5">¶</a></h2><p>知道了有哪些方案，接下来<strong>亲手训练一个</strong> ——
+并且你会看到 BPE 自己发现 <code>ATG</code>。</p>
+<p>👉 <strong><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></strong></p>
+<hr/>
+<h3 id="%E7%BB%83%E4%B9%A0">练习<a class="anchor-link" href="#%E7%BB%83%E4%B9%A0">¶</a></h3><ol>
+<li>把 <code>kmer_overlap</code> 的步长从 1 改成 2、3，看压缩比和信息冗余怎么变。步长等于 k 时就退化成了什么？</li>
+<li>用 ESM2 的分词器去分词一条 <strong>DNA</strong> 序列（而不是蛋白质），看会发生什么。为什么不报错？</li>
+<li>估算：一条 10000 bp 的序列，分别用字符级和 BPE（压缩比 4.45）分词，标准 Transformer 的注意力矩阵分别要多少显存？</li>
+</ol>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../04-tokenizer__4-1.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="03-datasets__3.5-interview-questions.html">← 3.5　常见面试题：数据集处理</a>
+<a class="next" href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

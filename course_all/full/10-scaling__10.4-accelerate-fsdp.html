@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10.4　Accelerate + FSDP：到底要改几行代码 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../10-scaling__10-4.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a class="active" href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 10 章　训练工程：分布式与持续预训练 / 10.4　Accelerate + FSDP：到底要改几行代码</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="10.4%E3%80%80Accelerate-+-FSDP%EF%BC%9A%E5%88%B0%E5%BA%95%E8%A6%81%E6%94%B9%E5%87%A0%E8%A1%8C%E4%BB%A3%E7%A0%81">10.4　Accelerate + FSDP：到底要改几行代码<a class="anchor-link" href="#10.4%E3%80%80Accelerate-+-FSDP%EF%BC%9A%E5%88%B0%E5%BA%95%E8%A6%81%E6%94%B9%E5%87%A0%E8%A1%8C%E4%BB%A3%E7%A0%81">¶</a></h1><blockquote>
+<p>第 10 章　大模型训练工程
+本节为课程新增
+上一节：<a href="10-scaling__10.3-deepspeed-zero.html">10.3 DeepSpeed ZeRO</a></p>
+</blockquote>
+<hr/>
+<p>10.2 和 10.3 把"该用什么并行"算清楚了。这一节解决最后一个问题：</p>
+<blockquote>
+<p><strong>把单卡脚本改成多卡能跑的，要动多少代码？</strong></p>
+</blockquote>
+<p>答案出人意料地短，而且<strong>分两种情况</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>你的训练循环</th>
+<th>要改几行</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用 <code>Trainer</code> / <code>SFTTrainer</code>（第 9 章那条路）</td>
+<td><strong>0 行</strong>。只换启动命令</td>
+</tr>
+<tr>
+<td>手写训练循环</td>
+<td><strong>5 处</strong>（本节会一处一处标出来）</td>
+</tr>
+</tbody>
+</table>
+<p>本节目录里有两份完整脚本，对应这两种情况：</p>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>train_sft.py</code></strong></td>
+<td>用 <code>SFTTrainer</code>。四种跑法（单卡 / DDP / FSDP / DeepSpeed）<strong>代码完全一样</strong></td>
+</tr>
+<tr>
+<td><strong><code>train_manual.py</code></strong></td>
+<td>手写循环 + Accelerate。五处改动用 <code>★</code> 标在代码里</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>本节能实测的部分</strong>：<code>accelerate launch --num_processes 1</code>
+在这台 Mac 上真的跑得通（下面第四节会跑）。
+<strong>多卡部分没有条件实测</strong> —— 配置文件和命令是确定的，
+但本课程不能声称测过它们在 4 卡上的行为。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c002">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">textwrap</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">accelerate</span><span class="o">,</span><span class="w"> </span><span class="nn">torch</span><span class="o">,</span><span class="w"> </span><span class="nn">transformers</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"accelerate </span><span class="si">{</span><span class="n">accelerate</span><span class="o">.</span><span class="n">__version__</span><span class="si">}</span><span class="s2">   torch </span><span class="si">{</span><span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="si">}</span><span class="s2">   "</span>
+      <span class="sa">f</span><span class="s2">"transformers </span><span class="si">{</span><span class="n">transformers</span><span class="o">.</span><span class="n">__version__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># 找到本节的脚本目录</span>
+<span class="n">HERE</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">HERE</span><span class="p">,</span> <span class="s2">"train_sft.py"</span><span class="p">)):</span>
+    <span class="k">for</span> <span class="n">up</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"10-scaling"</span><span class="p">,</span> <span class="s2">"../10-scaling"</span><span class="p">,</span> <span class="s2">".."</span><span class="p">,</span> <span class="s2">"../.."</span><span class="p">):</span>
+        <span class="n">cand</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">HERE</span><span class="p">,</span> <span class="n">up</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cand</span><span class="p">,</span> <span class="s2">"train_sft.py"</span><span class="p">)):</span>
+            <span class="n">HERE</span> <span class="o">=</span> <span class="n">cand</span>
+            <span class="k">break</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"脚本目录:"</span><span class="p">,</span> <span class="n">HERE</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"目录里有:"</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">HERE</span><span class="p">)</span>
+                         <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">endswith</span><span class="p">((</span><span class="s2">".py"</span><span class="p">,</span> <span class="s2">".json"</span><span class="p">,</span> <span class="s2">".yaml"</span><span class="p">))))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c003"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E3%80%81Accelerate-%E6%98%AF%E4%BB%80%E4%B9%88">一、Accelerate 是什么<a class="anchor-link" href="#%E4%B8%80%E3%80%81Accelerate-%E6%98%AF%E4%BB%80%E4%B9%88">¶</a></h2><p>一句话：<strong>它把"设备放置 + 分布式 + 混合精度"这三件事从你的代码里抽出去。</strong></p>
+<p>没有它的时候，一份训练脚本里会散落这些东西：</p>
+<div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">cuda</span><span class="p">()</span>                      <span class="c1"># 设备</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">DistributedDataParallel</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>    <span class="c1"># 分布式</span>
+<span class="n">sampler</span> <span class="o">=</span> <span class="n">DistributedSampler</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span>     <span class="c1"># 数据切分</span>
+<span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">amp</span><span class="o">.</span><span class="n">autocast</span><span class="p">():</span>           <span class="c1"># 混合精度</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
+<span class="n">scaler</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span><span class="n">loss</span><span class="p">)</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>             <span class="c1"># 梯度缩放</span>
+</pre></div>
+<p>而且每换一种并行方式，这几行都要改。Accelerate 把它们收进了一个对象：</p>
+<div class="highlight"><pre><span></span><span class="n">accelerator</span> <span class="o">=</span> <span class="n">Accelerator</span><span class="p">()</span>
+<span class="n">model</span><span class="p">,</span> <span class="n">opt</span><span class="p">,</span> <span class="n">dataloader</span> <span class="o">=</span> <span class="n">accelerator</span><span class="o">.</span><span class="n">prepare</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">opt</span><span class="p">,</span> <span class="n">dataloader</span><span class="p">)</span>
+<span class="n">accelerator</span><span class="o">.</span><span class="n">backward</span><span class="p">(</span><span class="n">loss</span><span class="p">)</span>
+</pre></div>
+<p><strong>换并行方式时，改的是配置文件和启动命令，不是代码。</strong></p>
+<h3 id="1.1%E3%80%80%E5%AE%83%E5%92%8C-Trainer-%E7%9A%84%E5%85%B3%E7%B3%BB">1.1　它和 <code>Trainer</code> 的关系<a class="anchor-link" href="#1.1%E3%80%80%E5%AE%83%E5%92%8C-Trainer-%E7%9A%84%E5%85%B3%E7%B3%BB">¶</a></h3><p><strong><code>Trainer</code> 内部就是用 Accelerate 实现的。</strong> 所以：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>你写什么</th>
+<th>换并行方式要改</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Trainer</code> / <code>SFTTrainer</code></td>
+<td><code>TrainingArguments</code> + 一行 <code>.train()</code></td>
+<td><strong>只改启动命令</strong></td>
+</tr>
+<tr>
+<td>Accelerate 手写循环</td>
+<td>自己的循环 + 5 处 Accelerate 调用</td>
+<td>只改配置文件</td>
+</tr>
+<tr>
+<td>纯 PyTorch</td>
+<td>全部自己来</td>
+<td><strong>改代码</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>所以第 9 章那条路（<code>SFTTrainer</code>）已经是"多卡就绪"的了。</strong>
+本节目录的 <code>train_sft.py</code> 不加任何分布式代码，
+四种跑法的差别只在命令行：</p>
+<div class="highlight"><pre><span></span>python<span class="w"> </span>train_sft.py<span class="w">                                            </span><span class="c1"># 单卡</span>
+accelerate<span class="w"> </span>launch<span class="w"> </span>--multi_gpu<span class="w"> </span>--num_processes<span class="w"> </span><span class="m">4</span><span class="w"> </span>train_sft.py<span class="w">    </span><span class="c1"># DDP</span>
+accelerate<span class="w"> </span>launch<span class="w"> </span>--config_file<span class="w"> </span>accelerate_fsdp.yaml<span class="w"> </span>train_sft.py<span class="w">  </span><span class="c1"># FSDP</span>
+deepspeed<span class="w"> </span>--num_gpus<span class="w"> </span><span class="m">4</span><span class="w"> </span>train_sft.py<span class="w"> </span>--deepspeed<span class="w"> </span>ds_zero2.json<span class="w">   </span><span class="c1"># ZeRO-2</span>
+</pre></div>
+<p><strong>这件事值得专门指出</strong>，因为很多人以为"上多卡"需要重写训练代码。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c004">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 看一眼 train_sft.py 里有没有任何分布式代码</span>
+<span class="n">src</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">HERE</span><span class="p">,</span> <span class="s2">"train_sft.py"</span><span class="p">))</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+<span class="n">KEYWORDS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"DistributedDataParallel"</span><span class="p">,</span> <span class="s2">"DistributedSampler"</span><span class="p">,</span> <span class="s2">"dist.init_process_group"</span><span class="p">,</span>
+            <span class="s2">"torch.cuda.amp"</span><span class="p">,</span> <span class="s2">"GradScaler"</span><span class="p">,</span> <span class="s2">"local_rank"</span><span class="p">,</span> <span class="s2">".cuda()"</span><span class="p">,</span>
+            <span class="s2">"Accelerator"</span><span class="p">,</span> <span class="s2">"accelerator."</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"在 train_sft.py 里搜分布式相关的调用:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">KEYWORDS</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">&lt;32</span><span class="si">}{</span><span class="s1">'出现'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'没有'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">脚本总行数: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"⭐ 一个都没有 —— 分布式全部由 SFTTrainer（内部用 Accelerate）接管。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   脚本里唯一和分布式有关的两行是**打印**用的:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="k">if</span> <span class="s2">"process_index"</span> <span class="ow">in</span> <span class="n">line</span> <span class="ow">or</span> <span class="s2">"world_size"</span> <span class="ow">in</span> <span class="n">line</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   L</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c005"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%8C%E3%80%81%E6%89%8B%E5%86%99%E5%BE%AA%E7%8E%AF%E8%A6%81%E6%94%B9%E7%9A%84%E9%82%A3%E4%BA%94%E5%A4%84">二、手写循环要改的那五处<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E6%89%8B%E5%86%99%E5%BE%AA%E7%8E%AF%E8%A6%81%E6%94%B9%E7%9A%84%E9%82%A3%E4%BA%94%E5%A4%84">¶</a></h2><p>如果你不用 <code>Trainer</code>（有时确实需要 —— 自定义损失、课程学习、
+多阶段流程），那就要自己调 Accelerate。</p>
+<p>本节目录的 <code>train_manual.py</code> 里用 <code>★</code> 标了五处：</p>
+<table>
+<thead>
+<tr>
+<th>★</th>
+<th>做什么</th>
+<th>代码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td>建 <code>Accelerator</code>，它从启动命令/配置读出并行方式</td>
+<td><code>accelerator = Accelerator(gradient_accumulation_steps=...)</code></td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>交出 model / optimizer / dataloader</td>
+<td><code>model, opt, dl = accelerator.prepare(model, opt, dl)</code></td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>梯度累积交给它管</td>
+<td><code>with accelerator.accumulate(model):</code></td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>用它的 <code>backward</code></td>
+<td><code>accelerator.backward(loss)</code></td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td>打印/收集跨进程的量</td>
+<td><code>accelerator.print(...)</code> / <code>accelerator.gather(...)</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="2.1%E3%80%80%E6%AF%8F%E4%B8%80%E5%A4%84%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E8%83%BD%E7%9C%81">2.1　每一处为什么不能省<a class="anchor-link" href="#2.1%E3%80%80%E6%AF%8F%E4%B8%80%E5%A4%84%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E8%83%BD%E7%9C%81">¶</a></h3><table>
+<thead>
+<tr>
+<th>★</th>
+<th>省掉的后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>什么都不生效（退化成单进程）</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>⚠️ <strong>模型不在正确设备上；而且每个进程都跑全量数据</strong> —— 等效 batch 悄悄变成 K 倍，而你以为没变</td>
+</tr>
+<tr>
+<td>3</td>
+<td>梯度在每个 micro-step 都同步，通信量翻 <code>accum</code> 倍（<strong>慢，但结果对</strong>）</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>⚠️ 混合精度的梯度缩放、FSDP 的反向钩子都不生效</td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td>每个进程各打印一份日志；loss 只是本进程的</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐⭐ <strong>第 2 处的后果最隐蔽，值得记住。</strong>
+不 <code>prepare</code> dataloader 的话，<strong>每个进程都会遍历完整数据集</strong> ——
+训练能跑完、loss 会下降，只是你实际用的等效 batch 是你想的 K 倍，
+而学习率是按原来那个 batch 调的。</p>
+<p><strong>又一次"不报错但不对"</strong>，而且这次的症状是"效果差一点"，
+最难归因。验证方法在下面第四节：<strong>打印等效 batch。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c006">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 把 train_manual.py 里带 ★ 的那几行抽出来</span>
+<span class="n">src_m</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">HERE</span><span class="p">,</span> <span class="s2">"train_manual.py"</span><span class="p">))</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+<span class="n">lines</span> <span class="o">=</span> <span class="n">src_m</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"train_manual.py 里的五处 Accelerate 改动:</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
+    <span class="k">if</span> <span class="s2">"★"</span> <span class="ow">in</span> <span class="n">line</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  L</span><span class="si">{</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="c1"># 把紧跟其后的非注释代码行也打出来</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">5</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">))):</span>
+            <span class="n">s</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">):</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"        </span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">s</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    →   </span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="k">break</span>
+        <span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"脚本总行数 </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span><span class="si">}</span><span class="s2">，其中和 Accelerate 直接相关的约 6 行。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c007"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%89%E3%80%81FSDP-%E7%9A%84%E9%85%8D%E7%BD%AE%EF%BC%9A%E5%93%AA%E5%87%A0%E4%B8%AA%E5%AD%97%E6%AE%B5%E7%9C%9F%E7%9A%84%E8%A6%81%E6%94%B9">三、FSDP 的配置：哪几个字段真的要改<a class="anchor-link" href="#%E4%B8%89%E3%80%81FSDP-%E7%9A%84%E9%85%8D%E7%BD%AE%EF%BC%9A%E5%93%AA%E5%87%A0%E4%B8%AA%E5%AD%97%E6%AE%B5%E7%9C%9F%E7%9A%84%E8%A6%81%E6%94%B9">¶</a></h2><p>本节目录的 <code>accelerate_fsdp.yaml</code> 是一份能用的 FSDP 配置。
+字段很多，但<strong>真正需要你改的只有三个</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>要改吗</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>num_processes</code></td>
+<td>⭐ <strong>必改</strong></td>
+<td>你的卡数</td>
+</tr>
+<tr>
+<td><strong><code>fsdp_transformer_layer_cls_to_wrap</code></strong></td>
+<td>⭐ <strong>必改</strong></td>
+<td><strong>换模型就要换</strong>。Qwen2 是 <code>Qwen2DecoderLayer</code>，Llama 是 <code>LlamaDecoderLayer</code></td>
+</tr>
+<tr>
+<td><code>fsdp_sharding_strategy</code></td>
+<td>看情况</td>
+<td><code>FULL_SHARD</code>(=ZeRO-3) / <code>SHARD_GRAD_OP</code>(≈ZeRO-2) / <code>NO_SHARD</code>(=DDP)</td>
+</tr>
+<tr>
+<td><code>fsdp_offload_params</code></td>
+<td>显存实在不够才开</td>
+<td>很慢（10.3 §三）</td>
+</tr>
+<tr>
+<td><code>fsdp_state_dict_type</code></td>
+<td>⚠️ 存全量权重时要改</td>
+<td><code>SHARDED_STATE_DICT</code> → <code>FULL_STATE_DICT</code></td>
+</tr>
+<tr>
+<td><code>fsdp_use_orig_params</code></td>
+<td>用 PEFT/LoRA 时 <strong>必须 true</strong></td>
+<td>否则 LoRA 的参数替换和 FSDP 的扁平化冲突</td>
+</tr>
+</tbody>
+</table>
+<h3 id="3.1%E3%80%80fsdp_transformer_layer_cls_to_wrap-%E5%A1%AB%E9%94%99%E4%BC%9A%E6%80%8E%E6%A0%B7">3.1　<code>fsdp_transformer_layer_cls_to_wrap</code> 填错会怎样<a class="anchor-link" href="#3.1%E3%80%80fsdp_transformer_layer_cls_to_wrap-%E5%A1%AB%E9%94%99%E4%BC%9A%E6%80%8E%E6%A0%B7">¶</a></h3><p>这个字段告诉 FSDP <strong>按什么粒度切分和包装</strong>。填错（或不填）的后果：</p>
+<ul>
+<li>不填 → FSDP 可能把<strong>整个模型</strong>当一个单元包装，于是<strong>根本没分片</strong>；</li>
+<li>填错类名 → 同上，而且<strong>不一定报错</strong>。</li>
+</ul>
+<blockquote>
+<p>⭐ <strong>验证方法还是 10.3 §五 那一行：打印每进程持有的参数量。</strong>
+<code>FULL_SHARD</code> 生效时它应该约等于 $N/K$。
+<code>train_sft.py</code> 里已经有这行 <code>print</code>。</p>
+<p>怎么知道该填什么类名：</p>
+<div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>   <span class="c1"># Qwen2DecoderLayer</span>
+</pre></div>
+<p>下面这格就这么查。</p>
+</blockquote>
+<h3 id="3.2%E3%80%80FSDP-vs-DeepSpeed-%E6%80%8E%E4%B9%88%E9%80%89">3.2　FSDP vs DeepSpeed 怎么选<a class="anchor-link" href="#3.2%E3%80%80FSDP-vs-DeepSpeed-%E6%80%8E%E4%B9%88%E9%80%89">¶</a></h3><table>
+<thead>
+<tr>
+<th></th>
+<th>FSDP（PyTorch 原生）</th>
+<th>DeepSpeed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>安装</td>
+<td><strong>不用装额外东西</strong></td>
+<td>要装 <code>deepspeed</code>（编译 CUDA 内核）</td>
+</tr>
+<tr>
+<td>配置</td>
+<td>Accelerate 的 yaml</td>
+<td>json，字段更多</td>
+</tr>
+<tr>
+<td>offload</td>
+<td>有（参数）</td>
+<td><strong>更成熟</strong>（优化器 + 参数 + NVMe）</td>
+</tr>
+<tr>
+<td>极大规模（千亿+）</td>
+<td>能用</td>
+<td>生态更全（配 Megatron）</td>
+</tr>
+<tr>
+<td>⭐ 上手成本</td>
+<td><strong>低</strong></td>
+<td>高</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>建议：先试 FSDP。</strong> 它不用额外安装，而 10.2 §三 的对照表说明
+FSDP 的 <code>FULL_SHARD</code> 和 ZeRO-3 在原理上是同一件事。
+只有在需要 NVMe offload 或者上千亿参数时才值得去配 DeepSpeed。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 查该填什么类名，并检查配置文件</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoConfig</span><span class="p">,</span> <span class="n">AutoModelForCausalLM</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+<span class="n">cfg</span> <span class="o">=</span> <span class="n">AutoConfig</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"Qwen/Qwen2.5-0.5B"</span><span class="p">)</span>
+<span class="c1"># 不加载权重，只按 config 建骨架 —— 省内存</span>
+<span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"meta"</span><span class="p">):</span>
+    <span class="n">skeleton</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span>
+<span class="n">layer_cls</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">skeleton</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="vm">__name__</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Qwen2.5-0.5B 的 decoder layer 类名: </span><span class="si">{</span><span class="n">layer_cls</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  → fsdp_transformer_layer_cls_to_wrap: </span><span class="si">{</span><span class="n">layer_cls</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  （Llama 系是 LlamaDecoderLayer，Mistral 系是 MistralDecoderLayer）"</span><span class="p">)</span>
+<span class="k">del</span> <span class="n">skeleton</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="n">y</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">HERE</span><span class="p">,</span> <span class="s2">"accelerate_fsdp.yaml"</span><span class="p">))</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">accelerate_fsdp.yaml 里的关键字段:"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"num_processes"</span><span class="p">,</span> <span class="s2">"mixed_precision"</span><span class="p">,</span> <span class="s2">"fsdp_sharding_strategy"</span><span class="p">,</span>
+            <span class="s2">"fsdp_transformer_layer_cls_to_wrap"</span><span class="p">,</span> <span class="s2">"fsdp_offload_params"</span><span class="p">,</span>
+            <span class="s2">"fsdp_state_dict_type"</span><span class="p">,</span> <span class="s2">"fsdp_use_orig_params"</span><span class="p">):</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"^\s*</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">:\s*(\S+)"</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">M</span><span class="p">)</span>
+    <span class="n">mark</span> <span class="o">=</span> <span class="s2">"⭐"</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"num_processes"</span><span class="p">,</span> <span class="s2">"fsdp_transformer_layer_cls_to_wrap"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"  "</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">mark</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">key</span><span class="si">:</span><span class="s2">&lt;40</span><span class="si">}{</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'（未设置）'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">cls_in_yaml</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">"fsdp_transformer_layer_cls_to_wrap:\s*(\S+)"</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">配置里写的类名和实际类名一致: "</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">cls_in_yaml</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="n">cls_in_yaml</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">layer_cls</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%9B%9B%E3%80%81%E5%AE%9E%E6%B5%8B%EF%BC%9Aaccelerate-launch-%E5%9C%A8%E8%BF%99%E5%8F%B0%E6%9C%BA%E5%99%A8%E4%B8%8A%E8%B7%91%E4%B8%80%E9%81%8D">四、实测：<code>accelerate launch</code> 在这台机器上跑一遍<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E5%AE%9E%E6%B5%8B%EF%BC%9Aaccelerate-launch-%E5%9C%A8%E8%BF%99%E5%8F%B0%E6%9C%BA%E5%99%A8%E4%B8%8A%E8%B7%91%E4%B8%80%E9%81%8D">¶</a></h2><p>下面真的用 <code>accelerate launch --num_processes 1</code> 跑 <code>train_manual.py</code>。</p>
+<p><strong>单进程能跑通，验证的是什么：</strong></p>
+<table>
+<thead>
+<tr>
+<th>验证到了</th>
+<th>没验证到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>五处 Accelerate 调用写对了</td>
+<td>多卡的梯度同步是否正确</td>
+</tr>
+<tr>
+<td>设备放置正确（MPS）</td>
+<td>FSDP 分片是否生效</td>
+</tr>
+<tr>
+<td>梯度累积的等效 batch 算对了</td>
+<td>跨节点通信</td>
+</tr>
+<tr>
+<td>数据管线、loss 下降</td>
+<td>多进程的数据切分</td>
+</tr>
+</tbody>
+</table>
+<p><strong>这是一个有意义但有限的验证。</strong> 本课程诚实地只声称这一部分。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c010">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 真的跑一遍（⏱ 约 2–4 分钟）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span>
+
+<span class="n">env</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">)</span>
+<span class="n">env</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"TOKENIZERS_PARALLELISM"</span><span class="p">,</span> <span class="s2">"false"</span><span class="p">)</span>
+<span class="n">env</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"PYTHONWARNINGS"</span><span class="p">,</span> <span class="s2">"ignore"</span><span class="p">)</span>
+
+<span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"accelerate.commands.launch"</span><span class="p">,</span>
+       <span class="s2">"--num_processes"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">,</span> <span class="s2">"--mixed_precision"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span>
+       <span class="s2">"train_manual.py"</span><span class="p">,</span> <span class="s2">"--steps"</span><span class="p">,</span> <span class="s2">"6"</span><span class="p">,</span> <span class="s2">"--batch"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">,</span> <span class="s2">"--accum"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">,</span>
+       <span class="s2">"--n_train"</span><span class="p">,</span> <span class="s2">"64"</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"运行:"</span><span class="p">,</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cmd</span><span class="p">[</span><span class="mi">3</span><span class="p">:]),</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="n">cwd</span><span class="o">=</span><span class="n">HERE</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                   <span class="n">timeout</span><span class="o">=</span><span class="mi">3600</span><span class="p">)</span>
+<span class="n">out</span> <span class="o">=</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">stdout</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">stderr</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
+<span class="n">keep</span> <span class="o">=</span> <span class="p">[</span><span class="n">l</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">out</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">k</span> <span class="ow">in</span> <span class="n">l</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"step "</span><span class="p">,</span> <span class="s2">"完成"</span><span class="p">,</span> <span class="s2">"world_size"</span><span class="p">,</span> <span class="s2">"Error"</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">,</span>
+                                <span class="s2">"Traceback"</span><span class="p">,</span> <span class="s2">"device="</span><span class="p">))]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">keep</span><span class="p">[</span><span class="o">-</span><span class="mi">20</span><span class="p">:]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">returncode = </span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">returncode</span><span class="si">}</span><span class="s2">   用时 </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span><span class="o">-</span><span class="n">t0</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">s"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">（失败的话，最后 15 行原始输出：）"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="o">-</span><span class="mi">15</span><span class="p">:]))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c011"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%E5%AE%9E%E6%B5%8B%EF%BC%9Atrain_sft.py-%E9%87%8C%E4%B8%80%E8%A1%8C%E5%88%86%E5%B8%83%E5%BC%8F%E4%BB%A3%E7%A0%81%E9%83%BD%E6%B2%A1%E6%9C%89">实测：<code>train_sft.py</code> 里一行分布式代码都没有<a class="anchor-link" href="#%E5%AE%9E%E6%B5%8B%EF%BC%9Atrain_sft.py-%E9%87%8C%E4%B8%80%E8%A1%8C%E5%88%86%E5%B8%83%E5%BC%8F%E4%BB%A3%E7%A0%81%E9%83%BD%E6%B2%A1%E6%9C%89">¶</a></h3><p>在脚本里搜九个分布式关键字：</p>
+<table>
+<thead>
+<tr>
+<th>关键字</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DistributedDataParallel</code></td>
+<td>没有</td>
+</tr>
+<tr>
+<td><code>DistributedSampler</code></td>
+<td>没有</td>
+</tr>
+<tr>
+<td><code>dist.init_process_group</code></td>
+<td>没有</td>
+</tr>
+<tr>
+<td><code>torch.cuda.amp</code> / <code>GradScaler</code></td>
+<td>没有</td>
+</tr>
+<tr>
+<td><code>local_rank</code></td>
+<td>没有</td>
+</tr>
+<tr>
+<td><code>.cuda()</code></td>
+<td>没有</td>
+</tr>
+<tr>
+<td><code>Accelerator</code> / <code>accelerator.</code></td>
+<td>没有</td>
+</tr>
+</tbody>
+</table>
+<p><strong>脚本 165 行，九个关键字一个都没有。</strong>
+唯一和分布式有关的四行全是<strong>打印</strong>用的（<code>process_index</code>、<code>world_size</code>）。</p>
+<blockquote>
+<p>⭐⭐ <strong>所以"用 Trainer 的脚本改 0 行代码就能上多卡"不是修辞，是可验证的。</strong>
+这个扫描就是验证本身 —— 它比任何文字说明都硬。</p>
+<p>四种跑法（单卡 / DDP / FSDP / DeepSpeed）的差别<strong>全部在启动命令和配置文件里</strong>：</p>
+<pre><code>python train_sft.py                                   # 单卡
+accelerate launch --config_file accelerate_ddp.yaml  train_sft.py
+accelerate launch --config_file accelerate_fsdp.yaml train_sft.py
+deepspeed train_sft.py --deepspeed ds_zero2.json
+</code></pre>
+</blockquote>
+<h3 id="%E6%89%8B%E5%86%99%E5%BE%AA%E7%8E%AF%E8%A6%81%E6%94%B9%E7%9A%84%E4%BA%94%E5%A4%84%EF%BC%88train_manual.py%EF%BC%8C153-%E8%A1%8C%EF%BC%8C%E5%85%B6%E4%B8%AD%E7%BA%A6-6-%E8%A1%8C%E5%92%8C-Accelerate-%E7%9B%B8%E5%85%B3%EF%BC%89">手写循环要改的五处（<code>train_manual.py</code>，153 行，其中约 6 行和 Accelerate 相关）<a class="anchor-link" href="#%E6%89%8B%E5%86%99%E5%BE%AA%E7%8E%AF%E8%A6%81%E6%94%B9%E7%9A%84%E4%BA%94%E5%A4%84%EF%BC%88train_manual.py%EF%BC%8C153-%E8%A1%8C%EF%BC%8C%E5%85%B6%E4%B8%AD%E7%BA%A6-6-%E8%A1%8C%E5%92%8C-Accelerate-%E7%9B%B8%E5%85%B3%EF%BC%89">¶</a></h3><table>
+<thead>
+<tr>
+<th>★</th>
+<th>行</th>
+<th>改动</th>
+<th>漏了会怎样</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★1</td>
+<td>L92</td>
+<td><code>accelerator = Accelerator(...)</code></td>
+<td>没有入口</td>
+</tr>
+<tr>
+<td>★2</td>
+<td>L121</td>
+<td><code>model, opt, dl = accelerator.prepare(model, opt, dl)</code></td>
+<td>⚠️⚠️ <strong>每个进程都跑全量数据</strong>，等效 batch 悄悄变 K 倍</td>
+</tr>
+<tr>
+<td>★3</td>
+<td>L129</td>
+<td><code>with accelerator.accumulate(model):</code></td>
+<td>梯度累积期间仍然每步同步，白费通信</td>
+</tr>
+<tr>
+<td>★4</td>
+<td>L132</td>
+<td><code>accelerator.backward(loss)</code> 而不是 <code>loss.backward()</code></td>
+<td>混合精度的 scaler、FSDP 的钩子都在这里</td>
+</tr>
+<tr>
+<td>★5</td>
+<td>L139</td>
+<td><code>accelerator.gather(...)</code> + 只在主进程打印</td>
+<td>日志刷 K 份，loss 是单进程的而不是全局的</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️⚠️ <strong>★2 是这五处里唯一"不报错但结果错"的。</strong>
+漏了 <code>prepare(dataloader)</code>，每个进程都会遍历完整数据集 ——
+<strong>训练跑得通、loss 正常下降、速度还变快了</strong>（因为每步的数据更多），
+而你的等效 batch 和学习率的关系已经被悄悄改掉了 K 倍。</p>
+<p><strong>怎么查</strong>：打印 <code>len(dataloader)</code>。
+<code>prepare</code> 之后它应该变成原来的 $1/K$。这是一行代码。</p>
+</blockquote>
+<h3 id="%E5%8D%95%E8%BF%9B%E7%A8%8B%E5%AE%9E%E8%B7%91%EF%BC%88Mac/MPS%EF%BC%89">单进程实跑（Mac/MPS）<a class="anchor-link" href="#%E5%8D%95%E8%BF%9B%E7%A8%8B%E5%AE%9E%E8%B7%91%EF%BC%88Mac/MPS%EF%BC%89">¶</a></h3><pre><code>accelerate launch --num_processes 1 --mixed_precision no \
+    train_manual.py --steps 6 --batch 2 --accum 2 --n_train 64
+
+step 1  loss 13.5138
+step 2  loss 10.8899
+step 3  loss  7.7556
+step 4  loss  6.4089
+step 5  loss  5.3941
+step 6  loss  5.3746
+完成。world_size=1  device=mps  等效 batch=4
+returncode = 0   用时 415s
+</code></pre>
+<p>loss 从 13.51 单调降到 5.37，<code>world_size=1</code>、等效 batch = 2×2 = 4 ✅</p>
+<blockquote>
+<p>⚠️ <strong>这证明的是"脚本能跑、Accelerate 的五处改动写对了"，
+不证明任何多卡行为。</strong> 本课程没有多卡环境，所以：
+<strong>公式、配置和验证方法是确定的；多卡上的实际表现本课程不声称测过。</strong></p>
+</blockquote>
+<h3 id="fsdp_transformer_layer_cls_to_wrap%EF%BC%9A%E5%BF%85%E9%A1%BB%E8%87%AA%E5%B7%B1%E6%9F%A5%E7%B1%BB%E5%90%8D"><code>fsdp_transformer_layer_cls_to_wrap</code>：必须自己查类名<a class="anchor-link" href="#fsdp_transformer_layer_cls_to_wrap%EF%BC%9A%E5%BF%85%E9%A1%BB%E8%87%AA%E5%B7%B1%E6%9F%A5%E7%B1%BB%E5%90%8D">¶</a></h3><pre><code>Qwen2.5-0.5B 的 decoder layer 类名: Qwen2DecoderLayer
+配置里写的类名和实际类名一致: True
+</code></pre>
+<p>（Llama 系是 <code>LlamaDecoderLayer</code>，Mistral 系是 <code>MistralDecoderLayer</code>。）</p>
+<blockquote>
+<p>⚠️⚠️ <strong>这个字段填错不报错。</strong> FSDP 找不到匹配的类，就<strong>什么都不包</strong> ——
+于是"训练正常跑完，显存一点没省"。</p>
+<p><strong>查法</strong>（本节用的办法，不占显存）：</p>
+<div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"meta"</span><span class="p">):</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">layers</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
+</pre></div>
+<p><code>torch.device("meta")</code> 只建结构不分配权重，所以这一步在任何机器上都能跑。</p>
+<p>⭐ <strong>和 10.3 §四 那条是同一个检查的两种形式</strong>：
+ZeRO-3 和 FSDP 配错的症状都是"<strong>训练正常但显存没省</strong>"，
+而确认它生效的办法都是<strong>打印每进程持有的参数量</strong>（应为 $N/K$）。
+<code>train_sft.py</code> 里已经有这一行。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%94%E3%80%81%E5%A4%9A%E5%8D%A1%E4%B8%8A%E8%AF%A5%E6%80%8E%E4%B9%88%E9%AA%8C%E8%AF%81%EF%BC%88%E6%9C%AC%E8%AF%BE%E7%A8%8B%E6%B2%A1%E6%9D%A1%E4%BB%B6%E6%B5%8B%EF%BC%8C%E4%BD%86%E7%BB%99%E5%87%BA%E6%B8%85%E5%8D%95%EF%BC%89">五、多卡上该怎么验证（本课程没条件测，但给出清单）<a class="anchor-link" href="#%E4%BA%94%E3%80%81%E5%A4%9A%E5%8D%A1%E4%B8%8A%E8%AF%A5%E6%80%8E%E4%B9%88%E9%AA%8C%E8%AF%81%EF%BC%88%E6%9C%AC%E8%AF%BE%E7%A8%8B%E6%B2%A1%E6%9D%A1%E4%BB%B6%E6%B5%8B%EF%BC%8C%E4%BD%86%E7%BB%99%E5%87%BA%E6%B8%85%E5%8D%95%EF%BC%89">¶</a></h2><p>拿到一台多卡机器之后，按这个顺序验证，<strong>每一步都有一个可观察的量</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>步</th>
+<th>做什么</th>
+<th>观察什么</th>
+<th>不对的话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>accelerate env</code></td>
+<td>它认出了几张卡</td>
+<td>驱动/CUDA 环境问题</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>accelerate launch --multi_gpu --num_processes K train_sft.py</code></td>
+<td><strong><code>world_size=K</code></strong> 和<strong>等效 batch</strong></td>
+<td>启动参数没传进去</td>
+</tr>
+<tr>
+<td>3</td>
+<td>看 <code>nvidia-smi</code></td>
+<td>K 张卡都在用</td>
+<td>进程绑定问题</td>
+</tr>
+<tr>
+<td>4</td>
+<td>⭐ 看 <code>train_sft.py</code> 打印的"本进程持有参数量"</td>
+<td>DDP 下 = $N$；<strong>FSDP <code>FULL_SHARD</code> 下 ≈ $N/K$</strong></td>
+<td>分片没生效（10.3 §五）</td>
+</tr>
+<tr>
+<td>5</td>
+<td>和单卡跑同样的<strong>等效 batch</strong>，比 loss 曲线</td>
+<td>两条曲线应该接近</td>
+<td>数据切分或归一化出问题</td>
+</tr>
+<tr>
+<td>6</td>
+<td>看吞吐（samples/s）</td>
+<td>相对单卡的加速比</td>
+<td>通信占比太高（10.2 §一 的账）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐⭐ <strong>第 5 步是最重要也最容易跳过的一步。</strong>
+它检查的是"分布式之后，数学上还是同一个训练过程吗"。
+而这正是 10.1 §二 那个梯度累积等价性实验的多卡版本 ——
+<strong>同一个动作，换了一个维度。</strong></p>
+<p>第 4 步和第 5 步合起来能排掉这一章提到的大部分"静默错误"：
+分片没生效、数据没切分、归一化错了。</p>
+</blockquote>
+<h3 id="5.1%E3%80%80%E4%B8%80%E4%B8%AA%E5%B8%B8%E8%A7%81%E7%9A%84%E4%BC%AA%E5%8A%A0%E9%80%9F">5.1　一个常见的伪加速<a class="anchor-link" href="#5.1%E3%80%80%E4%B8%80%E4%B8%AA%E5%B8%B8%E8%A7%81%E7%9A%84%E4%BC%AA%E5%8A%A0%E9%80%9F">¶</a></h3><blockquote>
+<p>"我用了 4 卡，单步时间没变，所以线性加速了！"</p>
+</blockquote>
+<p>⚠️ <strong>单步时间不变 + batch 没变 = 没有加速。</strong>
+DDP 的加速来自"同样的时间里过了 4 倍的数据"，
+所以要看的是 <strong>samples/s</strong> 或 <strong>tokens/s</strong>，不是 s/step。</p>
+<p>这和第 7 章那条"报告指标前先想清楚它测的是什么"是同一类问题。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c013"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%85%AD%E3%80%81%E5%B0%8F%E7%BB%93">六、小结<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E5%B0%8F%E7%BB%93">¶</a></h2><table>
+<thead>
+<tr>
+<th></th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>⭐⭐ <strong>用 <code>Trainer</code>/<code>SFTTrainer</code> 的脚本改 0 行代码就能上多卡</strong> —— 只换启动命令。本节实测 <code>train_sft.py</code> 里没有任何分布式调用</td>
+</tr>
+<tr>
+<td>2</td>
+<td>手写循环要改 <strong>5 处</strong>：<code>Accelerator()</code> / <code>prepare()</code> / <code>accumulate()</code> / <code>backward()</code> / <code>print</code>&amp;<code>gather</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>⚠️ <strong>最隐蔽的是漏了 <code>prepare(dataloader)</code></strong> —— 每个进程都跑全量数据，等效 batch 悄悄变成 K 倍，训练照样收敛，只是"效果差一点"</td>
+</tr>
+<tr>
+<td>4</td>
+<td>FSDP 配置里真正要改的只有三个：<code>num_processes</code>、⭐ <strong><code>fsdp_transformer_layer_cls_to_wrap</code></strong>（换模型就要换）、<code>fsdp_sharding_strategy</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>⚠️ 那个类名填错<strong>不一定报错</strong>，后果是"根本没分片"。验证办法还是 10.3 §五 那一行 print</td>
+</tr>
+<tr>
+<td>6</td>
+<td>用 PEFT/LoRA 时 <code>fsdp_use_orig_params: true</code> 必须开；存全量权重要把 <code>fsdp_state_dict_type</code> 改成 <code>FULL_STATE_DICT</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>⭐ <strong>先试 FSDP</strong>（不用额外安装，原理等同 ZeRO-3）；需要 NVMe offload 或千亿参数再上 DeepSpeed</td>
+</tr>
+<tr>
+<td>8</td>
+<td>⭐⭐ 多卡验证清单六步，关键是第 4 步（<strong>每进程持有参数量 = $N/K$</strong>）和第 5 步（<strong>同等效 batch 下 loss 曲线应该和单卡接近</strong>）</td>
+</tr>
+<tr>
+<td>9</td>
+<td>⚠️ <strong>"单步时间不变"不是加速。</strong> DDP 的加速要看 samples/s，不是 s/step</td>
+</tr>
+</tbody>
+</table>
+<p><strong>下一节：<a href="10-scaling__10.5-vocab-expansion.html">10.5 词表扩充</a></strong> ——
+10.2 §2.1 说过"<strong>在生物序列任务上，分词器是一种并行策略</strong>"。
+那一节把这件事做出来：给 Qwen 加一套 DNA 词表，并实测压缩率和三种
+embedding 初始化方式的差别。</p>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../10-scaling__10-4.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="10-scaling__10.3-deepspeed-zero.html">← 10.3　DeepSpeed ZeRO：把重复的东西去掉</a>
+<a class="next" href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

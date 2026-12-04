@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10.2　并行策略总览：什么时候必须上多卡 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../10-scaling__10-2.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a class="active" href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 10 章　训练工程：分布式与持续预训练 / 10.2　并行策略总览：什么时候必须上多卡</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="10.2%E3%80%80%E5%B9%B6%E8%A1%8C%E7%AD%96%E7%95%A5%E6%80%BB%E8%A7%88%EF%BC%9A%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E5%BF%85%E9%A1%BB%E4%B8%8A%E5%A4%9A%E5%8D%A1">10.2　并行策略总览：什么时候必须上多卡<a class="anchor-link" href="#10.2%E3%80%80%E5%B9%B6%E8%A1%8C%E7%AD%96%E7%95%A5%E6%80%BB%E8%A7%88%EF%BC%9A%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E5%BF%85%E9%A1%BB%E4%B8%8A%E5%A4%9A%E5%8D%A1">¶</a></h1><blockquote>
+<p>第 10 章　大模型训练工程
+本节为课程新增
+上一节：<a href="10-scaling__10.1-memory-and-speed.html">10.1 显存与速度优化</a></p>
+</blockquote>
+<hr/>
+<p>10.1 把单机能做的事做完了，而且给了一条顺序：
+<strong>bf16 → 梯度累积 → 梯度检查点 → LoRA → FlashAttention → 打包</strong>。</p>
+<p>这一节回答下一个问题：<strong>那条路走完还不够的时候怎么办，
+以及"够不够"这件事怎么判断。</strong></p>
+<h3 id="%E6%9C%AC%E8%8A%82%E7%9A%84%E7%AB%8B%E5%9C%BA%EF%BC%9A%E8%BF%99%E6%98%AF%E4%B8%80%E8%8A%82%E7%AE%97%E6%9C%AF%E8%AF%BE">本节的立场：这是一节算术课<a class="anchor-link" href="#%E6%9C%AC%E8%8A%82%E7%9A%84%E7%AB%8B%E5%9C%BA%EF%BC%9A%E8%BF%99%E6%98%AF%E4%B8%80%E8%8A%82%E7%AE%97%E6%9C%AF%E8%AF%BE">¶</a></h3><p>四种并行的原理图到处都能找到。本节的重点不在图，在<strong>账</strong>：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>问题</th>
+<th>本节怎么答</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>我这个模型<strong>需要</strong>多少显存</td>
+<td>10.1 的公式，算成一张表</td>
+</tr>
+<tr>
+<td>2</td>
+<td>我<strong>什么时候必须</strong>上多卡</td>
+<td>把表和常见显卡对一下</td>
+</tr>
+<tr>
+<td>3</td>
+<td>多卡能不能<strong>线性加速</strong></td>
+<td>算通信量和计算量的比</td>
+</tr>
+<tr>
+<td>4</td>
+<td>四种并行<strong>各自切什么</strong></td>
+<td>一张对照表 + 通信量</td>
+</tr>
+<tr>
+<td>5</td>
+<td>生物序列任务<strong>特殊在哪</strong></td>
+<td>长序列 → 注意力的 $O(n^2)$</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>本节没有实测</strong> —— 这台 Mac 只有一个"卡"。
+所以本节的数字全部是<strong>按公式算的</strong>，而公式在 10.1 §一 已经用实测校准过了。
+<strong>哪些是算的、哪些是测的，本章每一节都会说清楚。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c002">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># ---------- 显存需求表（公式来自 10.1 §一，已用实测校准）</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">mem_need</span><span class="p">(</span><span class="n">n_params</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"full_fp32"</span><span class="p">,</span> <span class="n">trainable_frac</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+             <span class="n">act_gb</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">master_fp32</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""返回 (权重, 梯度, 优化器, 合计) 单位 GB。不含激活，激活单独加。"""</span>
+    <span class="n">N</span> <span class="o">=</span> <span class="n">n_params</span>
+    <span class="n">tr</span> <span class="o">=</span> <span class="n">N</span> <span class="o">*</span> <span class="n">trainable_frac</span>
+    <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"full_fp32"</span><span class="p">:</span>
+        <span class="n">w</span><span class="p">,</span> <span class="n">g</span><span class="p">,</span> <span class="n">o</span> <span class="o">=</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">N</span><span class="p">,</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">tr</span><span class="p">,</span> <span class="mi">8</span> <span class="o">*</span> <span class="n">tr</span>
+    <span class="k">elif</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"full_bf16"</span><span class="p">:</span>
+        <span class="c1"># 混合精度：bf16 权重 + fp32 主副本</span>
+        <span class="n">w</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">N</span> <span class="o">+</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">N</span> <span class="k">if</span> <span class="n">master_fp32</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">g</span><span class="p">,</span> <span class="n">o</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">tr</span><span class="p">,</span> <span class="mi">8</span> <span class="o">*</span> <span class="n">tr</span>
+    <span class="k">elif</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"lora_bf16"</span><span class="p">:</span>
+        <span class="n">w</span><span class="p">,</span> <span class="n">g</span><span class="p">,</span> <span class="n">o</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">N</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">tr</span><span class="p">,</span> <span class="mi">8</span> <span class="o">*</span> <span class="n">tr</span>
+    <span class="k">elif</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"infer_bf16"</span><span class="p">:</span>
+        <span class="n">w</span><span class="p">,</span> <span class="n">g</span><span class="p">,</span> <span class="n">o</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">N</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">mode</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">w</span> <span class="o">/</span> <span class="mf">1e9</span><span class="p">,</span> <span class="n">g</span> <span class="o">/</span> <span class="mf">1e9</span><span class="p">,</span> <span class="n">o</span> <span class="o">/</span> <span class="mf">1e9</span><span class="p">,</span> <span class="p">(</span><span class="n">w</span> <span class="o">+</span> <span class="n">g</span> <span class="o">+</span> <span class="n">o</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e9</span> <span class="o">+</span> <span class="n">act_gb</span>
+
+<span class="n">MODELS</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"Qwen2.5-0.5B（本课程用）"</span><span class="p">,</span> <span class="mf">0.494e9</span><span class="p">),</span>
+          <span class="p">(</span><span class="s2">"Qwen2.5-1.5B"</span><span class="p">,</span> <span class="mf">1.54e9</span><span class="p">),</span>
+          <span class="p">(</span><span class="s2">"Qwen2.5-7B"</span><span class="p">,</span> <span class="mf">7.6e9</span><span class="p">),</span>
+          <span class="p">(</span><span class="s2">"Qwen2.5-32B"</span><span class="p">,</span> <span class="mf">32.5e9</span><span class="p">),</span>
+          <span class="p">(</span><span class="s2">"Llama-3-70B"</span><span class="p">,</span> <span class="mf">70.6e9</span><span class="p">)]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'模型'</span><span class="si">:</span><span class="s2">&lt;26</span><span class="si">}{</span><span class="s1">'推理 bf16'</span><span class="si">:</span><span class="s2">&gt;11</span><span class="si">}{</span><span class="s1">'LoRA bf16'</span><span class="si">:</span><span class="s2">&gt;11</span><span class="si">}</span><span class="s2">"</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'全量 bf16'</span><span class="si">:</span><span class="s2">&gt;11</span><span class="si">}{</span><span class="s1">'全量 fp32'</span><span class="si">:</span><span class="s2">&gt;11</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">72</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">MODELS</span><span class="p">:</span>
+    <span class="n">inf</span> <span class="o">=</span> <span class="n">mem_need</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"infer_bf16"</span><span class="p">)[</span><span class="mi">3</span><span class="p">]</span>
+    <span class="n">lora</span> <span class="o">=</span> <span class="n">mem_need</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"lora_bf16"</span><span class="p">,</span> <span class="n">trainable_frac</span><span class="o">=</span><span class="mf">0.01</span><span class="p">)[</span><span class="mi">3</span><span class="p">]</span>
+    <span class="n">fb</span> <span class="o">=</span> <span class="n">mem_need</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"full_bf16"</span><span class="p">)[</span><span class="mi">3</span><span class="p">]</span>
+    <span class="n">ff</span> <span class="o">=</span> <span class="n">mem_need</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="s2">"full_fp32"</span><span class="p">)[</span><span class="mi">3</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;28</span><span class="si">}{</span><span class="n">inf</span><span class="si">:</span><span class="s2">&gt;10.1f</span><span class="si">}</span><span class="s2">G</span><span class="si">{</span><span class="n">lora</span><span class="si">:</span><span class="s2">&gt;10.1f</span><span class="si">}</span><span class="s2">G</span><span class="si">{</span><span class="n">fb</span><span class="si">:</span><span class="s2">&gt;10.1f</span><span class="si">}</span><span class="s2">G</span><span class="si">{</span><span class="n">ff</span><span class="si">:</span><span class="s2">&gt;10.1f</span><span class="si">}</span><span class="s2">G"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">72</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"注：都不含激活。激活和 batch×seq×层数 成正比，长序列任务上可能是最大的一项。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c003">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 和常见显卡对一下：哪些配置单卡放得下</span>
+<span class="n">CARDS</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"RTX 4090 / 3090"</span><span class="p">,</span> <span class="mi">24</span><span class="p">),</span> <span class="p">(</span><span class="s2">"A100 40G"</span><span class="p">,</span> <span class="mi">40</span><span class="p">),</span> <span class="p">(</span><span class="s2">"A100/H100 80G"</span><span class="p">,</span> <span class="mi">80</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"本课程这台 Mac（统一内存）"</span><span class="p">,</span> <span class="mf">12.7</span><span class="p">)]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'模型'</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}{</span><span class="s1">'方式'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="s1">'需要'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;22</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">CARDS</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">114</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">MODELS</span><span class="p">[:</span><span class="mi">4</span><span class="p">]:</span>
+    <span class="k">for</span> <span class="n">mode</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">frac</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"infer_bf16"</span><span class="p">,</span> <span class="s2">"推理 bf16"</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
+                              <span class="p">(</span><span class="s2">"lora_bf16"</span><span class="p">,</span> <span class="s2">"LoRA bf16"</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">),</span>
+                              <span class="p">(</span><span class="s2">"full_bf16"</span><span class="p">,</span> <span class="s2">"全量 bf16"</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)):</span>
+        <span class="n">need</span> <span class="o">=</span> <span class="n">mem_need</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">trainable_frac</span><span class="o">=</span><span class="n">frac</span><span class="p">)[</span><span class="mi">3</span><span class="p">]</span>
+        <span class="n">cells</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="p">(</span><span class="s1">'✅ 放得下'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">need</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0.85</span><span class="o">*</span><span class="n">c</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'❌ 放不下'</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;22</span><span class="si">}</span><span class="s2">"</span>
+                        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">CARDS</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'（'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}{</span><span class="n">label</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}{</span><span class="n">need</span><span class="si">:</span><span class="s2">&gt;7.1f</span><span class="si">}</span><span class="s2">G</span><span class="si">{</span><span class="n">cells</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"（阈值取 0.85×显存，给激活和碎片留余量）"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="2.2%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A%E6%98%BE%E5%AD%98%E9%9C%80%E6%B1%82-%C3%97-%E5%B8%B8%E8%A7%81%E6%98%BE%E5%8D%A1">2.2　实测：显存需求 × 常见显卡<a class="anchor-link" href="#2.2%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A%E6%98%BE%E5%AD%98%E9%9C%80%E6%B1%82-%C3%97-%E5%B8%B8%E8%A7%81%E6%98%BE%E5%8D%A1">¶</a></h3><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>推理 bf16</th>
+<th>LoRA bf16</th>
+<th><strong>全量 bf16</strong></th>
+<th>全量 fp32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Qwen2.5-0.5B（本课程）</strong></td>
+<td>1.0G</td>
+<td>1.0G</td>
+<td><strong>7.9G</strong></td>
+<td>7.9G</td>
+</tr>
+<tr>
+<td>Qwen2.5-1.5B</td>
+<td>3.1G</td>
+<td>3.2G</td>
+<td>24.6G</td>
+<td>24.6G</td>
+</tr>
+<tr>
+<td>Qwen2.5-7B</td>
+<td>15.2G</td>
+<td>16.0G</td>
+<td>121.6G</td>
+<td>121.6G</td>
+</tr>
+<tr>
+<td>Qwen2.5-32B</td>
+<td>65.0G</td>
+<td>68.2G</td>
+<td>520.0G</td>
+<td>520.0G</td>
+</tr>
+<tr>
+<td>Llama-3-70B</td>
+<td>141.2G</td>
+<td>148.3G</td>
+<td>1129.6G</td>
+<td>1129.6G</td>
+</tr>
+</tbody>
+</table>
+<p>（都不含激活。混合精度和纯 fp32 的全量训练显存一样，是因为混合精度<strong>仍要留一份
+fp32 主权重</strong> —— 见 §一 那条"用 bf16 就省一半"的纠正。）</p>
+<p>放进常见显卡（阈值取 0.85×显存）：</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>方式</th>
+<th>需要</th>
+<th>4090/3090 24G</th>
+<th>A100 40G</th>
+<th>A100/H100 80G</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>0.5B</strong></td>
+<td><strong>全量 bf16</strong></td>
+<td><strong>7.9G</strong></td>
+<td><strong>✅</strong></td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>1.5B</td>
+<td>全量 bf16</td>
+<td>24.6G</td>
+<td>❌</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>7B</td>
+<td>LoRA bf16</td>
+<td>16.0G</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>7B</td>
+<td>全量 bf16</td>
+<td>121.6G</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>32B</td>
+<td>推理 bf16</td>
+<td>65.0G</td>
+<td>❌</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>32B</td>
+<td>LoRA bf16</td>
+<td>68.2G</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐⭐ <strong>第一行就是本章最重要的结论：</strong>
+<strong>本课程这个任务不需要任何分布式技术。</strong>
+0.5B 全量 bf16 <strong>7.9 GB</strong>，一张 3090 都放得下，而我们的序列只有 192 token。</p>
+<p>不算这笔账的代价是什么？<strong>花两天配 DeepSpeed，换来一个单卡本来就能跑的任务。</strong>
+而算这笔账要多久？<strong>上面这张表就是一个函数、十行代码。</strong></p>
+</blockquote>
+<p>⚠️ <strong>两行很容易看错</strong>：</p>
+<ul>
+<li><strong>7B LoRA（16.0G）在 24G 卡上能跑，而 7B 全量（121.6G）在 80G 卡上也跑不了。</strong>
+差距是 7.6 倍，全部来自梯度 + 优化器状态。<strong>LoRA 不是"省一点"，是改变可行性。</strong></li>
+<li><strong>32B 推理（65.0G）放得下，而 32B LoRA（68.2G）放不下。</strong>
+只差 3.2 GB，却跨过了阈值 —— 所以"能推理"绝不意味着"能微调"。</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c005"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%80%E3%80%81%E5%9B%9B%E7%A7%8D%E5%B9%B6%E8%A1%8C%EF%BC%9A%E5%90%84%E8%87%AA%E5%88%87%E4%BB%80%E4%B9%88">一、四种并行：各自切什么<a class="anchor-link" href="#%E4%B8%80%E3%80%81%E5%9B%9B%E7%A7%8D%E5%B9%B6%E8%A1%8C%EF%BC%9A%E5%90%84%E8%87%AA%E5%88%87%E4%BB%80%E4%B9%88">¶</a></h2><table>
+<thead>
+<tr>
+<th></th>
+<th>切什么</th>
+<th>每张卡上有</th>
+<th>通信<strong>什么时候</strong>发生</th>
+<th>通信量（每步）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>数据并行 DDP</strong></td>
+<td><strong>数据</strong></td>
+<td>完整模型</td>
+<td>反向结束后一次</td>
+<td>梯度 all-reduce：$2N$ 字节</td>
+</tr>
+<tr>
+<td><strong>ZeRO / FSDP</strong></td>
+<td>数据 + <strong>优化器状态/梯度/参数</strong></td>
+<td>一片参数</td>
+<td>每层前向/反向都要 gather</td>
+<td>参数 all-gather + 梯度 reduce-scatter</td>
+</tr>
+<tr>
+<td><strong>张量并行 TP</strong></td>
+<td><strong>单层内的矩阵</strong></td>
+<td>每层的一部分</td>
+<td><strong>每层内部</strong>（前向 2 次、反向 2 次）</td>
+<td>激活 all-reduce，和 <code>batch×seq×hidden</code> 成正比</td>
+</tr>
+<tr>
+<td><strong>流水线并行 PP</strong></td>
+<td><strong>层</strong></td>
+<td>连续的若干层</td>
+<td>相邻 stage 之间传激活</td>
+<td>激活，和 <code>micro_batch×seq×hidden</code> 成正比</td>
+</tr>
+<tr>
+<td><strong>上下文/序列并行</strong></td>
+<td><strong>序列长度</strong></td>
+<td>序列的一段</td>
+<td>注意力里需要跨段通信</td>
+<td>和 <code>seq</code> 成正比</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1.1%E3%80%80%E5%9B%9B%E7%A7%8D%E7%9A%84%E9%80%82%E7%94%A8%E8%BE%B9%E7%95%8C%EF%BC%88%E8%BF%99%E6%98%AF%E6%9C%80%E8%AF%A5%E8%AE%B0%E4%BD%8F%E7%9A%84%E4%B8%80%E5%BC%A0%E8%A1%A8%EF%BC%89">1.1　四种的适用边界（这是最该记住的一张表）<a class="anchor-link" href="#1.1%E3%80%80%E5%9B%9B%E7%A7%8D%E7%9A%84%E9%80%82%E7%94%A8%E8%BE%B9%E7%95%8C%EF%BC%88%E8%BF%99%E6%98%AF%E6%9C%80%E8%AF%A5%E8%AE%B0%E4%BD%8F%E7%9A%84%E4%B8%80%E5%BC%A0%E8%A1%A8%EF%BC%89">¶</a></h3><table>
+<thead>
+<tr>
+<th>并行方式</th>
+<th>什么时候用</th>
+<th>硬性限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DDP</strong></td>
+<td>模型<strong>单卡放得下</strong>，只是想跑快点</td>
+<td>放不下就用不了</td>
+</tr>
+<tr>
+<td><strong>ZeRO-2 / ZeRO-3</strong></td>
+<td>模型单卡放不下，但<strong>层</strong>放得下</td>
+<td>通信量大，需要好网络</td>
+</tr>
+<tr>
+<td><strong>TP</strong></td>
+<td><strong>单层</strong>都放不下（超大 hidden），或要极低延迟推理</td>
+<td>⚠️ <strong>必须高带宽互联（NVLink）</strong>，跨节点基本不可用</td>
+</tr>
+<tr>
+<td><strong>PP</strong></td>
+<td>层数很多、卡很多、网络一般</td>
+<td>有<strong>流水线气泡</strong>，需要足够多的 micro-batch</td>
+</tr>
+<tr>
+<td><strong>上下文并行</strong></td>
+<td><strong>序列特别长</strong>（长文档、长基因组）</td>
+<td>实现复杂，框架支持还不统一</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>TP 那一行的"必须 NVLink"是实践中最硬的一条约束。</strong>
+TP 的通信发生在<strong>每一层内部</strong>，而且是阻塞的 ——
+激活算完要立刻 all-reduce 才能往下走。
+在 PCIe（约 16–32 GB/s）上做这件事，通信时间会吃掉所有收益。
+所以标准做法是：<strong>TP 只在节点内（8 卡 NVLink），跨节点用 PP 或 DP。</strong></p>
+</blockquote>
+<h3 id="1.2%E3%80%80%E4%B8%BA%E4%BB%80%E4%B9%88%223D-%E5%B9%B6%E8%A1%8C%22%E6%98%AF%E9%82%A3%E4%B8%AA%E9%A1%BA%E5%BA%8F">1.2　为什么"3D 并行"是那个顺序<a class="anchor-link" href="#1.2%E3%80%80%E4%B8%BA%E4%BB%80%E4%B9%88%223D-%E5%B9%B6%E8%A1%8C%22%E6%98%AF%E9%82%A3%E4%B8%AA%E9%A1%BA%E5%BA%8F">¶</a></h3><p>大模型训练常见的组合是 <strong>TP（节点内）× PP（跨节点）× DP（最外层）</strong>：</p>
+<pre><code>节点 0: [卡0 卡1 ... 卡7]  ← TP=8，层内切分，走 NVLink
+节点 1: [卡0 卡1 ... 卡7]  ← PP 的下一段，跨节点只传激活
+...
+以上整套复制 K 份 ← DP=K，每步末尾一次梯度 all-reduce
+</code></pre>
+<p>顺序的理由就是<strong>通信频率</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>并行</th>
+<th>通信频率</th>
+<th>所以放在</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TP</td>
+<td>每层</td>
+<td><strong>最内层</strong>（带宽最高的地方）</td>
+</tr>
+<tr>
+<td>PP</td>
+<td>每个 stage 边界</td>
+<td>中间</td>
+</tr>
+<tr>
+<td>DP</td>
+<td>每步一次</td>
+<td><strong>最外层</strong>（可以忍受慢网络）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>一句话记住：通信越频繁，就放在带宽越高的那一层。</strong></p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c006">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ---------- 通信量的账：DDP 能不能线性加速</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ddp_comm_time</span><span class="p">(</span><span class="n">n_params</span><span class="p">,</span> <span class="n">bytes_per_param</span><span class="p">,</span> <span class="n">bandwidth_gbps</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""环形 all-reduce 的通信量约 2N 字节（reduce-scatter + all-gather）"""</span>
+    <span class="n">vol</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">n_params</span> <span class="o">*</span> <span class="n">bytes_per_param</span>
+    <span class="k">return</span> <span class="n">vol</span> <span class="o">/</span> <span class="p">(</span><span class="n">bandwidth_gbps</span> <span class="o">*</span> <span class="mf">1e9</span><span class="p">),</span> <span class="n">vol</span>
+
+<span class="n">LINKS</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"PCIe 4.0 x16"</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span> <span class="p">(</span><span class="s2">"100 GbE"</span><span class="p">,</span> <span class="mf">12.5</span><span class="p">),</span> <span class="p">(</span><span class="s2">"NVLink 3.0"</span><span class="p">,</span> <span class="mi">300</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"InfiniBand HDR"</span><span class="p">,</span> <span class="mi">25</span><span class="p">)]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"DDP 每步的梯度 all-reduce 时间（bf16 梯度）:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'模型'</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}{</span><span class="s1">'通信量'</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">l</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;18</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">LINKS</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">92</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">MODELS</span><span class="p">[:</span><span class="mi">4</span><span class="p">]:</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">vol</span> <span class="o">=</span> <span class="n">ddp_comm_time</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ddp_comm_time</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="n">l</span><span class="p">[</span><span class="mi">1</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">&gt;15.0f</span><span class="si">}</span><span class="s2">ms"</span>
+                  <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">LINKS</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'（'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}{</span><span class="n">vol</span><span class="o">/</span><span class="mf">1e9</span><span class="si">:</span><span class="s2">&gt;9.1f</span><span class="si">}</span><span class="s2">G</span><span class="si">{</span><span class="n">row</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">92</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">⭐ 和计算时间比一比才有意义。粗算单步计算时间:"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   前向+反向的浮点运算量 ≈ 6 × N × tokens_per_step"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'模型'</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}{</span><span class="s1">'batch×seq'</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}{</span><span class="s1">'FLOPs/步'</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}</span><span class="s2">"</span>
+      <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'A100 (312 TF)'</span><span class="si">:</span><span class="s2">&gt;15</span><span class="si">}{</span><span class="s1">'通信(NVLink)'</span><span class="si">:</span><span class="s2">&gt;14</span><span class="si">}{</span><span class="s1">'通信占比'</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">88</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">MODELS</span><span class="p">[:</span><span class="mi">4</span><span class="p">]:</span>
+    <span class="k">for</span> <span class="n">tokens</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="mi">512</span><span class="p">,</span> <span class="mi">32</span> <span class="o">*</span> <span class="mi">2048</span><span class="p">):</span>
+        <span class="n">flops</span> <span class="o">=</span> <span class="mi">6</span> <span class="o">*</span> <span class="n">n</span> <span class="o">*</span> <span class="n">tokens</span>
+        <span class="n">t_comp</span> <span class="o">=</span> <span class="n">flops</span> <span class="o">/</span> <span class="mf">312e12</span>          <span class="c1"># A100 bf16 峰值，实际利用率打个对折更现实</span>
+        <span class="n">t_comm</span> <span class="o">=</span> <span class="n">ddp_comm_time</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">300</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'（'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;22</span><span class="si">}{</span><span class="n">tokens</span><span class="si">:</span><span class="s2">&gt;12,</span><span class="si">}{</span><span class="n">flops</span><span class="o">/</span><span class="mf">1e12</span><span class="si">:</span><span class="s2">&gt;11.1f</span><span class="si">}</span><span class="s2">T"</span>
+              <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">t_comp</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">&gt;13.0f</span><span class="si">}</span><span class="s2">ms</span><span class="si">{</span><span class="n">t_comm</span><span class="o">*</span><span class="mi">1000</span><span class="si">:</span><span class="s2">&gt;12.0f</span><span class="si">}</span><span class="s2">ms"</span>
+              <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">t_comm</span><span class="o">/</span><span class="p">(</span><span class="n">t_comp</span><span class="o">+</span><span class="n">t_comm</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;10.1%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"⭐ 通信占比越小，DDP 越接近线性加速。"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   提高 tokens/步（大 batch 或长序列）会让通信占比下降 ——"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   这就是'大模型训练要用很大的 batch'的工程理由之一。"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c007"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="%E5%AE%9E%E6%B5%8B%EF%BC%9A%E9%80%9A%E4%BF%A1/%E8%AE%A1%E7%AE%97%E6%AF%94%E5%86%B3%E5%AE%9A%E4%BA%86-DDP-%E8%83%BD%E4%B8%8D%E8%83%BD%E7%BA%BF%E6%80%A7%E5%8A%A0%E9%80%9F">实测：通信/计算比决定了 DDP 能不能线性加速<a class="anchor-link" href="#%E5%AE%9E%E6%B5%8B%EF%BC%9A%E9%80%9A%E4%BF%A1/%E8%AE%A1%E7%AE%97%E6%AF%94%E5%86%B3%E5%AE%9A%E4%BA%86-DDP-%E8%83%BD%E4%B8%8D%E8%83%BD%E7%BA%BF%E6%80%A7%E5%8A%A0%E9%80%9F">¶</a></h3><p>DDP 每步的梯度 all-reduce（bf16）：</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>通信量</th>
+<th>PCIe 4.0 x16</th>
+<th>100 GbE</th>
+<th><strong>NVLink 3.0</strong></th>
+<th>InfiniBand HDR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.5B</td>
+<td>2.0G</td>
+<td>62ms</td>
+<td>158ms</td>
+<td><strong>7ms</strong></td>
+<td>79ms</td>
+</tr>
+<tr>
+<td>1.5B</td>
+<td>6.2G</td>
+<td>192ms</td>
+<td>493ms</td>
+<td><strong>21ms</strong></td>
+<td>246ms</td>
+</tr>
+<tr>
+<td>7B</td>
+<td>30.4G</td>
+<td>950ms</td>
+<td>2432ms</td>
+<td><strong>101ms</strong></td>
+<td>1216ms</td>
+</tr>
+<tr>
+<td>32B</td>
+<td>130.0G</td>
+<td>4062ms</td>
+<td>10400ms</td>
+<td><strong>433ms</strong></td>
+<td>5200ms</td>
+</tr>
+</tbody>
+</table>
+<p>和计算时间比（A100 312 TFLOPS，$\text{FLOPs} \approx 6N \times \text{tokens}$，NVLink）：</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>tokens/步</th>
+<th>FLOPs/步</th>
+<th>计算</th>
+<th>通信</th>
+<th><strong>通信占比</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.5B</td>
+<td>2,048</td>
+<td>6.1T</td>
+<td>19ms</td>
+<td>7ms</td>
+<td><strong>25.3%</strong></td>
+</tr>
+<tr>
+<td>0.5B</td>
+<td>65,536</td>
+<td>194.2T</td>
+<td>623ms</td>
+<td>7ms</td>
+<td><strong>1.0%</strong></td>
+</tr>
+<tr>
+<td>7B</td>
+<td>2,048</td>
+<td>93.4T</td>
+<td>299ms</td>
+<td>101ms</td>
+<td><strong>25.3%</strong></td>
+</tr>
+<tr>
+<td>7B</td>
+<td>65,536</td>
+<td>2988.4T</td>
+<td>9578ms</td>
+<td>101ms</td>
+<td><strong>1.0%</strong></td>
+</tr>
+<tr>
+<td>32B</td>
+<td>65,536</td>
+<td>12779.5T</td>
+<td>40960ms</td>
+<td>433ms</td>
+<td><strong>1.0%</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>注意一件事：通信占比只取决于 tokens/步，和模型大小无关</strong>（25.3% 和 1.0% 两列
+在所有模型上都一样）。原因是通信量和计算量<strong>都</strong>和 $N$ 成正比，一除就约掉了。</p>
+<p>$$
+\frac{\text{通信}}{\text{计算}} = \frac{2N \cdot b / \text{带宽}}{6N \cdot T / \text{算力}}
+= \frac{b \cdot \text{算力}}{3 \cdot T \cdot \text{带宽}}
+$$</p>
+<blockquote>
+<p>⭐⭐ <strong>所以"大模型训练要用很大的 batch"不是玄学，是这个式子：</strong>
+<strong>分母里只有 $T$（每步 token 数）是你能调的。</strong>
+tokens/步 从 2,048 提到 65,536（32 倍），通信占比从 25.3% 降到 1.0%。</p>
+<p>⭐ 推论二：<strong>通信越频繁的并行方式，就要放在带宽越高的那一层。</strong>
+看 NVLink 列和 100 GbE 列 —— 同一个 7B 模型差 <strong>24 倍</strong>（101ms vs 2432ms）。
+张量并行每层都要通信，所以<strong>TP 必须在 NVLink 之内（单机）</strong>；
+数据并行每步才通信一次，所以<strong>DP 可以跨机</strong>。
+这就是 3D 并行的排列顺序：<strong>TP 在机内、PP 跨机、DP 在最外层。</strong></p>
+</blockquote>
+<blockquote>
+<p>⭐ 推论三（生物序列任务特有）：<strong>分词器是一种并行策略。</strong>
+第 10.5 节实测专用 DNA 分词器把 300bp 从 153 token 压到 <strong>63 token</strong>。
+同样的真实数据量，token 数少 2.4 倍 → 计算量少 2.4 倍、注意力显存少约 5.9 倍。
+<strong>这个收益不需要任何一张额外的卡</strong>，而它和"加卡"是乘法关系。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c008"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%BA%8C%E3%80%81%E7%94%9F%E7%89%A9%E5%BA%8F%E5%88%97%E4%BB%BB%E5%8A%A1%E7%89%B9%E6%AE%8A%E5%9C%A8%E5%93%AA">二、生物序列任务特殊在哪<a class="anchor-link" href="#%E4%BA%8C%E3%80%81%E7%94%9F%E7%89%A9%E5%BA%8F%E5%88%97%E4%BB%BB%E5%8A%A1%E7%89%B9%E6%AE%8A%E5%9C%A8%E5%93%AA">¶</a></h2><p>通用 LLM 训练的典型形状是"<strong>模型巨大、序列中等</strong>"（2K–8K token）。
+生物序列任务有两种完全不同的形状：</p>
+<table>
+<thead>
+<tr>
+<th>任务形状</th>
+<th>例子</th>
+<th>瓶颈在哪</th>
+<th>该用什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>序列短、样本多</strong></td>
+<td>本课程的启动子（192 token）、信号肽</td>
+<td><strong>吞吐</strong>（样本数）</td>
+<td><strong>DDP / ZeRO-2</strong>，加大 batch</td>
+</tr>
+<tr>
+<td><strong>序列极长</strong></td>
+<td>全基因组扫描（10⁴–10⁶ bp）、长蛋白复合物</td>
+<td><strong>注意力的 $O(n^2)$</strong></td>
+<td>FlashAttention + <strong>上下文并行</strong>；或换架构</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2.1%E3%80%80%E7%AC%AC%E4%BA%8C%E7%B1%BB%E7%9A%84%E9%87%8F%E7%BA%A7%E6%9C%89%E5%A4%9A%E6%81%90%E6%80%96">2.1　第二类的量级有多恐怖<a class="anchor-link" href="#2.1%E3%80%80%E7%AC%AC%E4%BA%8C%E7%B1%BB%E7%9A%84%E9%87%8F%E7%BA%A7%E6%9C%89%E5%A4%9A%E6%81%90%E6%80%96">¶</a></h3><p>10.1 §五 算过注意力矩阵的显存。换成生物序列的真实长度：</p>
+<table>
+<thead>
+<tr>
+<th>序列</th>
+<th>长度</th>
+<th>注意力矩阵（24 层 × 14 头，bf16）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本课程的启动子</td>
+<td>300 bp ≈ 192 token</td>
+<td>0.06 GB</td>
+</tr>
+<tr>
+<td>一个典型基因</td>
+<td>10 kb ≈ 6,400 token</td>
+<td><strong>27 GB</strong></td>
+</tr>
+<tr>
+<td>一条人类染色体</td>
+<td>10⁸ bp</td>
+<td>天文数字</td>
+</tr>
+</tbody>
+</table>
+<p><strong>所以长基因组建模根本不能用标准 Transformer。</strong> 实际路线有三条：</p>
+<table>
+<thead>
+<tr>
+<th>路线</th>
+<th>做法</th>
+<th>代表</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>换分词粒度</strong></td>
+<td>BPE / k-mer，把 bp 压成更少的 token</td>
+<td>本课程 7.2（5.18 碱基/token）；10.5 还会再压一次</td>
+</tr>
+<tr>
+<td><strong>换注意力</strong></td>
+<td>稀疏/线性注意力、状态空间模型</td>
+<td>Hyena、Mamba 系的基因组模型</td>
+</tr>
+<tr>
+<td><strong>滑窗 + 聚合</strong></td>
+<td>切片独立编码再汇总</td>
+<td>最朴素但最可靠</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>第一条路最便宜，而且它和这一章的主题直接相关。</strong>
+7.2 那个 DNA BPE 把 300bp 从 300 个字符压到 63 个 token
+（9.1 §1.1 实测），而 Qwen 的通用分词器要 153 个。
+<strong>10.5 节要做的"词表扩充"，本质上就是用分词省算力。</strong></p>
+<p>换个说法：<strong>在生物序列任务上，分词器是一个并行策略。</strong></p>
+</blockquote>
+<h3 id="2.2%E3%80%80%E9%82%A3%E6%9C%AC%E8%AF%BE%E7%A8%8B%E8%BF%99%E4%B8%AA%E4%BB%BB%E5%8A%A1%E8%AF%A5%E7%94%A8%E4%BB%80%E4%B9%88">2.2　那本课程这个任务该用什么<a class="anchor-link" href="#2.2%E3%80%80%E9%82%A3%E6%9C%AC%E8%AF%BE%E7%A8%8B%E8%BF%99%E4%B8%AA%E4%BB%BB%E5%8A%A1%E8%AF%A5%E7%94%A8%E4%BB%80%E4%B9%88">¶</a></h3><p>按第一节那张判据表：</p>
+<ul>
+<li>Qwen2.5-0.5B 全量 bf16 需要约 <strong>8 GB</strong> → <strong>单卡 24G 放得下</strong>；</li>
+<li>序列只有 192 token → 激活不是瓶颈；</li>
+<li>所以：<strong>DDP 就够了，连 ZeRO 都不需要。</strong></li>
+</ul>
+<blockquote>
+<p>⭐⭐ <strong>这就是本节最实用的结论：先算，再选。</strong>
+本课程这个任务<strong>不需要任何分布式技术</strong> ——
+而如果不算这笔账，很容易一上来就配 DeepSpeed，
+然后花两天调通信参数，换来一个 24G 单卡本来就能跑的任务。</p>
+<p>这和第 7、8 章那条纪律是同一个形状：
+<strong>先量，再决定要不要上重武器。</strong>
+（7.9 "先找确定性解法"、8.1 "先测泄漏再决定要不要做同源划分"。）</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E4%B8%89%E3%80%81%E6%9C%AF%E8%AF%AD%E5%AF%B9%E7%85%A7%EF%BC%9A%E5%90%8C%E4%B8%80%E4%BB%B6%E4%BA%8B%E7%9A%84%E4%B8%8D%E5%90%8C%E5%8F%AB%E6%B3%95">三、术语对照：同一件事的不同叫法<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E6%9C%AF%E8%AF%AD%E5%AF%B9%E7%85%A7%EF%BC%9A%E5%90%8C%E4%B8%80%E4%BB%B6%E4%BA%8B%E7%9A%84%E4%B8%8D%E5%90%8C%E5%8F%AB%E6%B3%95">¶</a></h2><p>这个领域的术语很乱，同一件事在不同框架里叫法不同。对照一下：</p>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>PyTorch 原生</th>
+<th>DeepSpeed</th>
+<th>Megatron-LM</th>
+<th>HF Accelerate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据并行</td>
+<td><code>DistributedDataParallel</code></td>
+<td>ZeRO-0</td>
+<td>DP</td>
+<td>默认</td>
+</tr>
+<tr>
+<td>优化器状态分片</td>
+<td>—</td>
+<td><strong>ZeRO-1</strong></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>+ 梯度分片</td>
+<td>—</td>
+<td><strong>ZeRO-2</strong></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>+ 参数分片</td>
+<td><strong>FSDP</strong>（<code>FULL_SHARD</code>）</td>
+<td><strong>ZeRO-3</strong></td>
+<td>—</td>
+<td><code>fsdp_config</code></td>
+</tr>
+<tr>
+<td>张量并行</td>
+<td><code>tensor_parallel</code>（较新）</td>
+<td>—</td>
+<td><strong>TP</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>流水线并行</td>
+<td><code>pipeline</code>（实验性）</td>
+<td>PP</td>
+<td><strong>PP</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>CPU offload</td>
+<td>—</td>
+<td><code>offload_optimizer</code></td>
+<td>—</td>
+<td><code>fsdp_offload_params</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>💡 <strong>FSDP 和 ZeRO-3 在原理上是同一件事</strong>（参数、梯度、优化器状态全分片），
+只是一个是 PyTorch 原生、一个是 DeepSpeed 的实现。
+10.3 讲 ZeRO 的账，10.4 用 Accelerate 把单卡脚本改造成能跑 FSDP 的形状。</p>
+</blockquote>
+<h3 id="3.1%E3%80%80%E9%80%89%E5%93%AA%E4%B8%AA%E6%A1%86%E6%9E%B6">3.1　选哪个框架<a class="anchor-link" href="#3.1%E3%80%80%E9%80%89%E5%93%AA%E4%B8%AA%E6%A1%86%E6%9E%B6">¶</a></h3><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>建议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单卡 / 单机多卡、模型放得下</td>
+<td><strong>Accelerate + DDP</strong>（改动最小，10.4）</td>
+</tr>
+<tr>
+<td>单机多卡、模型放不下</td>
+<td><strong>Accelerate + FSDP</strong> 或 <strong>DeepSpeed ZeRO-3</strong></td>
+</tr>
+<tr>
+<td>多节点、超大模型（百亿以上）</td>
+<td>DeepSpeed 或 Megatron-DeepSpeed</td>
+</tr>
+<tr>
+<td>只想微调、模型能放下</td>
+<td><strong>PEFT/LoRA + 单卡</strong>（第 9 章就是这条路）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ <strong>最后一行要特别强调：</strong> 第 9 章用 LoRA 在<strong>一台 Mac</strong> 上
+完成了 0.5B 模型的指令微调。
+很多"需要分布式"的任务，换成 LoRA 之后就不需要了 ——
+这是 10.1 §六 那张表里第 4 步排在第 8 步前面的原因。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="%E5%9B%9B%E3%80%81%E5%B0%8F%E7%BB%93">四、小结<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E5%B0%8F%E7%BB%93">¶</a></h2><table>
+<thead>
+<tr>
+<th></th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>⭐ <strong>先算显存需求，再选并行策略。</strong> 公式在 10.1 §一（权重 + 梯度 + 优化器 + 激活），本节把它算成了表</td>
+</tr>
+<tr>
+<td>2</td>
+<td>四种并行切的东西不同：<strong>DDP 切数据、ZeRO/FSDP 切状态、TP 切矩阵、PP 切层、上下文并行切序列</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>⭐⭐ <strong>通信越频繁，就放在带宽越高的那一层。</strong> 这就是 3D 并行 <code>TP(节点内) × PP(跨节点) × DP(最外)</code> 的理由</td>
+</tr>
+<tr>
+<td>4</td>
+<td>⚠️ <strong>TP 必须高带宽互联</strong>（NVLink），跨节点基本不可用 —— 它的通信在每层内部且阻塞</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>DDP 能否线性加速 = 通信时间 / 计算时间</strong>。提高 tokens/步会降低通信占比，这是"大模型要用大 batch"的工程理由</td>
+</tr>
+<tr>
+<td>6</td>
+<td>⭐ 生物序列任务有<strong>两种形状</strong>：序列短样本多（吞吐问题，DDP 够）、序列极长（注意力 $O(n^2)$，需要 FlashAttention + 上下文并行或换架构）</td>
+</tr>
+<tr>
+<td>7</td>
+<td>⭐⭐ <strong>在生物序列任务上，分词器是一种并行策略</strong> —— 把 300bp 从 153 token 压到 63 token，等于省了 2.4 倍算力（10.5 要做的事）</td>
+</tr>
+<tr>
+<td>8</td>
+<td>⭐⭐ <strong>本课程这个任务不需要任何分布式技术</strong>（0.5B 全量 bf16 约 8 GB，单卡 24G 放得下，序列只有 192 token）。<strong>不算这笔账的代价是花两天配 DeepSpeed</strong></td>
+</tr>
+<tr>
+<td>9</td>
+<td>FSDP 和 ZeRO-3 原理相同（全分片），只是实现不同</td>
+</tr>
+</tbody>
+</table>
+<p><strong>下一节：<a href="10-scaling__10.3-deepspeed-zero.html">10.3 DeepSpeed ZeRO</a></strong> ——
+把 ZeRO 1/2/3 的显存账算到底，并给出能直接用的配置文件。</p>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../10-scaling__10-2.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="10-scaling__10.1-memory-and-speed.html">← 10.1　显存与速度优化：先把账算清楚，再开始调</a>
+<a class="next" href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉 →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>

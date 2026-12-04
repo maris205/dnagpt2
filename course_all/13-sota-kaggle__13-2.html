@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13.2 DNABERT 一代头对头 — 大模型速成 · 生物序列版</title>
+<style>
+:root{--bg:#fff;--fg:#1a1d21;--mut:#6b7280;--line:#e2e6ea;--acc:#2563eb;--acc2:#0ea5e9;
+ --code:#f5f7fa;--side:#fafbfc;--hi:#dbeafe;--bad:#fee2e2;--ok:#dcfce7;
+ --i1:#2563eb;--i2:#0891b2;--i3:#16a34a;--i4:#7c3aed;--i5:#64748b}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#2b313a;
+ --acc:#60a5fa;--acc2:#38bdf8;--code:#161b22;--side:#010409;--hi:#1e3a5f;--bad:#4a1d1d;--ok:#14532d;
+ --i1:#3b82f6;--i2:#06b6d4;--i3:#22c55e;--i4:#a78bfa;--i5:#94a3b8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+ font:17px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;height:52px;
+ padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:700;color:var(--fg);text-decoration:none}
+.topbar .toplinks{margin-left:auto}
+.topbar .sw{font-weight:600}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:280px;height:calc(100vh - 52px);overflow:auto;
+ padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:12px;color:var(--mut);margin:14px 0 8px;letter-spacing:.08em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;
+ background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap>summary.todo{color:var(--mut);font-weight:400;cursor:default}
+.cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:14px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;
+ border-radius:5px;line-height:1.5}
+.sidebar li a b{color:var(--acc);font-weight:600;margin-right:4px}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.sidebar li a.active b{color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:280px;padding:30px 44px 80px;max-width:860px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:10px}
+.crumb a{color:var(--acc);text-decoration:none}
+h1{font-size:30px;line-height:1.3;margin:.1em 0 .5em}
+h1 .num{display:inline-block;background:var(--acc);color:#fff;font-size:16px;font-weight:700;
+ padding:3px 10px;border-radius:6px;margin-right:12px;vertical-align:middle}
+.hook{font-size:18px;color:var(--mut);margin:0 0 6px;line-height:1.75}
+.blk{margin-top:38px}
+.blk h2{font-size:20px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.blk h2 .no{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
+ border-radius:50%;background:var(--acc);color:#fff;flex:none}
+.blk h2 .no svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;
+ stroke-linecap:round;stroke-linejoin:round}
+.no.concept{background:var(--i1)}.no.idea{background:var(--i2)}.no.run{background:var(--i3)}
+.no.prompt{background:var(--i4)}.no.deep{background:var(--i5)}
+.blk.prompt{position:relative}
+.blk.prompt pre{background:var(--side);border:1px dashed var(--line);border-radius:8px;
+ padding:12px 14px;overflow:auto;font-size:13.5px;line-height:1.7;white-space:pre-wrap}
+.blk.prompt .copy{position:absolute;top:2px;right:0;font:inherit;font-size:12.5px;cursor:pointer;
+ color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 10px}
+.blk.prompt .copy:hover{color:var(--fg);border-color:var(--i4)}
+.say p{margin:.5em 0}
+.say b{color:var(--fg)}
+figure{margin:18px 0 0;padding:14px 10px 6px;background:var(--side);border:1px solid var(--line);border-radius:10px}
+figcaption{margin-top:6px;text-align:center;font-size:13.5px;color:var(--mut)}
+svg.fig{display:block;width:100%;height:auto}
+svg.fig .bx{fill:var(--code);stroke:var(--line);stroke-width:1.5}
+svg.fig .bx.hi{fill:var(--hi);stroke:var(--acc)}
+svg.fig .bx.mut{fill:var(--side)}
+svg.fig .bx.bad{fill:var(--bad)}
+svg.fig .bx.ok{fill:var(--ok)}
+svg.fig .col{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+svg.fig .bt{fill:var(--fg);font-size:15px;text-anchor:middle;font-weight:600}
+svg.fig .bt.sm{font-size:13px;font-weight:500}
+svg.fig .bt.lf{text-anchor:start}
+svg.fig .bs{fill:var(--mut);font-size:12px;text-anchor:middle}
+svg.fig .ct{fill:var(--mut);font-size:13px;text-anchor:middle;letter-spacing:.06em}
+svg.fig .ar{stroke:var(--mut);stroke-width:1.6;fill:none}
+svg.fig .ah{fill:var(--mut)}
+svg.fig .al{fill:var(--mut);font-size:12.5px;text-anchor:middle}
+svg.fig .al.lf{text-anchor:start}
+svg.fig .bar.track{fill:var(--code)}
+svg.fig .bar.n{fill:var(--mut);opacity:.55}
+svg.fig .bar.hi{fill:var(--acc)}
+svg.fig .bar.bad{fill:#ef4444}
+.run pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;
+ overflow-x:auto;font-size:14px;margin:0}
+.run .runnote{font-size:13.5px;color:var(--mut);margin:.6em 0 0}
+.deep p{font-size:14.5px}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;
+ padding:2px 18px;background:var(--side);margin:22px 0}
+h2{font-size:21px;margin-top:1.6em}
+h3{font-size:16px;margin:1.5em 0 .4em}
+h3.todo{color:var(--mut);font-weight:500}
+a{color:var(--acc)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:26px;margin:.2em 0}
+.toc li{break-inside:avoid;margin:2px 0}
+.toc a{text-decoration:none}
+.toc b{color:var(--acc);margin-right:4px}
+.cta{display:flex;justify-content:flex-end;margin:30px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;
+ background:var(--acc);color:#fff;text-decoration:none;font-weight:600;line-height:1.45;
+ box-shadow:0 1px 4px rgba(37,99,235,.28)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:52px;padding-top:18px;
+ border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+</style></head><body>
+<header class="topbar"><button class="menu" aria-label="目录">☰</button>
+<a class="brand" href="00-setup.html">大模型速成 · 生物序列版</a>
+<nav class="toplinks"><a class="sw" href="full/13-sota-kaggle__13.2-dnabert-6mer.html">完整版 ↗</a></nav></header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">6</span></summary><ul>
+<li><a href="00-setup__0-0.html"><b>0.0</b> 这门课是什么</a></li>
+<li><a href="00-setup__0-1.html"><b>0.1</b> 课程导论</a></li>
+<li><a href="00-setup__0-2.html"><b>0.2</b> 环境安装</a></li>
+<li><a href="00-setup__0-3.html"><b>0.3</b> 魔搭快速上手</a></li>
+<li><a href="00-setup__0-4.html"><b>0.4</b> PyTorch 速成</a></li>
+<li><a href="00-setup__0-5.html"><b>0.5</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1-1.html"><b>1.1</b> 给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1-2.html"><b>1.2</b> 数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1-3.html"><b>1.3</b> 课程数据集一览</a></li>
+<li><a href="01-biodata__1-4.html"><b>1.4</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2-1.html"><b>2.1</b> 大模型能做什么</a></li>
+<li><a href="02-transformer__2-2.html"><b>2.2</b> pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2-3.html"><b>2.3</b> 注意力机制从零实现</a></li>
+<li><a href="02-transformer__2-4.html"><b>2.4</b> 位置编码与长序列</a></li>
+<li><a href="02-transformer__2-5.html"><b>2.5</b> 三类架构</a></li>
+<li><a href="02-transformer__2-6.html"><b>2.6</b> 生成策略与模型局限</a></li>
+<li><a href="02-transformer__2-7.html"><b>2.7</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3-1.html"><b>3.1</b> 加载数据与基本变换</a></li>
+<li><a href="03-datasets__3-2.html"><b>3.2</b> 大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3-3.html"><b>3.3</b> 构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3-4.html"><b>3.4</b> 向量检索与语义搜索</a></li>
+<li><a href="03-datasets__3-5.html"><b>3.5</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4-1.html"><b>4.1</b> 分词算法总览</a></li>
+<li><a href="04-tokenizer__4-2.html"><b>4.2</b> 训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4-3.html"><b>4.3</b> 手写三种分词算法</a></li>
+<li><a href="04-tokenizer__4-4.html"><b>4.4</b> 逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4-5.html"><b>4.5</b> k-mer vs BPE 受控实验</a></li>
+<li><a href="04-tokenizer__4-6.html"><b>4.6</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5-1.html"><b>5.1</b> 数据预处理</a></li>
+<li><a href="05-finetune-cls__5-2.html"><b>5.2</b> 用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5-3.html"><b>5.3</b> 手写完整训练循环</a></li>
+<li><a href="05-finetune-cls__5-4.html"><b>5.4</b> 读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5-5.html"><b>5.5</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6-1.html"><b>6.1</b> 魔搭 Hub 与下载缓存</a></li>
+<li><a href="06-hub__6-2.html"><b>6.2</b> 把模型传上去</a></li>
+<li><a href="06-hub__6-3.html"><b>6.3</b> 写模型卡片</a></li>
+<li><a href="06-hub__6-4.html"><b>6.4</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7-1.html"><b>7.1</b> 手写 mini-GPT</a></li>
+<li><a href="07-pretrain-tasks__7-2.html"><b>7.2</b> 从零训 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7-3.html"><b>7.3</b> 从零训 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7-4.html"><b>7.4</b> 训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7-5.html"><b>7.5</b> 多模态混合预训练</a></li>
+<li><a href="07-pretrain-tasks__7-6.html"><b>7.6</b> 怎么评估预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7-7.html"><b>7.7</b> 缩放定律小实验</a></li>
+<li><a href="07-pretrain-tasks__7-8.html"><b>7.8</b> 序列分类</a></li>
+<li><a href="07-pretrain-tasks__7-9.html"><b>7.9</b> Token 分类</a></li>
+<li><a href="07-pretrain-tasks__7-10.html"><b>7.10</b> 序列对分类</a></li>
+<li><a href="07-pretrain-tasks__7-11.html"><b>7.11</b> 多标签分类</a></li>
+<li><a href="07-pretrain-tasks__7-12.html"><b>7.12</b> 回归</a></li>
+<li><a href="07-pretrain-tasks__7-13.html"><b>7.13</b> 序列翻译</a></li>
+<li><a href="07-pretrain-tasks__7-14.html"><b>7.14</b> 描述生成</a></li>
+<li><a href="07-pretrain-tasks__7-15.html"><b>7.15</b> 片段定位</a></li>
+<li><a href="07-pretrain-tasks__7-16.html"><b>7.16</b> 零样本打分</a></li>
+<li><a href="07-pretrain-tasks__7-17.html"><b>7.17</b> 提取序列表示</a></li>
+<li><a href="07-pretrain-tasks__7-18.html"><b>7.18</b> 降维与线性探针</a></li>
+<li><a href="07-pretrain-tasks__7-19.html"><b>7.19</b> 注意力能看出什么</a></li>
+<li><a href="07-pretrain-tasks__7-20.html"><b>7.20</b> 本章小结</a></li>
+<li><a href="07-pretrain-tasks__7-21.html"><b>7.21</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8-1.html"><b>8.1</b> 数据质量为什么是瓶颈</a></li>
+<li><a href="08-data-quality__8-2.html"><b>8.2</b> 搭建标注环境</a></li>
+<li><a href="08-data-quality__8-3.html"><b>8.3</b> 导入与标注</a></li>
+<li><a href="08-data-quality__8-4.html"><b>8.4</b> 用好标注后的数据</a></li>
+<li><a href="08-data-quality__8-5.html"><b>8.5</b> 把任务改写成指令数据</a></li>
+<li><a href="08-data-quality__8-6.html"><b>8.6</b> 本章小结</a></li>
+<li><a href="08-data-quality__8-7.html"><b>8.7</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9-1.html"><b>9.1</b> 分类微调 vs 指令微调</a></li>
+<li><a href="09-sft__9-2.html"><b>9.2</b> 对话模板</a></li>
+<li><a href="09-sft__9-3.html"><b>9.3</b> 用 SFTTrainer 微调</a></li>
+<li><a href="09-sft__9-4.html"><b>9.4</b> LoRA 原理与实战</a></li>
+<li><a href="09-sft__9-5.html"><b>9.5</b> 评估</a></li>
+<li><a href="09-sft__9-6.html"><b>9.6</b> 本章小结</a></li>
+<li><a href="09-sft__9-7.html"><b>9.7</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10-1.html"><b>10.1</b> 显存与速度优化</a></li>
+<li><a href="10-scaling__10-2.html"><b>10.2</b> 并行策略总览</a></li>
+<li><a href="10-scaling__10-3.html"><b>10.3</b> DeepSpeed ZeRO</a></li>
+<li><a href="10-scaling__10-4.html"><b>10.4</b> Accelerate + FSDP</a></li>
+<li><a href="10-scaling__10-5.html"><b>10.5</b> 词表扩充</a></li>
+<li><a href="10-scaling__10-6.html"><b>10.6</b> 持续预训练</a></li>
+<li><a href="10-scaling__10-7.html"><b>10.7</b> 大模型指令微调</a></li>
+<li><a href="10-scaling__10-8.html"><b>10.8</b> 推理优化与部署</a></li>
+<li><a href="10-scaling__10-9.html"><b>10.9</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11-1.html"><b>11.1</b> 什么是推理模型</a></li>
+<li><a href="11-alignment__11-2.html"><b>11.2</b> RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11-3.html"><b>11.3</b> 可验证奖励与 R1</a></li>
+<li><a href="11-alignment__11-4.html"><b>11.4</b> GRPO 原理</a></li>
+<li><a href="11-alignment__11-5.html"><b>11.5</b> 用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11-6.html"><b>11.6</b> DPO 偏好优化</a></li>
+<li><a href="11-alignment__11-7.html"><b>11.7</b> 工具调用与 Agent</a></li>
+<li><a href="11-alignment__11-8.html"><b>11.8</b> 本章小结</a></li>
+<li><a href="11-alignment__11-9.html"><b>11.9</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示与部署 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12-1.html"><b>12.1</b> Gradio 简介与谁能上线</a></li>
+<li><a href="12-demo__12-2.html"><b>12.2</b> 第一个演示 + OOD 探针</a></li>
+<li><a href="12-demo__12-3.html"><b>12.3</b> 接口类详解与「界面就是 API」</a></li>
+<li><a href="12-demo__12-4.html"><b>12.4</b> 分享、鉴权与队列</a></li>
+<li><a href="12-demo__12-5.html"><b>12.5</b> 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12-6.html"><b>12.6</b> 示例缓存与解释性的陷阱</a></li>
+<li><a href="12-demo__12-7.html"><b>12.7</b> Blocks：把基线放进界面</a></li>
+<li><a href="12-demo__12-8.html"><b>12.8</b> 本章小结</a></li>
+<li><a href="12-demo__12-9.html"><b>12.9</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 13 章　SOTA 模型与 Kaggle <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13-1.html"><b>13.1</b> DNABERT-2</a></li>
+<li><a class="active" href="13-sota-kaggle__13-2.html"><b>13.2</b> DNABERT 一代头对头</a></li>
+<li><a href="13-sota-kaggle__13-3.html"><b>13.3</b> ESM2：zero-shot 要和什么比</a></li>
+<li><a href="13-sota-kaggle__13-4.html"><b>13.4</b> ProtGPT2：生成模型的常数基线</a></li>
+<li><a href="13-sota-kaggle__13-5.html"><b>13.5</b> 长序列模型：门槛在哪</a></li>
+<li><a href="13-sota-kaggle__13-6.html"><b>13.6</b> 领域对话模型：拿不到权重怎么办</a></li>
+<li><a href="13-sota-kaggle__13-7.html"><b>13.7</b> Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13-8.html"><b>13.8</b> 结业项目</a></li>
+<li><a href="13-sota-kaggle__13-9.html"><b>13.9</b> 常见面试题</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错与调试 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14-1.html"><b>14.1</b> 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14-2.html"><b>14.2</b> 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14-3.html"><b>14.3</b> 在社区求助</a></li>
+<li><a href="14-troubleshooting__14-4.html"><b>14.4</b> 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14-5.html"><b>14.5</b> 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14-6.html"><b>14.6</b> 常见面试题</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main><div class="crumb"><a href="00-setup.html">速成首页</a> / 第 13 章　SOTA 模型与 Kaggle</div><h1><span class="num">13.2</span>DNABERT 一代头对头</h1><p class="hook">一句话：<b>词袋基线赢了一个预训练模型</b>，而原分词器把整条序列变成了一个 <code>[UNK]</code>。</p><section class="blk"><h2><span class="no concept"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.7 1 1.5 1 2.5h6c0-1 .4-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></span>概念</h2><div class="say"><p>一代用重叠 6-mer，所以<b>必须把序列预切成空格分隔的 6-mer</b>。直接喂原始 DNA 字符串会得到 <b>1 个 token、内容 <code>[UNK]</code>、而且不报错</b>。</p></div><figure><svg class="fig" viewBox="0 0 720 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-label=""><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,1 L9,5 L0,9 z"/></marker></defs><rect class="bx" x="10.0" y="28" width="204.0" height="54" rx="7"/><text class="bt" x="112.0" y="53.0"><tspan x="112.0" dy="0">原始 DNA 字符串</tspan></text><text class="bs" x="112.0" y="73">ATGGCG…</text><line class="ar" x1="214.0" y1="55.0" x2="251.0" y2="55.0" marker-end="url(#ah)"/><rect class="bx" x="258.0" y="28" width="204.0" height="54" rx="7"/><text class="bt" x="360.0" y="60.0"><tspan x="360.0" dy="0">一代分词器</tspan></text><line class="ar" x1="462.0" y1="55.0" x2="499.0" y2="55.0" marker-end="url(#ah)"/><rect class="bx bad" x="506.0" y="28" width="204.0" height="54" rx="7"/><text class="bt" x="608.0" y="53.0"><tspan x="608.0" dy="0">1 个 [UNK]</tspan></text><text class="bs" x="608.0" y="73">不报错</text></svg><figcaption>第 4.1 节那条铁律，这里是真实后果</figcaption></figure></section><section class="blk"><h2><span class="no idea"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>思路</h2><div class="say"><p>拿错的输入真训了一遍：<b><code>train_loss</code> 降到 0.7015（看起来在学），准确率 0.5200 —— 小数点后四位恰好等于常数基线</b>，也就是 200 条验证样本<b>全被预测成同一类</b>。<b>loss 下降从来不是「输入正确」的证据。</b></p><p>然后是物理检查：一代的 <code>bits/char</code> = <b>0.0791</b>，<b>比 DNA 的信息论下限低 25 倍</b> ⇒ 不可能是语言建模，而是第 13.1 节那个「邻居能拼出被掩 token」的捷径读数 —— <b>「可以抄」被证实为「真的在抄」</b>。</p><p>最该记住的一行：<b>3~4-mer 频率 + 逻辑回归 0.8900 ＞ 一代 embedding 0.8420</b>，和二代 0.8950 只差 0.005 ⇒ <b>这个任务不需要预训练</b>。<b>没有这一行，结论会是「二代强 5 个点，预训练有效」。</b></p></div><figure><svg class="fig" viewBox="0 0 720 130" xmlns="http://www.w3.org/2000/svg" role="img" aria-label=""><text class="al lf" x="0" y="33">词袋 + 逻辑回归</text><rect class="bar track" x="190" y="20" width="440" height="19" rx="4"/><rect class="bar hi" x="190" y="20" width="437.5418994413408" height="19" rx="4"/><text class="al lf" x="640" y="34">89 %</text><text class="al lf" x="0" y="67">一代 embedding</text><rect class="bar track" x="190" y="54" width="440" height="19" rx="4"/><rect class="bar bad" x="190" y="54" width="413.9441340782123" height="19" rx="4"/><text class="al lf" x="640" y="68">84.2 %</text><text class="al lf" x="0" y="101">二代</text><rect class="bar track" x="190" y="88" width="440" height="19" rx="4"/><rect class="bar hi" x="190" y="88" width="440.0" height="19" rx="4"/><text class="al lf" x="640" y="102">89.5 %</text></svg><figcaption>一个几秒钟的基线，改变了整节的结论</figcaption></figure></section><section class="blk run"><h2><span class="no run"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></span>跑一下</h2><pre><code>print(tok.tokenize(seq)[:5], (np.array(ids) == tok.unk_token_id).mean())</code></pre><p class="runnote">[UNK] 占比这一列该是每次加载新模型的第一行代码。</p></section><section class="blk prompt"><h2><span class="no prompt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3v4l5-4h8a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/><path d="M8 9h8M8 12h5"/></svg></span>提示词</h2><button class="copy" type="button">复制</button><pre><code>帮我用 DNABERT 一代做一个分类任务。加载模型后第一行代码就统计 [UNK] 占比 ——
+这个模型需要把序列预切成 6-mer，不切的话整条会变成 [UNK]，而且全程不报错。
+另外请同时跑一个 k-mer 频率 + 逻辑回归的词袋基线，两个分数并排给我。</code></pre><p class="runnote">实测词袋基线 0.8900 赢了它的 0.8420。而不查 [UNK]，你会以为是模型不行。</p></section><section class="blk deep"><h2><span class="no deep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg></span>想深入</h2><p><a href="https://modelscope.cn/datasets/RflyUT/dnagpt2-course/file/view/master/13-sota-kaggle%2F13.2-dnabert-6mer.ipynb" target="_blank" rel="noopener">在魔搭打开这一节的 notebook</a></p></section><aside class="cta"><a href="full/13-sota-kaggle__13.2-dnabert-6mer.html">看这一节的完整版 ↗<span>公式推导 · 编号预判 · 全部实测数据，一节一本 notebook</span></a></aside><nav class="pager">
+<a href="13-sota-kaggle__13-1.html">← 13.1 DNABERT-2</a>
+<a href="13-sota-kaggle__13-3.html">13.3 ESM2：zero-shot 要和什么比 →</a>
+</nav></main>
+<script>
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const t=ch.querySelector('summary').textContent.toLowerCase();
+    const show=hit>0||(q&&t.includes(q));
+    ch.style.display=show?'':'none';
+    if(q&&show){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+document.querySelectorAll('.blk.prompt .copy').forEach(b=>b.addEventListener('click',async()=>{
+  const t=b.closest('section').querySelector('code').innerText;
+  try{await navigator.clipboard.writeText(t);b.textContent='已复制'}
+  catch(e){const r=document.createRange();r.selectNodeContents(b.closest('section').querySelector('code'));
+    const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='已选中，按 Cmd+C'}
+  setTimeout(()=>b.textContent='复制',1800);
+}));
+</script></body></html>

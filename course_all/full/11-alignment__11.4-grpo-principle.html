@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11.4　GRPO 原理：组相对策略优化 — 从头学习大模型 · 以生物序列数据为载体</title>
+<style>
+
+:root{--bg:#fff;--fg:#1f2328;--mut:#656d76;--line:#d9dee3;--acc:#0969da;--code:#f6f8fa;--side:#fafbfc}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#30363d;--acc:#4493f8;--code:#161b22;--side:#010409}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .brand{font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .toplinks{margin-left:auto;display:flex;gap:14px}
+.topbar a{color:var(--acc);text-decoration:none;font-size:14px}
+.menu{display:none;background:none;border:0;font-size:20px;color:var(--fg);cursor:pointer}
+.sidebar{position:fixed;top:52px;left:0;width:300px;height:calc(100vh - 52px);overflow:auto;padding:14px;background:var(--side);border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;color:var(--mut);margin:14px 0 8px;letter-spacing:.05em}
+.sidebar .search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.chap>summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 2px;list-style:none}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary::before{content:"▸";display:inline-block;width:1em;color:var(--mut)}
+.chap[open]>summary::before{content:"▾"}
+.chap .cnt{color:var(--mut);font-weight:400;font-size:12px}
+.sidebar ul{list-style:none;margin:2px 0 8px;padding-left:16px}
+.sidebar li a{display:block;padding:4px 8px;font-size:13.5px;color:var(--fg);text-decoration:none;border-radius:5px;line-height:1.5}
+.sidebar li a:hover{background:var(--code)}
+.sidebar li a.active{background:var(--acc);color:#fff}
+.empty{display:none;color:var(--mut);font-size:13px;padding:8px}
+main{margin-left:300px;padding:28px 40px 80px;max-width:1000px}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:12px}
+.crumb a{color:var(--acc);text-decoration:none}
+.lead{font-size:17px;color:var(--mut)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:4px 18px;background:var(--side);margin:20px 0}
+.note{color:var(--mut);font-size:14px}
+h1,h2,h3,h4{line-height:1.35}
+h1{font-size:30px;margin:.4em 0 .6em}
+h2{font-size:23px;margin-top:1.6em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:18px;margin-top:1.4em}
+a{color:var(--acc)}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow-x:auto;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code{background:var(--code);padding:.15em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);padding:13px 15px;border-radius:7px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);color:var(--mut)}
+.toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
+.toc li{break-inside:avoid;margin:2px 0}
+.cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;max-width:46%}
+.jp-OutputArea-output,.output_subarea{overflow-x:auto}
+.jp-RenderedText pre,.output pre{background:var(--code);border-color:var(--line)}
+div.output_stderr pre{background:#fff5f5}
+
+/* ---- 一章一页模式 ---- */
+.page-title{margin:.2em 0 .6em;font-size:28px}
+.chaptoc{border:1px solid var(--line);border-radius:8px;padding:12px 18px;background:var(--side);margin:0 0 28px}
+.chaptoc b{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.chaptoc ol{margin:8px 0 0;padding-left:22px;columns:2;column-gap:28px}
+.chaptoc li{break-inside:avoid;margin:3px 0}
+.chaptoc a{text-decoration:none}
+.sec{padding-top:26px;margin-top:40px;border-top:2px solid var(--line);position:relative}
+.sec:first-of-type{border-top:0;margin-top:0}
+.secnum{display:inline-block;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+        color:#fff;background:var(--acc);padding:5px 9px;border-radius:5px;margin-bottom:6px}
+.backtop{margin:24px 0 0;font-size:13px}
+.backtop a{text-decoration:none;color:var(--mut)}
+.sidebar .chaplink{color:inherit;text-decoration:none}
+.sidebar .chaplink:hover{color:var(--acc);text-decoration:underline}
+@media (max-width:900px){.chaptoc ol{columns:1}}
+@media (max-width:900px){
+ .menu{display:block}
+ .sidebar{transform:translateX(-100%);transition:transform .2s;z-index:20;width:280px}
+ body.nav-open .sidebar{transform:none}
+ main{margin-left:0;padding:20px 16px 60px}
+ .toc{columns:1}
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+</style>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{enableMenu:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<header class="topbar">
+  <button class="menu" aria-label="打开目录">☰</button>
+  <a class="brand" href="00-setup.html">从头学习大模型 · 以生物序列数据为载体</a>
+  <nav class="toplinks">
+    <a class="sw" href="../11-alignment__11-4.html">速成版 ↗</a><a href="https://github.com/maris205/dnagpt2" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+<aside class="sidebar"><input class="search" type="search" placeholder="搜索章节…" aria-label="搜索章节">
+<h2>课程目录</h2>
+<details class="chap">
+<summary>第 0 章　环境准备与魔搭入门 <span class="cnt">5</span></summary><ul>
+<li><a href="00-setup__0.1-course-intro.html">0.1　课程导论</a></li>
+<li><a href="00-setup__0.2-setup-env.html">0.2　环境安装</a></li>
+<li><a href="00-setup__0.3-modelscope-quickstart.html">0.3　魔搭快速上手</a></li>
+<li><a href="00-setup__0.4-pytorch-crash-course.html">0.4　PyTorch 速成（选读）</a></li>
+<li><a href="00-setup__0.5-interview-questions.html">0.5　常见面试题：环境、算力与 PyTorch 基础</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 1 章　读懂生物序列数据 <span class="cnt">4</span></summary><ul>
+<li><a href="01-biodata__1.1-biology-for-programmers.html">1.1　给程序员的分子生物学</a></li>
+<li><a href="01-biodata__1.2-data-formats.html">1.2　数据格式与公开数据库</a></li>
+<li><a href="01-biodata__1.3-course-datasets.html">1.3　课程数据集一览</a></li>
+<li><a href="01-biodata__1.4-interview-questions.html">1.4　常见面试题：生物序列数据</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 2 章　Transformer 原理与 Transformers 库 <span class="cnt">7</span></summary><ul>
+<li><a href="02-transformer__2.1-what-can-llm-do.html">2.1　大模型能做什么</a></li>
+<li><a href="02-transformer__2.2-behind-pipeline.html">2.2　pipeline 背后发生了什么</a></li>
+<li><a href="02-transformer__2.3-attention-from-scratch.html">2.3　注意力机制从零实现</a></li>
+<li><a href="02-transformer__2.4-positional-encoding.html">2.4　位置编码与长序列</a></li>
+<li><a href="02-transformer__2.5-architectures.html">2.5　三类架构：编码器、解码器、seq2seq</a></li>
+<li><a href="02-transformer__2.6-generation-and-limits.html">2.6　生成策略与模型局限</a></li>
+<li><a href="02-transformer__2.7-interview-questions.html">2.7　常见面试题：Transformer 原理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 3 章　数据集处理：Datasets 库 <span class="cnt">5</span></summary><ul>
+<li><a href="03-datasets__3.1-loading-data.html">3.1　加载数据与基本变换</a></li>
+<li><a href="03-datasets__3.2-big-data.html">3.2　大数据处理：流式与内存映射</a></li>
+<li><a href="03-datasets__3.3-build-dataset.html">3.3　构建数据集与数据泄漏</a></li>
+<li><a href="03-datasets__3.4-semantic-search.html">3.4　向量检索：用 embedding 找相似序列</a></li>
+<li><a href="03-datasets__3.5-interview-questions.html">3.5　常见面试题：数据集处理</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 4 章　分词器：Tokenizers 库 <span class="cnt">6</span></summary><ul>
+<li><a href="04-tokenizer__4.1-tokenization-overview.html">4.1　分词算法总览</a></li>
+<li><a href="04-tokenizer__4.2-train-tokenizer.html">4.2　训练自己的分词器</a></li>
+<li><a href="04-tokenizer__4.3-implement-algorithms.html">4.3　手写 BPE、WordPiece、Unigram</a></li>
+<li><a href="04-tokenizer__4.4-build-from-blocks.html">4.4　逐块构建分词器</a></li>
+<li><a href="04-tokenizer__4.5-kmer-vs-bpe.html">4.5　k-mer vs BPE：实证对比</a></li>
+<li><a href="04-tokenizer__4.6-interview-questions.html">4.6　常见面试题：分词器</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 5 章　分类微调：第一个完整训练 <span class="cnt">5</span></summary><ul>
+<li><a href="05-finetune-cls__5.1-preprocessing.html">5.1　数据预处理</a></li>
+<li><a href="05-finetune-cls__5.2-trainer-api.html">5.2　用 Trainer 微调</a></li>
+<li><a href="05-finetune-cls__5.3-training-loop.html">5.3　手写训练循环</a></li>
+<li><a href="05-finetune-cls__5.4-learning-curves.html">5.4　读懂学习曲线</a></li>
+<li><a href="05-finetune-cls__5.5-interview-questions.html">5.5　常见面试题：分类微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 6 章　模型分享与魔搭 Hub <span class="cnt">4</span></summary><ul>
+<li><a href="06-hub__6.1-modelscope-hub.html">6.1　魔搭 Hub：找模型、下模型、管模型</a></li>
+<li><a href="06-hub__6.2-upload-model.html">6.2　上传模型到魔搭</a></li>
+<li><a href="06-hub__6.3-model-card.html">6.3　写模型卡片</a></li>
+<li><a href="06-hub__6.4-interview-questions.html">6.4　常见面试题：模型分享与 Hub</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 7 章　从零预训练与任务全景 <span class="cnt">21</span></summary><ul>
+<li><a href="07-pretrain-tasks__7.1-mini-gpt.html">7.1　手写 mini-GPT：200 行看懂一个语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.2-dna-gpt2.html">7.2　从零训练 DNA-GPT2</a></li>
+<li><a href="07-pretrain-tasks__7.3-dna-bert.html">7.3　从零训练 DNA-BERT</a></li>
+<li><a href="07-pretrain-tasks__7.4-protein-lm.html">7.4　训练蛋白质语言模型</a></li>
+<li><a href="07-pretrain-tasks__7.5-multimodal.html">7.5　多模态混合预训练：DNA + 蛋白质 + 英文</a></li>
+<li><a href="07-pretrain-tasks__7.6-evaluate-pretrain.html">7.6　怎么评估一个预训练模型</a></li>
+<li><a href="07-pretrain-tasks__7.7-scaling-law.html">7.7　缩放定律小实验：该加算力还是改方法</a></li>
+<li><a href="07-pretrain-tasks__7.8-sequence-classification.html">7.8　序列分类：整条序列一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.9-token-classification.html">7.9　Token 分类：每个位置一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.10-pair-classification.html">7.10　序列对分类：两条序列，一个标签</a></li>
+<li><a href="07-pretrain-tasks__7.11-multilabel.html">7.11　多标签分类：一条序列，多个标签</a></li>
+<li><a href="07-pretrain-tasks__7.12-regression.html">7.12　回归：输出一个连续值</a></li>
+<li><a href="07-pretrain-tasks__7.13-translation.html">7.13　序列&quot;翻译&quot;：模型能自己学会密码子表吗？</a></li>
+<li><a href="07-pretrain-tasks__7.14-description-generation.html">7.14　描述生成：序列 → 自由文本</a></li>
+<li><a href="07-pretrain-tasks__7.15-span-extraction.html">7.15　片段定位：输出一对位置</a></li>
+<li><a href="07-pretrain-tasks__7.16-zero-shot.html">7.16　零样本打分：一个参数都不训</a></li>
+<li><a href="07-pretrain-tasks__7.17-extract-representations.html">7.17　提取序列表示：把模型当特征提取器</a></li>
+<li><a href="07-pretrain-tasks__7.18-probing.html">7.18　降维与线性探针：聚类图是所有图里最会骗人的一种</a></li>
+<li><a href="07-pretrain-tasks__7.19-attention.html">7.19　注意力能看出什么：以及为什么它不是解释</a></li>
+<li><a href="07-pretrain-tasks__7.20-summary.html">7.20　本章小结：二十节、两个骨干、十四条被推翻的结论</a></li>
+<li><a href="07-pretrain-tasks__7.21-interview-questions.html">7.21　常见面试题：预训练与任务全景</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 8 章　数据质量与标注 <span class="cnt">7</span></summary><ul>
+<li><a href="08-data-quality__8.1-why-data-quality.html">8.1　数据质量为什么是瓶颈：先给数据做一次体检</a></li>
+<li><a href="08-data-quality__8.2-annotation-env.html">8.2　搭建标注环境：工具的价值不在界面</a></li>
+<li><a href="08-data-quality__8.3-import-and-annotate.html">8.3　导入与标注：把数据集变成标注任务</a></li>
+<li><a href="08-data-quality__8.4-use-annotations.html">8.4　用好标注后的数据：他们意见不一致的时候听谁的</a></li>
+<li><a href="08-data-quality__8.5-to-instruction.html">8.5　把任务改写成指令数据：转换会丢掉什么</a></li>
+<li><a href="08-data-quality__8.6-summary.html">8.6　本章小结：数据的问题，模型解决不了</a></li>
+<li><a href="08-data-quality__8.7-interview-questions.html">8.7　常见面试题：数据质量与标注</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 9 章　指令微调 <span class="cnt">7</span></summary><ul>
+<li><a href="09-sft__9.1-cls-vs-sft.html">9.1　分类微调 vs 指令微调：两套范式的成本账</a></li>
+<li><a href="09-sft__9.2-chat-template.html">9.2　对话模板：一个 Jinja 字符串，三个坑</a></li>
+<li><a href="09-sft__9.3-sft-trainer.html">9.3　用 SFTTrainer 微调：只对答案算 loss，差多少</a></li>
+<li><a href="09-sft__9.4-lora.html">9.4　LoRA：用 0.88% 的参数办事</a></li>
+<li><a href="09-sft__9.5-evaluation.html">9.5　评估：专用小模型 vs 指令微调，一张表算清楚</a></li>
+<li><a href="09-sft__9.6-summary.html">9.6　本章小结：那 250 倍买到了什么</a></li>
+<li><a href="09-sft__9.7-interview-questions.html">9.7　常见面试题：指令微调</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 10 章　训练工程：分布式与持续预训练 <span class="cnt">9</span></summary><ul>
+<li><a href="10-scaling__10.1-memory-and-speed.html">10.1　显存与速度优化：先把账算清楚，再开始调</a></li>
+<li><a href="10-scaling__10.2-parallelism.html">10.2　并行策略总览：什么时候必须上多卡</a></li>
+<li><a href="10-scaling__10.3-deepspeed-zero.html">10.3　DeepSpeed ZeRO：把重复的东西去掉</a></li>
+<li><a href="10-scaling__10.4-accelerate-fsdp.html">10.4　Accelerate + FSDP：到底要改几行代码</a></li>
+<li><a href="10-scaling__10.5-vocab-expansion.html">10.5　词表扩充：用分词省算力</a></li>
+<li><a href="10-scaling__10.6-continued-pretrain.html">10.6　持续预训练：它会不会忘掉中文</a></li>
+<li><a href="10-scaling__10.7-large-sft.html">10.7　把这一章串起来：扩词表之后再做指令微调</a></li>
+<li><a href="10-scaling__10.8-inference.html">10.8　推理优化：给一百万条序列打分，怎么才不跑一个礼拜</a></li>
+<li><a href="10-scaling__10.9-interview-questions.html">10.9　常见面试题：训练工程</a></li>
+</ul></details>
+<details class="chap" open>
+<summary>第 11 章　对齐与推理模型 <span class="cnt">9</span></summary><ul>
+<li><a href="11-alignment__11.1-what-is-reasoning.html">11.1　什么是推理模型</a></li>
+<li><a href="11-alignment__11.2-rlhf-reward-model.html">11.2　强化学习在大模型上的应用：RLHF 与奖励模型</a></li>
+<li><a href="11-alignment__11.3-verifiable-reward-r1.html">11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a></li>
+<li><a class="active" href="11-alignment__11.4-grpo-principle.html">11.4　GRPO 原理：组相对策略优化</a></li>
+<li><a href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO</a></li>
+<li><a href="11-alignment__11.6-dpo.html">11.6　DPO 偏好优化：把序列设计变成偏好问题</a></li>
+<li><a href="11-alignment__11.7-tools-and-agent.html">11.7　大模型作科研助手：工具调用与 Agent</a></li>
+<li><a href="11-alignment__11.8-summary.html">11.8　本章小结与小测验</a></li>
+<li><a href="11-alignment__11.9-interview-questions.html">11.9　常见面试题：对齐与推理模型</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 12 章　模型演示：Gradio 与魔搭创空间 <span class="cnt">9</span></summary><ul>
+<li><a href="12-demo__12.1-gradio-intro.html">12.1 Gradio 简介：从&quot;分数&quot;到&quot;有人用&quot;</a></li>
+<li><a href="12-demo__12.2-first-demo.html">12.2 第一个演示：输入一条 DNA，返回启动子预测</a></li>
+<li><a href="12-demo__12.3-interface-components.html">12.3 接口类详解：组件怎么选，以及&quot;界面就是 API&quot;</a></li>
+<li><a href="12-demo__12.4-share-and-queue.html">12.4 分享演示：公网链接、鉴权，以及真正的瓶颈</a></li>
+<li><a href="12-demo__12.5-deploy-to-studio.html">12.5 部署到魔搭创空间</a></li>
+<li><a href="12-demo__12.6-examples-and-explain.html">12.6 示例、缓存，以及&quot;解释性&quot;组件的陷阱</a></li>
+<li><a href="12-demo__12.7-blocks-layout.html">12.7 Gradio Blocks：自定义布局，以及把基线放进界面</a></li>
+<li><a href="12-demo__12.8-summary.html">12.8 本章小结 + 小测验</a></li>
+<li><a href="12-demo__12.9-interview-questions.html">12.9　常见面试题：模型演示与部署</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 13 章　SOTA 模型、Kaggle 实战与结业项目 <span class="cnt">9</span></summary><ul>
+<li><a href="13-sota-kaggle__13.1-dnabert2.html">13.1 DNABERT-2：BPE、ALiBi，以及怎么验一张模型卡片</a></li>
+<li><a href="13-sota-kaggle__13.2-dnabert-6mer.html">13.2 DNABERT 一代（6-mer）：和二代头对头</a></li>
+<li><a href="13-sota-kaggle__13.3-esm2.html">13.3 ESM2：zero-shot 打分，以及它要和什么比</a></li>
+<li><a href="13-sota-kaggle__13.4-protgpt2.html">13.4 ProtGPT2：蛋白质序列生成，以及生成模型该怎么立基线</a></li>
+<li><a href="13-sota-kaggle__13.5-long-sequence.html">13.5 长序列模型：HyenaDNA 与 Caduceus，门槛到底在哪</a></li>
+<li><a href="13-sota-kaggle__13.6-domain-chat.html">13.6 领域对话模型：拿不到权重的时候，以及拿到了该怎么评</a></li>
+<li><a href="13-sota-kaggle__13.7-kaggle.html">13.7 Kaggle 实战方法论</a></li>
+<li><a href="13-sota-kaggle__13.8-capstone.html">13.8 结业项目</a></li>
+<li><a href="13-sota-kaggle__13.9-interview-questions.html">13.9　常见面试题：SOTA 模型与 Kaggle 实战</a></li>
+</ul></details>
+<details class="chap">
+<summary>第 14 章　排错、调试与求助 <span class="cnt">6</span></summary><ul>
+<li><a href="14-troubleshooting__14.1-read-the-error.html">14.1 报错了怎么办</a></li>
+<li><a href="14-troubleshooting__14.2-debug-pipeline.html">14.2 调试训练管道</a></li>
+<li><a href="14-troubleshooting__14.3-ask-the-community.html">14.3 在社区求助</a></li>
+<li><a href="14-troubleshooting__14.4-good-question.html">14.4 怎么提一个好问题</a></li>
+<li><a href="14-troubleshooting__14.5-error-lookup.html">14.5 常见报错速查表</a></li>
+<li><a href="14-troubleshooting__14.6-interview-questions.html">14.6　常见面试题：排错、调试与求助</a></li>
+</ul></details>
+<p class="empty">没有匹配的章节</p></aside>
+<main>
+<div class="crumb"><a href="00-setup.html">课程首页</a> / 第 11 章　对齐与推理模型 / 11.4　GRPO 原理：组相对策略优化</div>
+<article class="notebook"><div class="cell border-box-sizing text_cell rendered" id="cell-id=c000"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="11.4%E3%80%80GRPO-%E5%8E%9F%E7%90%86%EF%BC%9A%E7%BB%84%E7%9B%B8%E5%AF%B9%E7%AD%96%E7%95%A5%E4%BC%98%E5%8C%96">11.4　GRPO 原理：组相对策略优化<a class="anchor-link" href="#11.4%E3%80%80GRPO-%E5%8E%9F%E7%90%86%EF%BC%9A%E7%BB%84%E7%9B%B8%E5%AF%B9%E7%AD%96%E7%95%A5%E4%BC%98%E5%8C%96">¶</a></h1><blockquote>
+<p>对应 HF 课程第 12.4 节。本节<strong>不训模型</strong>，全部是几行 numpy ——
+但它是整章最该读完的一节，因为 11.5 节里所有"训不动"的症状都能在这里找到原因。</p>
+</blockquote>
+<h2 id="%E8%BF%99%E4%B8%80%E8%8A%82%E8%A6%81%E8%AE%B2%E6%B8%85%E6%A5%9A%E5%9B%9B%E4%BB%B6%E4%BA%8B">这一节要讲清楚四件事<a class="anchor-link" href="#%E8%BF%99%E4%B8%80%E8%8A%82%E8%A6%81%E8%AE%B2%E6%B8%85%E6%A5%9A%E5%9B%9B%E4%BB%B6%E4%BA%8B">¶</a></h2><ol>
+<li>GRPO 相比 PPO <strong>删掉了什么</strong>，以及为什么能删；</li>
+<li>⭐⭐ <strong>梯度消失</strong>：组内奖励全同时，这一步训练什么也没发生 —— 而 loss 照样打印数字；</li>
+<li>⭐⭐ <strong>长度偏置</strong>：四种 loss 聚合方式在同一组数据上给出<strong>方向相反</strong>的梯度；</li>
+<li>TRL 0.24 的默认值和论文、和 HF 课程<strong>都不一样</strong>，差别有三处且都影响结果。</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c001">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="c1"># ===== 课程标准环境 cell =====</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">subprocess</span><span class="o">,</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+<span class="c1"># 只检查是否安装，不导入 —— patch_hub() 必须赶在 transformers 被导入之前生效</span>
+<span class="n">_need</span> <span class="o">=</span> <span class="p">[</span><span class="n">pkg</span> <span class="k">for</span> <span class="n">mod</span><span class="p">,</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"transformers"</span><span class="p">,</span> <span class="s2">"transformers"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datasets"</span><span class="p">,</span> <span class="s2">"datasets"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"modelscope"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"torch"</span><span class="p">,</span> <span class="s2">"torch"</span><span class="p">),</span>
+         <span class="p">(</span><span class="s2">"accelerate"</span><span class="p">,</span> <span class="s2">"accelerate&gt;=0.26"</span><span class="p">),</span>   <span class="c1"># Trainer 必需，第 5 章起用到</span>
+         <span class="p">(</span><span class="s2">"sklearn"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">)]</span>          <span class="c1"># 评估指标</span>
+         <span class="k">if</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">_need</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"安装依赖:"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_need</span><span class="p">))</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"-m"</span><span class="p">,</span> <span class="s2">"pip"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-q"</span><span class="p">,</span> <span class="o">*</span><span class="n">_need</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="s2">"/root/autodl-tmp"</span><span class="p">):</span>                      <span class="c1"># 云服务器：缓存放数据盘</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"MODELSCOPE_CACHE"</span><span class="p">,</span> <span class="s2">"/root/autodl-tmp/ms_cache"</span><span class="p">)</span>
+
+<span class="n">HUB</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COURSE_HUB"</span><span class="p">,</span> <span class="s2">"modelscope"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">HUB</span> <span class="o">==</span> <span class="s2">"modelscope"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">modelscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">patch_hub</span>
+    <span class="n">patch_hub</span><span class="p">()</span>                                            <span class="c1"># ← 必须在 import transformers 之前</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：魔搭 ModelScope（国内直连）"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_ENDPOINT"</span><span class="p">,</span> <span class="s2">"https://hf-mirror.com"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ 模型源：HuggingFace（hf-mirror）"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"   torch"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">__version__</span><span class="p">,</span>
+      <span class="s2">"| device:"</span><span class="p">,</span> <span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"mps"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="p">,</span> <span class="s2">"mps"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> <span class="n">torch</span><span class="o">.</span><span class="n">backends</span><span class="o">.</span><span class="n">mps</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+      <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c002"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%B8%80%E3%80%81%E4%BB%8E%E7%AD%96%E7%95%A5%E6%A2%AF%E5%BA%A6%E5%88%B0-PPO%EF%BC%9A%E5%8F%AA%E4%BF%9D%E7%95%99%E5%BF%85%E8%A6%81%E7%9A%84%E4%B8%89%E6%AD%A5">一、从策略梯度到 PPO：只保留必要的三步<a class="anchor-link" href="#%E4%B8%80%E3%80%81%E4%BB%8E%E7%AD%96%E7%95%A5%E6%A2%AF%E5%BA%A6%E5%88%B0-PPO%EF%BC%9A%E5%8F%AA%E4%BF%9D%E7%95%99%E5%BF%85%E8%A6%81%E7%9A%84%E4%B8%89%E6%AD%A5">¶</a></h2><p><strong>第一步：目标。</strong> 我们要最大化期望奖励</p>
+<p>$$
+J(\theta) = \mathbb{E}_{x\sim D,\; y\sim \pi_\theta(\cdot\mid x)}\big[r(x,y)\big]
+$$</p>
+<p><strong>第二步：梯度。</strong> 策略梯度定理给出</p>
+<p>$$
+\nabla_\theta J = \mathbb{E}\big[r(x,y)\,\nabla_\theta \log \pi_\theta(y\mid x)\big]
+$$</p>
+<p>读法非常直白：<strong>奖励高的回答，把它的对数概率推上去；奖励低的，推下去。</strong>
+推的力度正比于奖励。</p>
+<p><strong>第三步：两个必须打的补丁。</strong></p>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>现象</th>
+<th>补丁</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>方差太大</td>
+<td>$r$ 的绝对值里混着"这道题本来就容易"的部分</td>
+<td>减一个<strong>基线</strong>：用 $A = r - b$ 代替 $r$</td>
+</tr>
+<tr>
+<td>不能重复用数据</td>
+<td>公式要求 $y$ 来自<strong>当前</strong>策略，采一次只能更新一次</td>
+<td><strong>重要性采样 + 裁剪</strong></td>
+</tr>
+</tbody>
+</table>
+<p>PPO 对第一个问题的答案是：训一个<strong>价值网络</strong>（critic）来预测基线 $b=V(x)$。
+对第二个问题的答案是裁剪过的目标：</p>
+<p>$$
+\mathcal{L}^{\text{PPO}} = -\,\mathbb{E}\Big[\min\big(\rho\,A,\;\text{clip}(\rho,1-\epsilon,1+\epsilon)\,A\big)\Big],
+\qquad \rho = \frac{\pi_\theta(y)}{\pi_{\theta_{\text{old}}}(y)}
+$$</p>
+<p><strong>这个 critic 就是 11.2 §五 那张表里最贵的一项</strong>：和策略同样大、要梯度、要优化器状态。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c003"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%BA%8C%E3%80%81GRPO-%E7%9A%84%E4%B8%A4%E4%B8%AA%E5%8A%A8%E4%BD%9C">二、GRPO 的两个动作<a class="anchor-link" href="#%E4%BA%8C%E3%80%81GRPO-%E7%9A%84%E4%B8%A4%E4%B8%AA%E5%8A%A8%E4%BD%9C">¶</a></h2><h3 id="%E5%8A%A8%E4%BD%9C%E4%B8%80%EF%BC%9A%E7%94%A8%22%E7%BB%84%E5%86%85%E5%B9%B3%E5%9D%87%22%E4%BB%A3%E6%9B%BF-critic">动作一：用"组内平均"代替 critic<a class="anchor-link" href="#%E5%8A%A8%E4%BD%9C%E4%B8%80%EF%BC%9A%E7%94%A8%22%E7%BB%84%E5%86%85%E5%B9%B3%E5%9D%87%22%E4%BB%A3%E6%9B%BF-critic">¶</a></h3><p>对同一个提示 $x$ 采 $G$ 条回答 $y_1,\dots,y_G$，拿它们的奖励均值当基线：</p>
+<p>$$
+A_i = r_i - \frac{1}{G}\sum_{j=1}^{G} r_j
+$$</p>
+<p><strong>为什么这样可以</strong>：基线的唯一要求是<strong>与动作无关</strong>（只依赖 $x$，不依赖 $y_i$），
+这样它不改变梯度的期望，只降低方差。组内均值正好满足 ——
+它是"这道题的平均难度"，而这恰恰就是 critic 想学的东西。</p>
+<blockquote>
+<p>⭐ <strong>一句话抓住 GRPO：把 critic 要学的那个数，改成当场采样算出来。</strong>
+代价是每步要多采 $G-1$ 条（算力换显存），收益是<strong>少一个要训练的模型</strong>。
+这是一笔非常划算的交易，这也是 GRPO 迅速取代 PPO 的原因。</p>
+</blockquote>
+<h3 id="%E5%8A%A8%E4%BD%9C%E4%BA%8C%EF%BC%9A%E9%99%A4%E4%BB%A5%E7%BB%84%E5%86%85%E6%A0%87%E5%87%86%E5%B7%AE%EF%BC%88%E5%8F%AF%E9%80%89%EF%BC%8C%E8%80%8C%E4%B8%94%E6%9C%89%E4%BA%89%E8%AE%AE%EF%BC%89">动作二：除以组内标准差（可选，而且有争议）<a class="anchor-link" href="#%E5%8A%A8%E4%BD%9C%E4%BA%8C%EF%BC%9A%E9%99%A4%E4%BB%A5%E7%BB%84%E5%86%85%E6%A0%87%E5%87%86%E5%B7%AE%EF%BC%88%E5%8F%AF%E9%80%89%EF%BC%8C%E8%80%8C%E4%B8%94%E6%9C%89%E4%BA%89%E8%AE%AE%EF%BC%89">¶</a></h3><p>$$
+\hat A_i = \frac{r_i - \mathrm{mean}(\mathbf r)}{\mathrm{std}(\mathbf r) + \varepsilon}
+$$</p>
+<p>这一步让不同难度的题在<strong>梯度尺度上可比</strong>。
+但它也有代价：<strong>它会放大"几乎做不到"的题的权重</strong>（下面第三部分会量出来），
+而 Dr. GRPO 那篇论文认为这引入了偏差，主张去掉。</p>
+<p>TRL 0.24 里这是 <code>scale_rewards</code> 参数，默认 <code>"group"</code>（即除以组内 std）。</p>
+<h3 id="%E5%AE%8C%E6%95%B4%E7%9A%84-GRPO-%E7%9B%AE%E6%A0%87">完整的 GRPO 目标<a class="anchor-link" href="#%E5%AE%8C%E6%95%B4%E7%9A%84-GRPO-%E7%9B%AE%E6%A0%87">¶</a></h3><p>$$
+\mathcal{L}^{\text{GRPO}} = -\frac{1}{\mathcal{N}}\sum_{i=1}^{G}\sum_{t=1}^{|y_i|}
+\Big[\min\big(\rho_{i,t}\hat A_i,\ \text{clip}(\rho_{i,t},1-\epsilon,1+\epsilon)\hat A_i\big)
+- \beta\, \mathbb{D}_{\text{KL}}\big[\pi_\theta \Vert \pi_{\text{ref}}\big]_{i,t}\Big]
+$$</p>
+<p>注意三件事，它们分别对应后面三个实验：</p>
+<ul>
+<li><strong>$\hat A_i$ 没有下标 $t$</strong> —— 整条回答的每个 token 共享同一个优势。
+GRPO 不知道是哪一步错的，这叫<strong>信用分配问题</strong>；</li>
+<li><strong>$\mathcal{N}$ 是什么没有定论</strong> —— 它就是"loss 聚合方式"，四种选法，第三部分测；</li>
+<li><strong>$\beta$ 是 KL 惩罚系数</strong> —— TRL 0.24 默认 <strong>0</strong>，第四部分讲。</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c004"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%B8%89%E3%80%81%E5%AE%9E%E9%AA%8C%E4%B8%80%EF%BC%9A%E6%A2%AF%E5%BA%A6%E4%BB%8E%E5%93%AA%E6%9D%A5-%E2%80%94%E2%80%94-%E7%BB%84%E5%86%85%E6%96%B9%E5%B7%AE">三、实验一：梯度从哪来 —— 组内方差<a class="anchor-link" href="#%E4%B8%89%E3%80%81%E5%AE%9E%E9%AA%8C%E4%B8%80%EF%BC%9A%E6%A2%AF%E5%BA%A6%E4%BB%8E%E5%93%AA%E6%9D%A5-%E2%80%94%E2%80%94-%E7%BB%84%E5%86%85%E6%96%B9%E5%B7%AE">¶</a></h2><p>把公式读一遍就能看出一个硬性结论：</p>
+<p>$$
+r_1 = r_2 = \cdots = r_G \;\Longrightarrow\; A_i = 0\ \ \forall i \;\Longrightarrow\; \nabla = 0
+$$</p>
+<p><strong>组内奖励全同 → 这一步训练完全没有发生。</strong>
+而 <code>loss</code> 字段照样会打印一个数（KL 项、数值误差），
+<code>reward</code> 字段照样是个漂亮的数 —— <strong>你看不出任何异常。</strong></p>
+<p>这是本章要防的头号静默失败。下面把它量出来。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c005">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">advantage</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="s2">"group"</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">):</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">r</span> <span class="o">-</span> <span class="n">r</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">a</span> <span class="o">/</span> <span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">std</span><span class="p">()</span> <span class="o">+</span> <span class="n">eps</span><span class="p">)</span> <span class="k">if</span> <span class="n">scale</span> <span class="o">==</span> <span class="s2">"group"</span> <span class="k">else</span> <span class="n">a</span>
+
+<span class="n">G</span> <span class="o">=</span> <span class="mi">8</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"组内奖励分布 → 有没有梯度"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-26s</span><span class="s2"> </span><span class="si">%8s</span><span class="s2"> </span><span class="si">%12s</span><span class="s2"> </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="s2">"情形"</span><span class="p">,</span> <span class="s2">"std"</span><span class="p">,</span> <span class="s2">"|优势|均值"</span><span class="p">,</span> <span class="s2">"结论"</span><span class="p">))</span>
+<span class="n">cases</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"全错 0/8（0/1 奖励）"</span><span class="p">,</span>      <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">G</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"全对 8/8（0/1 奖励）"</span><span class="p">,</span>      <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">G</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"1/8 对"</span><span class="p">,</span>                    <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.</span><span class="p">]</span><span class="o">+</span><span class="p">[</span><span class="mf">0.</span><span class="p">]</span><span class="o">*</span><span class="mi">7</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"4/8 对"</span><span class="p">,</span>                    <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.</span><span class="p">]</span><span class="o">*</span><span class="mi">4</span><span class="o">+</span><span class="p">[</span><span class="mf">0.</span><span class="p">]</span><span class="o">*</span><span class="mi">4</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">"全错，但分级奖励有差别"</span><span class="p">,</span>    <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mf">.10</span><span class="p">,</span> <span class="mf">.20</span><span class="p">,</span> <span class="mf">.05</span><span class="p">,</span> <span class="mf">.30</span><span class="p">,</span> <span class="mf">.10</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">.15</span><span class="p">])),</span>
+    <span class="p">(</span><span class="s2">"全对，但分级奖励有差别"</span><span class="p">,</span>    <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mf">.95</span><span class="p">,</span> <span class="mf">.90</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">.85</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">.92</span><span class="p">,</span> <span class="mi">1</span><span class="p">])),</span>
+<span class="p">]</span>
+<span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">cases</span><span class="p">:</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">advantage</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+    <span class="n">ok</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">A</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mf">1e-3</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-26s</span><span class="s2"> </span><span class="si">%8.4f</span><span class="s2"> </span><span class="si">%12.4f</span><span class="s2"> </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">std</span><span class="p">(),</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">A</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span>
+                                     <span class="s2">"有梯度 ✅"</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="s2">"无梯度 ❌ 这一步白跑"</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">→ 第 5、6 行是 11.1 节那个设计决定的回报：</span>
+<span class="s2">  **把 0/1 奖励换成分级奖励，原本"全错"和"全对"的两种死局都活了。**</span>
+<span class="s2">  这就是 verify_task.py 里 reward_int / reward_seq 要给部分分的全部理由。</span>
+<span class="s2">"""</span><span class="p">)</span>
+
+<span class="c1"># ---- scale_rewards="group" 的放大效应</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"scale_rewards='group'（除以组内 std）给罕见成功的放大倍数："</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-10s</span><span class="s2"> </span><span class="si">%12s</span><span class="s2"> </span><span class="si">%12s</span><span class="s2"> </span><span class="si">%8s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="s2">"组内对的条数"</span><span class="p">,</span> <span class="s2">"原始优势"</span><span class="p">,</span> <span class="s2">"除以std后"</span><span class="p">,</span> <span class="s2">"放大"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">]:</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.</span><span class="p">]</span><span class="o">*</span><span class="n">n</span> <span class="o">+</span> <span class="p">[</span><span class="mf">0.</span><span class="p">]</span><span class="o">*</span><span class="p">(</span><span class="n">G</span><span class="o">-</span><span class="n">n</span><span class="p">))</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">d</span> <span class="o">=</span> <span class="n">r</span> <span class="o">-</span> <span class="n">r</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">advantage</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-10s</span><span class="s2"> </span><span class="si">%12.3f</span><span class="s2"> </span><span class="si">%12.3f</span><span class="s2"> </span><span class="si">%7.2f</span><span class="s2">x"</span> <span class="o">%</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">/8"</span><span class="p">,</span> <span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">d</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">d</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">/</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">→ 两头（1/8 和 7/8）都被放大约 3 倍，中间（4/8）只放大 2 倍。</span>
+<span class="s2">  好处：难题不会因为"优势小"而被忽略。</span>
+<span class="s2">  ⚠️ 坏处：**噪声也被同样放大** —— 如果 1/8 那条"对"其实是瞎猜中的，</span>
+<span class="s2">  这一步就会用 3 倍力度去强化一个偶然。Dr. GRPO 主张去掉这一项就是这个理由。</span>
+<span class="s2">  实践建议：奖励噪声大（比如裁判本身不可靠）时设 scale_rewards="none"。</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c006"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="3.1%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A%E5%88%86%E7%BA%A7%E5%A5%96%E5%8A%B1%E6%8A%8A%E4%B8%A4%E7%A7%8D%E6%AD%BB%E5%B1%80%E9%83%BD%E6%95%91%E6%B4%BB%E4%BA%86">3.1　实测：分级奖励把两种死局都救活了<a class="anchor-link" href="#3.1%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A%E5%88%86%E7%BA%A7%E5%A5%96%E5%8A%B1%E6%8A%8A%E4%B8%A4%E7%A7%8D%E6%AD%BB%E5%B1%80%E9%83%BD%E6%95%91%E6%B4%BB%E4%BA%86">¶</a></h3><table>
+<thead>
+<tr>
+<th>组内奖励情形</th>
+<th>std</th>
+<th>|优势| 均值</th>
+<th>有梯度吗</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全错 0/8（0/1 奖励）</td>
+<td>0.0000</td>
+<td>0.0000</td>
+<td><strong>❌ 这一步白跑</strong></td>
+</tr>
+<tr>
+<td>全对 8/8（0/1 奖励）</td>
+<td>0.0000</td>
+<td>0.0000</td>
+<td><strong>❌ 这一步白跑</strong></td>
+</tr>
+<tr>
+<td>1/8 对</td>
+<td>0.3307</td>
+<td>0.6612</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>4/8 对</td>
+<td>0.5000</td>
+<td>0.9998</td>
+<td>✅</td>
+</tr>
+<tr>
+<td><strong>全错，但分级奖励有差别</strong></td>
+<td>0.0960</td>
+<td><strong>0.8128</strong></td>
+<td><strong>✅</strong></td>
+</tr>
+<tr>
+<td><strong>全对，但分级奖励有差别</strong></td>
+<td>0.0540</td>
+<td><strong>0.8776</strong></td>
+<td><strong>✅</strong></td>
+</tr>
+</tbody>
+</table>
+<p>看第 1 行和第 5 行：<strong>都是"一条都没答对"，一个有梯度一个没有。</strong>
+差别只在奖励函数给不给部分分。</p>
+<p>更值得注意的是中间那一列：<strong>分级奖励的 std 只有 0.096，
+但 <code>|优势|</code> 均值是 0.81</strong> —— 几乎和"4/8 对"那种理想情形（0.9998）一样大。
+原因就是 <code>scale_rewards="group"</code> 那个除法：<strong>它把微小的差异放大成了正常尺度的优势。</strong></p>
+<blockquote>
+<p>⭐⭐ <strong>这解释了一件在实践中很反直觉的事：</strong>
+<strong>"模型还完全不会做"不等于"训不动"。</strong>
+只要你的奖励函数能分辨"错得近"和"错得远"，GRPO 就有梯度可用。
+反过来，<strong>用 0/1 奖励去训一个还不会做的任务，是在空转烧钱</strong>，
+而 reward 曲线会一直是 0.000，你唯一能看到的症状就是"它不动"。</p>
+</blockquote>
+<p>这也正是 11.1 节 <code>verify_task.py</code> 里 <code>reward_int</code> 要给部分分的全部理由 ——
+那个设计决定的回报在这张表的第 5、6 行。</p>
+<h3 id="3.2%E3%80%80scale_rewards=%22group%22-%E6%98%AF%E6%8A%8A%E5%8F%8C%E5%88%83%E5%89%91">3.2　<code>scale_rewards="group"</code> 是把双刃剑<a class="anchor-link" href="#3.2%E3%80%80scale_rewards=%22group%22-%E6%98%AF%E6%8A%8A%E5%8F%8C%E5%88%83%E5%89%91">¶</a></h3><table>
+<thead>
+<tr>
+<th>组内对的条数</th>
+<th>原始优势</th>
+<th>除以 std 后</th>
+<th>放大</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1/8</td>
+<td>+0.875</td>
+<td>+2.645</td>
+<td><strong>3.02×</strong></td>
+</tr>
+<tr>
+<td>2/8</td>
+<td>+0.750</td>
+<td>+1.732</td>
+<td>2.31×</td>
+</tr>
+<tr>
+<td>4/8</td>
+<td>+0.500</td>
+<td>+1.000</td>
+<td>2.00×</td>
+</tr>
+<tr>
+<td>6/8</td>
+<td>+0.250</td>
+<td>+0.577</td>
+<td>2.31×</td>
+</tr>
+<tr>
+<td>7/8</td>
+<td>+0.125</td>
+<td>+0.378</td>
+<td><strong>3.02×</strong></td>
+</tr>
+</tbody>
+</table>
+<p>曲线是 <strong>U 形</strong>：两头（很难、很简单）放大 3 倍，中间（5:5）只放大 2 倍。</p>
+<p><strong>好处</strong>：难题不会因为"优势绝对值小"而被忽略 —— 这是它被设成默认值的原因。</p>
+<blockquote>
+<p>⚠️ <strong>坏处是同一件事</strong>：噪声也被放大 3 倍。
+如果 1/8 那条"对"其实是瞎猜中的，这一步就会用 <strong>3 倍力度强化一个偶然</strong>。
+而在我们这个任务上，瞎猜中的概率并不低 —— 11.1 节测到的严格命中率只有几个百分点，
+那些命中里有多少是真会算、有多少是蒙的，<strong>我们区分不了</strong>。</p>
+<p><strong>判据</strong>：裁判可靠（程序判定）→ 留默认 <code>"group"</code>；
+裁判本身有噪声（11.2 的奖励模型、人工标注）→ 设 <code>scale_rewards="none"</code>。
+Dr. GRPO 那篇论文主张一律去掉，理由就是这一项引入了与难度相关的偏差。</p>
+</blockquote>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c007"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E5%9B%9B%E3%80%81%E5%AE%9E%E9%AA%8C%E4%BA%8C%EF%BC%9A%E5%9B%9B%E7%A7%8D-loss-%E8%81%9A%E5%90%88%E4%B8%8E%E9%95%BF%E5%BA%A6%E5%81%8F%E7%BD%AE">四、实验二：四种 loss 聚合与长度偏置<a class="anchor-link" href="#%E5%9B%9B%E3%80%81%E5%AE%9E%E9%AA%8C%E4%BA%8C%EF%BC%9A%E5%9B%9B%E7%A7%8D-loss-%E8%81%9A%E5%90%88%E4%B8%8E%E9%95%BF%E5%BA%A6%E5%81%8F%E7%BD%AE">¶</a></h2><p>公式里那个 $\mathcal{N}$（除以什么）看着像实现细节，<strong>其实它决定梯度的方向。</strong>
+TRL 0.24 提供四种，<code>loss_type</code> 参数：</p>
+<table>
+<thead>
+<tr>
+<th><code>loss_type</code></th>
+<th>$\mathcal N$ 是什么</th>
+<th>出处</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"grpo"</code></td>
+<td>每条回答<strong>先按自己的长度</strong>取平均，再按条平均</td>
+<td>GRPO 原论文</td>
+</tr>
+<tr>
+<td><code>"dr_grpo"</code></td>
+<td>除以一个<strong>全局常数</strong>（<code>max_completion_length</code>）</td>
+<td>Dr. GRPO</td>
+</tr>
+<tr>
+<td><code>"dapo"</code> ← <strong>TRL 0.24 默认</strong></td>
+<td>除以<strong>整个累积批</strong>的活跃 token 数</td>
+<td>DAPO</td>
+</tr>
+<tr>
+<td><code>"bnpo"</code></td>
+<td>除以<strong>本地批</strong>的活跃 token 数</td>
+<td>——</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>注意 TRL 自己的文档怎么评价原论文那一种</strong>：
+<code>"grpo"</code>："不推荐，有长度偏置 —— 它倾向于偏好带正优势的<strong>短</strong>回答
+和带负优势的<strong>长</strong>回答。"</p>
+<p><strong>也就是说：默认值不是论文里的公式，而且论文那个公式被标注为不推荐。</strong>
+这是本课程第二次遇到这种事（第一次是 9.2 的 <code>setup_chat_format</code> 被弃用）——
+<strong>读论文公式和读库的默认值，是两件必须都做的事。</strong></p>
+</blockquote>
+<p>下面把"长度偏置"这件抽象的事变成数字。看的量是：
+<strong>每个 token 分到多大的梯度权重。</strong></p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c008">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">K</span><span class="p">,</span> <span class="n">MAXLEN</span> <span class="o">=</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">64</span>
+<span class="n">lens</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">8</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">24</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">48</span><span class="p">,</span> <span class="mi">60</span><span class="p">])</span>      <span class="c1"># 一组回答，长度各异</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">tok_weight</span><span class="p">(</span><span class="n">lens</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">K</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">maxlen</span><span class="o">=</span><span class="n">MAXLEN</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""每条回答里**单个 token** 分到的权重"""</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"grpo"</span><span class="p">:</span>      <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">K</span> <span class="o">*</span> <span class="n">lens</span><span class="p">)</span>              <span class="c1"># 先按自己长度平均</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"dr_grpo"</span><span class="p">:</span>   <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lens</span><span class="p">),</span> <span class="mf">1.0</span><span class="o">/</span><span class="p">(</span><span class="n">K</span><span class="o">*</span><span class="n">maxlen</span><span class="p">))</span>  <span class="c1"># 全局常数</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"dapo"</span><span class="p">:</span>      <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lens</span><span class="p">),</span> <span class="mf">1.0</span><span class="o">/</span><span class="n">lens</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>  <span class="c1"># 批内活跃 token</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"回答长度:"</span><span class="p">,</span> <span class="n">lens</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-9s</span><span class="s2"> </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="s2">"聚合方式"</span><span class="p">,</span> <span class="s2">"每条回答拿到的权重总和（归一化）"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"grpo"</span><span class="p">,</span> <span class="s2">"dr_grpo"</span><span class="p">,</span> <span class="s2">"dapo"</span><span class="p">]:</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">tok_weight</span><span class="p">(</span><span class="n">lens</span><span class="p">,</span> <span class="n">kind</span><span class="p">)</span> <span class="o">*</span> <span class="n">lens</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-9s</span><span class="s2"> </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">w</span> <span class="o">/</span> <span class="n">w</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="mi">4</span><span class="p">)))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="si">%-9s</span><span class="s2"> </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="s2">"聚合方式"</span><span class="p">,</span> <span class="s2">"单 token 权重（相对最短回答）"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"grpo"</span><span class="p">,</span> <span class="s2">"dr_grpo"</span><span class="p">,</span> <span class="s2">"dapo"</span><span class="p">]:</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">tok_weight</span><span class="p">(</span><span class="n">lens</span><span class="p">,</span> <span class="n">kind</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%-9s</span><span class="s2"> </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">w</span> <span class="o">/</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">4</span><span class="p">)))</span>
+
+<span class="n">r_long</span> <span class="o">=</span> <span class="n">lens</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">lens</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"""</span>
+<span class="s2">读法（长度比 </span><span class="si">{</span><span class="n">lens</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">lens</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">r_long</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">）：</span>
+<span class="s2">  grpo             每条回答权重相同 → 短回答的**每个 token** 权重是长回答的 </span><span class="si">{</span><span class="n">r_long</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> 倍</span>
+<span class="s2">  dr_grpo / dapo   每个 token 权重相同 → 长回答拿到的**总**权重是短回答的 </span><span class="si">{</span><span class="n">r_long</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> 倍</span>
+<span class="s2">"""</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"答错时（优势 &lt; 0），每个 token 承受的惩罚："</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"grpo"</span><span class="p">,</span> <span class="s2">"dr_grpo"</span><span class="p">,</span> <span class="s2">"dapo"</span><span class="p">]:</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">tok_weight</span><span class="p">(</span><span class="n">lens</span><span class="p">,</span> <span class="n">kind</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"  </span><span class="si">%-9s</span><span class="s2"> 最短 </span><span class="si">%.5f</span><span class="s2">  最长 </span><span class="si">%.5f</span><span class="s2">  → 长回答单 token 惩罚是最短的 </span><span class="si">%.2f</span><span class="s2"> 倍"</span>
+          <span class="o">%</span> <span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">w</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">w</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">/</span><span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+<span class="n">g</span> <span class="o">=</span> <span class="n">tok_weight</span><span class="p">(</span><span class="n">lens</span><span class="p">,</span> <span class="s2">"grpo"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"""</span>
+<span class="s2">⚠️ grpo 下这个比值是 </span><span class="si">{</span><span class="n">g</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">/</span><span class="n">g</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> —— **答错的时候把回答写长，就能把惩罚稀释掉。**</span>
+<span class="s2">   模型会发现"拿不准就多写"是优势策略，于是回答越来越长而正确率不动。</span>
+<span class="s2">   这就是长度膨胀（length inflation）的来源，也是 TRL 默认改用 dapo 的原因。</span>
+
+<span class="s2">   反过来 dapo/dr_grpo 把每个 token 等权，长回答总权重更大 ——</span>
+<span class="s2">   它们没有"写长能避罚"的漏洞，但在**奖励和长度本身相关**的任务上要小心。</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c009"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="4.1%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A%E5%90%8C%E4%B8%80%E7%BB%84%E6%95%B0%E6%8D%AE%EF%BC%8C%E4%B8%89%E7%A7%8D%E8%81%9A%E5%90%88%E7%BB%99%E5%87%BA%E5%AE%8C%E5%85%A8%E4%B8%8D%E5%90%8C%E7%9A%84%E6%9D%83%E9%87%8D%E5%88%86%E9%85%8D">4.1　实测：同一组数据，三种聚合给出完全不同的权重分配<a class="anchor-link" href="#4.1%E3%80%80%E5%AE%9E%E6%B5%8B%EF%BC%9A%E5%90%8C%E4%B8%80%E7%BB%84%E6%95%B0%E6%8D%AE%EF%BC%8C%E4%B8%89%E7%A7%8D%E8%81%9A%E5%90%88%E7%BB%99%E5%87%BA%E5%AE%8C%E5%85%A8%E4%B8%8D%E5%90%8C%E7%9A%84%E6%9D%83%E9%87%8D%E5%88%86%E9%85%8D">¶</a></h3><p>回答长度取 <code>[8, 12, 16, 24, 32, 40, 48, 60]</code>（最长是最短的 7.5 倍）：</p>
+<table>
+<thead>
+<tr>
+<th>聚合方式</th>
+<th>每条回答拿到的权重总和</th>
+<th>单 token 权重（相对最短）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>grpo</code></td>
+<td>全部 <strong>0.125</strong>（完全均等）</td>
+<td><code>1.00 → 0.13</code> <strong>递减 7.5 倍</strong></td>
+</tr>
+<tr>
+<td><code>dr_grpo</code></td>
+<td><code>0.033 → 0.250</code> 随长度递增</td>
+<td>全部 <strong>1.00</strong></td>
+</tr>
+<tr>
+<td><code>dapo</code></td>
+<td><code>0.033 → 0.250</code> 随长度递增</td>
+<td>全部 <strong>1.00</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>一句话读懂这张表：</strong></p>
+<blockquote>
+<p><code>grpo</code> 让<strong>每条回答</strong>等权 → 短回答的每个 token 被放大。
+<code>dapo</code>/<code>dr_grpo</code> 让<strong>每个 token</strong> 等权 → 长回答的总权重被放大。</p>
+</blockquote>
+<p>（<code>dr_grpo</code> 和 <code>dapo</code> 在本例里数值一样，因为我只取了一个批次。
+它们的差别在跨批次：<code>dr_grpo</code> 除以<strong>固定常数</strong> <code>max_completion_length</code>，
+<code>dapo</code> 除以<strong>这一批实际的</strong>活跃 token 数 —— 所以 <code>dapo</code> 的梯度尺度随批内长度浮动，
+<code>dr_grpo</code> 不浮动。批内长度方差大时这个差别才显出来。）</p>
+<h3 id="4.2%E3%80%80%E9%95%BF%E5%BA%A6%E5%81%8F%E7%BD%AE%E7%9A%84%E6%9C%BA%E5%88%B6%EF%BC%9A%E7%AD%94%E9%94%99%E6%97%B6%E5%86%99%E9%95%BF%E5%B0%B1%E8%83%BD%E7%A8%80%E9%87%8A%E6%83%A9%E7%BD%9A">4.2　长度偏置的机制：答错时写长就能稀释惩罚<a class="anchor-link" href="#4.2%E3%80%80%E9%95%BF%E5%BA%A6%E5%81%8F%E7%BD%AE%E7%9A%84%E6%9C%BA%E5%88%B6%EF%BC%9A%E7%AD%94%E9%94%99%E6%97%B6%E5%86%99%E9%95%BF%E5%B0%B1%E8%83%BD%E7%A8%80%E9%87%8A%E6%83%A9%E7%BD%9A">¶</a></h3><table>
+<thead>
+<tr>
+<th>聚合方式</th>
+<th>最短回答单 token 惩罚</th>
+<th>最长回答单 token 惩罚</th>
+<th>比值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>grpo</code></strong></td>
+<td>0.01562</td>
+<td>0.00208</td>
+<td><strong>0.13×</strong></td>
+</tr>
+<tr>
+<td><code>dr_grpo</code></td>
+<td>0.00195</td>
+<td>0.00195</td>
+<td>1.00×</td>
+</tr>
+<tr>
+<td><code>dapo</code></td>
+<td>0.00417</td>
+<td>0.00417</td>
+<td>1.00×</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>grpo</code> 下那个 0.13 就是漏洞本身：</strong></p>
+<blockquote>
+<p>答错的时候，把回答从 8 个 token 写到 60 个 token，
+<strong>每个 token 承受的惩罚降到原来的 1/7.5。</strong>
+梯度下降会发现这件事，于是模型学到的策略是"<strong>拿不准就多写</strong>" ——
+回答越来越长，正确率不动。</p>
+</blockquote>
+<p>这就是<strong>长度膨胀</strong>，也是 TRL 把默认值从论文的 <code>"grpo"</code> 改成 <code>"dapo"</code> 的原因。</p>
+<blockquote>
+<p>⭐⭐ <strong>这一节最该带走的方法论：</strong>
+<strong>"除以什么"不是实现细节，它是损失函数的一部分，会改变模型学到的策略。</strong></p>
+<p>而它和第 9.3 节那个发现是同一类事：9.3 里"只对答案算 loss"也是个
+"除以什么 / 对谁算"的决定，当时的结论是<strong>两种掩码下的 loss 数值不可比</strong>。
+这里更进一步：<strong>不同的归一化不只让数值不可比，还让模型学到不同的东西。</strong></p>
+</blockquote>
+<h3 id="4.3%E3%80%80%E2%9A%A0%EF%B8%8F-%E4%B8%80%E4%B8%AA%E5%BF%85%E9%A1%BB%E8%87%AA%E5%B7%B1%E6%9F%A5%E7%9A%84%E5%90%8E%E6%9E%9C">4.3　⚠️ 一个必须自己查的后果<a class="anchor-link" href="#4.3%E3%80%80%E2%9A%A0%EF%B8%8F-%E4%B8%80%E4%B8%AA%E5%BF%85%E9%A1%BB%E8%87%AA%E5%B7%B1%E6%9F%A5%E7%9A%84%E5%90%8E%E6%9E%9C">¶</a></h3><p>长度膨胀的症状极容易被误读成好事：</p>
+<table>
+<thead>
+<tr>
+<th>你看到的</th>
+<th>容易得出的结论</th>
+<th>实际可能是</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>completions/mean_length</code> 持续上升</td>
+<td>"模型学会思考了！"</td>
+<td><strong>它学会了用长度稀释惩罚</strong></td>
+</tr>
+<tr>
+<td><code>reward</code> 缓慢上升</td>
+<td>"在进步"</td>
+<td>格式奖励在涨，正确性没动</td>
+</tr>
+</tbody>
+</table>
+<p><strong>区分方法只有一个：把奖励拆开分别记录</strong>（11.5 §五 的检查 ①），
+并且<strong>同时看长度和正确性</strong>。长度涨而正确性不涨，就是这个漏洞。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c010"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E4%BA%94%E3%80%81%E8%A3%81%E5%89%AA%E4%B8%8E-KL%EF%BC%9A%E4%B8%A4%E4%B8%AA%E6%9C%80%E5%AE%B9%E6%98%93%E8%A2%AB%E8%AF%AF%E8%A7%A3%E7%9A%84%E5%8F%82%E6%95%B0">五、裁剪与 KL：两个最容易被误解的参数<a class="anchor-link" href="#%E4%BA%94%E3%80%81%E8%A3%81%E5%89%AA%E4%B8%8E-KL%EF%BC%9A%E4%B8%A4%E4%B8%AA%E6%9C%80%E5%AE%B9%E6%98%93%E8%A2%AB%E8%AF%AF%E8%A7%A3%E7%9A%84%E5%8F%82%E6%95%B0">¶</a></h2><h3 id="5.1%E3%80%80$%5Cepsilon$-%E8%A3%81%E5%89%AA%E5%9C%A8%E9%98%B2%E4%BB%80%E4%B9%88">5.1　$\epsilon$ 裁剪在防什么<a class="anchor-link" href="#5.1%E3%80%80$%5Cepsilon$-%E8%A3%81%E5%89%AA%E5%9C%A8%E9%98%B2%E4%BB%80%E4%B9%88">¶</a></h3><p>重要性比 $\rho = \pi_\theta(y)/\pi_{\text{old}}(y)$。裁剪的作用是：
+<strong>当策略已经朝某个方向走得太远时，停止继续给它加力。</strong></p>
+<p>注意裁剪是<strong>单侧生效</strong>的 —— 这一点几乎所有教程都讲错：</p>
+<table>
+<thead>
+<tr>
+<th>优势</th>
+<th>$\rho$ 变大（概率升高）</th>
+<th>$\rho$ 变小（概率降低）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$A &gt; 0$</td>
+<td>到 $1+\epsilon$ 就<strong>停止奖励</strong></td>
+<td>不裁剪（还要继续推上去）</td>
+</tr>
+<tr>
+<td>$A &lt; 0$</td>
+<td>不裁剪（还要继续压下去）</td>
+<td>到 $1-\epsilon$ 就<strong>停止惩罚</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="5.2%E3%80%80$%5Cbeta$%EF%BC%88KL-%E6%83%A9%E7%BD%9A%EF%BC%89%EF%BC%9ATRL-0.24-%E7%9A%84%E9%BB%98%E8%AE%A4%E5%80%BC%E6%98%AF-0">5.2　$\beta$（KL 惩罚）：TRL 0.24 的默认值是 0<a class="anchor-link" href="#5.2%E3%80%80$%5Cbeta$%EF%BC%88KL-%E6%83%A9%E7%BD%9A%EF%BC%89%EF%BC%9ATRL-0.24-%E7%9A%84%E9%BB%98%E8%AE%A4%E5%80%BC%E6%98%AF-0">¶</a></h3><p>KL 项的作用是把策略拴在 SFT 模型附近，防止它为了刷奖励把语言能力弄坏
+（这叫<strong>对齐税</strong>）。但 <strong>TRL 0.24 的 <code>GRPOConfig.beta</code> 默认是 <code>0.0</code></strong>，
+后果是：</p>
+<blockquote>
+<p><strong>$\beta = 0$ 时参考模型根本不会被加载。</strong> 显存少一份（11.2 §五 表里的那一列），
+但也没有任何东西阻止模型漂移。</p>
+</blockquote>
+<p>这和 HF 课程、和大部分博客里"GRPO = 去掉 critic 的 PPO + KL 约束"的说法<strong>不一致</strong>。
+现在的主流实践（DAPO 等）确实倾向于不用 KL，理由是：
+在<strong>可验证奖励</strong>下，奖励黑客的空间本来就小，KL 反而限制了探索。</p>
+<blockquote>
+<p>⭐ <strong>什么时候该把 beta 调上去</strong>：奖励是<strong>学出来的</strong>（11.2 的 RM）、
+或者你发现模型开始输出不像人话的东西。
+<strong>什么时候可以留 0</strong>：奖励是<strong>程序判定的</strong>，而且你会单独监控通用能力（见 11.5 §六）。</p>
+</blockquote>
+<h3 id="5.3%E3%80%80%E4%B8%89%E5%A4%84%22%E9%BB%98%E8%AE%A4%E5%80%BC%E5%92%8C%E4%BD%A0%E4%BB%A5%E4%B8%BA%E7%9A%84%E4%B8%8D%E4%B8%80%E6%A0%B7%22">5.3　三处"默认值和你以为的不一样"<a class="anchor-link" href="#5.3%E3%80%80%E4%B8%89%E5%A4%84%22%E9%BB%98%E8%AE%A4%E5%80%BC%E5%92%8C%E4%BD%A0%E4%BB%A5%E4%B8%BA%E7%9A%84%E4%B8%8D%E4%B8%80%E6%A0%B7%22">¶</a></h3>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=c011">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">trl</span><span class="w"> </span><span class="kn">import</span> <span class="n">GRPOConfig</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">cfg</span> <span class="o">=</span> <span class="n">GRPOConfig</span><span class="p">(</span><span class="n">output_dir</span><span class="o">=</span><span class="s2">"/tmp/_probe"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"TRL 0.24 GRPOConfig 的关键默认值："</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"num_generations"</span><span class="p">,</span> <span class="s2">"beta"</span><span class="p">,</span> <span class="s2">"loss_type"</span><span class="p">,</span> <span class="s2">"scale_rewards"</span><span class="p">,</span> <span class="s2">"epsilon"</span><span class="p">,</span>
+          <span class="s2">"importance_sampling_level"</span><span class="p">,</span> <span class="s2">"temperature"</span><span class="p">,</span> <span class="s2">"top_p"</span><span class="p">,</span>
+          <span class="s2">"max_completion_length"</span><span class="p">,</span> <span class="s2">"num_iterations"</span><span class="p">,</span> <span class="s2">"mask_truncated_completions"</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">28s</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">)</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">三处要特别记住的：</span>
+<span class="s2">  beta          = 0.0      → **不加载参考模型，没有 KL 约束**（和论文/多数教程不同）</span>
+<span class="s2">  loss_type     = 'dapo'   → **不是论文的 'grpo'**，而论文那种被文档标为"不推荐"</span>
+<span class="s2">  scale_rewards = 'group'  → 除以组内 std，会放大罕见成功（也放大噪声）</span>
+<span class="s2">"""</span><span class="p">)</span>
+
+<span class="c1"># ---- 裁剪的数值演示</span>
+<span class="n">eps</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">epsilon</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"裁剪演示（epsilon = </span><span class="si">{</span><span class="n">eps</span><span class="si">}</span><span class="s2">）：目标 min(ρA, clip(ρ,1-ε,1+ε)A)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%8s</span><span class="s2"> </span><span class="si">%12s</span><span class="s2"> </span><span class="si">%12s</span><span class="s2"> </span><span class="si">%12s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="s2">"ρ"</span><span class="p">,</span> <span class="s2">"A=+1 目标"</span><span class="p">,</span> <span class="s2">"A=-1 目标"</span><span class="p">,</span> <span class="s2">"被裁剪?"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">rho</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]:</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">A</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">]:</span>
+        <span class="n">o</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">rho</span> <span class="o">*</span> <span class="n">A</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">rho</span><span class="p">,</span> <span class="mi">1</span><span class="o">-</span><span class="n">eps</span><span class="p">,</span> <span class="mi">1</span><span class="o">+</span><span class="n">eps</span><span class="p">))</span> <span class="o">*</span> <span class="n">A</span><span class="p">)</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">o</span><span class="p">)</span>
+    <span class="n">clipped</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"A&gt;0 被裁"</span> <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">rho</span><span class="o">*</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-9</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
+               <span class="s2">"A&lt;0 被裁"</span> <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">rho</span><span class="o">*-</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-9</span> <span class="k">else</span> <span class="s2">""</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="si">%8.2f</span><span class="s2"> </span><span class="si">%12.3f</span><span class="s2"> </span><span class="si">%12.3f</span><span class="s2"> </span><span class="si">%12s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">rho</span><span class="p">,</span> <span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+                                        <span class="s2">" / "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">clipped</span> <span class="k">if</span> <span class="n">c</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"—"</span><span class="p">))</span> 
+<span class="nb">print</span><span class="p">(</span><span class="s2">"""</span>
+<span class="s2">→ 读这张表：ρ = 1.5（概率升了 50%）时只有 A&gt;0 被裁，ρ = 0.5 时只有 A&lt;0 被裁。</span>
+<span class="s2">  **裁剪永远只拦"继续往已经走过的方向加力"，不拦"往回拉"。**</span>
+<span class="s2">"""</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c012"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h3 id="5.4%E3%80%80%E5%AE%9E%E6%B5%8B%E5%88%B0%E7%9A%84%E9%BB%98%E8%AE%A4%E5%80%BC%EF%BC%8C%E5%92%8C%E8%A3%81%E5%89%AA%E7%9A%84%E7%9C%9F%E5%AE%9E%E8%A1%8C%E4%B8%BA">5.4　实测到的默认值，和裁剪的真实行为<a class="anchor-link" href="#5.4%E3%80%80%E5%AE%9E%E6%B5%8B%E5%88%B0%E7%9A%84%E9%BB%98%E8%AE%A4%E5%80%BC%EF%BC%8C%E5%92%8C%E8%A3%81%E5%89%AA%E7%9A%84%E7%9C%9F%E5%AE%9E%E8%A1%8C%E4%B8%BA">¶</a></h3><pre><code>num_generations           = 8
+beta                      = 0.0       ← 不加载参考模型
+loss_type                 = 'dapo'    ← 不是论文的 'grpo'
+scale_rewards             = 'group'
+epsilon                   = 0.2
+importance_sampling_level = 'token'
+temperature               = 1.0
+max_completion_length     = 256
+num_iterations            = 1
+mask_truncated_completions = False
+</code></pre>
+<p>裁剪（$\epsilon = 0.2$）的实测行为：</p>
+<table>
+<thead>
+<tr>
+<th>$\rho$</th>
+<th>$A=+1$ 的目标</th>
+<th>$A=-1$ 的目标</th>
+<th>谁被裁</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.50</td>
+<td>+0.500</td>
+<td><strong>−0.800</strong></td>
+<td><strong>只有 $A&lt;0$</strong></td>
+</tr>
+<tr>
+<td>0.80</td>
+<td>+0.800</td>
+<td>−0.800</td>
+<td>—</td>
+</tr>
+<tr>
+<td>1.00</td>
+<td>+1.000</td>
+<td>−1.000</td>
+<td>—</td>
+</tr>
+<tr>
+<td>1.20</td>
+<td>+1.200</td>
+<td>−1.200</td>
+<td>—</td>
+</tr>
+<tr>
+<td>1.50</td>
+<td><strong>+1.200</strong></td>
+<td>−1.500</td>
+<td><strong>只有 $A&gt;0$</strong></td>
+</tr>
+<tr>
+<td>2.00</td>
+<td><strong>+1.200</strong></td>
+<td>−2.000</td>
+<td><strong>只有 $A&gt;0$</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>读法</strong>：$\rho=1.5$（这条回答的概率已经涨了 50%）时，只有正优势被封顶；
+$\rho=0.5$（概率已经砍半）时，只有负优势被封顶。</p>
+<blockquote>
+<p>⭐ <strong>裁剪永远只拦"继续往已经走过的方向加力"，从不拦"往回拉"。</strong>
+这解释了为什么 PPO/GRPO 不会因为裁剪而"卡住"——
+修正错误方向的梯度永远畅通。</p>
+</blockquote>
+<h3 id="5.5%E3%80%80%E5%8F%A6%E5%A4%96%E4%B8%A4%E4%B8%AA%E5%AE%B9%E6%98%93%E8%B8%A9%E7%9A%84%E9%BB%98%E8%AE%A4%E5%80%BC">5.5　另外两个容易踩的默认值<a class="anchor-link" href="#5.5%E3%80%80%E5%8F%A6%E5%A4%96%E4%B8%A4%E4%B8%AA%E5%AE%B9%E6%98%93%E8%B8%A9%E7%9A%84%E9%BB%98%E8%AE%A4%E5%80%BC">¶</a></h3><p><strong><code>mask_truncated_completions = False</code></strong> ⚠️
+被 <code>max_completion_length</code> 截断的回答<strong>照样参与训练</strong>。
+后果：一条正在正确推理但被切断的回答，因为没写出答案而拿 0 分，
+于是"长推理"这个行为被惩罚了。</p>
+<blockquote>
+<p><strong>想让模型学长推理，就必须把 <code>max_completion_length</code> 给够，
+或者把 <code>mask_truncated_completions</code> 设成 <code>True</code>。</strong>
+这是"给的长度不够"导致的一种隐蔽失败：你以为在教它思考，实际在罚它思考。</p>
+</blockquote>
+<p><strong><code>num_iterations = 1</code></strong>
+每批采样只更新一次，此时 $\rho \equiv 1$，<strong>裁剪根本不生效</strong>。
+裁剪只在 <code>num_iterations &gt; 1</code>（同一批数据复用）时才有意义。
+所以如果你用默认值，上面那张裁剪表是"备而不用"的 ——
+知道这件事可以省掉调 <code>epsilon</code> 的无用功。</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c013"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<hr/>
+<h2 id="%E5%85%AD%E3%80%81%E6%8A%8A%E6%9C%AC%E8%8A%82%E7%BB%93%E8%AE%BA%E5%8F%98%E6%88%90-11.5-%E7%9A%84%E6%A3%80%E6%9F%A5%E6%B8%85%E5%8D%95">六、把本节结论变成 11.5 的检查清单<a class="anchor-link" href="#%E5%85%AD%E3%80%81%E6%8A%8A%E6%9C%AC%E8%8A%82%E7%BB%93%E8%AE%BA%E5%8F%98%E6%88%90-11.5-%E7%9A%84%E6%A3%80%E6%9F%A5%E6%B8%85%E5%8D%95">¶</a></h2>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=c014"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<p>把前面四个实验翻译成一份开训前必须过一遍的清单：</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>检查</th>
+<th>怎么查</th>
+<th>不查的后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>奖励函数在固定输出上验证过</strong></td>
+<td>手工构造一批已知该得几分的输出</td>
+<td>奖励写错，静默训出错东西（11.5 §一）</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>奖励是分级的，不是 0/1</strong></td>
+<td>看"全错但有差别"的一组 std 是否 &gt; 0</td>
+<td>梯度恒 0，白烧算力（§3.1）</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>任务难度落在中间</strong></td>
+<td>看 <code>grad_frac</code>（组内有方差的题目比例）</td>
+<td>太难全 0、太易全 1，两头都没梯度（11.1 §四）</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong><code>loss_type</code> 不是 <code>"grpo"</code></strong></td>
+<td>打印 <code>cfg.loss_type</code></td>
+<td>长度膨胀（§4.2）</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong><code>max_completion_length</code> 给够</strong></td>
+<td>看 <code>completions/mean_length</code> 有没有贴着上限</td>
+<td>在罚模型思考（§5.5）</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>有效批大小能被 <code>num_generations</code> 整除</strong></td>
+<td>TRL 会直接报错</td>
+<td>启动失败（这个不静默，算好消息）</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>格式奖励和正确性奖励分别记录</strong></td>
+<td>两个 reward func，看各自曲线</td>
+<td>把"学会输出数字"当成"学会推理"（11.5 §五）</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>有留出集，且有换难度的测试集</strong></td>
+<td>11.5 §五 的四组测试</td>
+<td>过拟合到训练难度</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⭐ 其中 <strong>2、3 两条是本节独有的</strong>，而且它们是<strong>先验的</strong> ——
+不需要训练就能查，十分钟内能查完。
+<strong>GRPO 一跑就是几小时，而让它白跑的两个原因都能在十分钟内排除。</strong></p>
+</blockquote>
+<h3 id="%E6%9C%AC%E8%8A%82%E8%A6%81%E7%82%B9">本节要点<a class="anchor-link" href="#%E6%9C%AC%E8%8A%82%E8%A6%81%E7%82%B9">¶</a></h3><ol>
+<li><strong>GRPO = PPO 去掉 critic</strong>，用组内奖励均值当基线。
+合法性来自"基线只要与动作无关就不改变梯度期望"。代价是每步多采 $G-1$ 条。</li>
+<li>⭐⭐ <strong>组内奖励全同 → 优势恒 0 → 这一步训练没有发生，而 loss 照样打印数字。</strong>
+分级奖励能把"全错"和"全对"两种死局都救活（实测 <code>|优势|</code> 从 0 回到 0.81）。</li>
+<li>⭐⭐ <strong><code>loss_type</code> 决定梯度方向</strong>。论文的 <code>"grpo"</code> 让短回答的 token 权重大 7.5 倍，
+于是"答错就写长"能稀释惩罚 → 长度膨胀。TRL 默认已改为 <code>"dapo"</code>。</li>
+<li><strong><code>scale_rewards="group"</code> 对两头难度放大 3 倍</strong> —— 放大信号也放大噪声。
+裁判可靠就留着，裁判有噪声就设 <code>"none"</code>。</li>
+<li>⚠️ <strong>TRL 0.24 的三个默认值和论文/教程都不一样</strong>（<code>beta=0</code>、<code>loss_type='dapo'</code>、
+<code>scale_rewards='group'</code>）。<strong>读论文公式和读库默认值是两件必须都做的事。</strong></li>
+<li>⚠️ <strong><code>num_iterations=1</code>（默认）时裁剪不生效</strong>，调 <code>epsilon</code> 是无用功。</li>
+<li>⚠️ <strong><code>mask_truncated_completions=False</code>（默认）会惩罚被截断的长推理</strong> ——
+想教思考就先把长度给够。</li>
+</ol>
+</div>
+</div>
+</div>
+</article>
+<aside class="cta"><a href="../11-alignment__11-4.html">看这一节的速成版 ↗<span>三分钟读完：一句话 + 两张图 + 一条提示词</span></a></aside>
+<nav class="pager">
+<a class="prev" href="11-alignment__11.3-verifiable-reward-r1.html">← 11.3　可验证奖励与 DeepSeek-R1 的 aha moment</a>
+<a class="next" href="11-alignment__11.5-grpo-with-trl.html">11.5　用 TRL 跑 GRPO →</a>
+</nav>
+</main>
+<script>
+
+document.querySelector('.menu')?.addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+const box=document.querySelector('.sidebar .search');
+if(box){box.addEventListener('input',()=>{
+  const q=box.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('.sidebar .chap').forEach(ch=>{
+    let hit=0;
+    ch.querySelectorAll('li').forEach(li=>{
+      const m=!q||li.textContent.toLowerCase().includes(q);
+      li.style.display=m?'':'none'; if(m)hit++;
+    });
+    const chHit=hit>0||(q&&ch.querySelector('summary').textContent.toLowerCase().includes(q));
+    ch.style.display=chHit?'':'none';
+    if(q&&chHit){ch.open=true;any=true}
+    if(!q){ch.open=ch.querySelector('a.active')!==null}
+  });
+  document.querySelector('.sidebar .empty').style.display=(q&&!any)?'block':'none';
+});}
+document.querySelector('.sidebar a.active')?.scrollIntoView({block:'center'});
+// 侧边栏里章标题是放在 <summary> 内的链接，而 <summary> 会把点击吃掉（只切换折叠），
+// 实测在魔搭灵感流里点章标题没反应。这里显式接管。
+document.querySelectorAll('.sidebar .chaplink').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();location.href=a.href;});
+});
+
+</script>
+</body></html>
