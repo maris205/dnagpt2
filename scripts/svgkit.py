@@ -128,3 +128,33 @@ def bars(pairs, title="", unit=""):
         out.append(f'<text class="al lf" x="{lw + bw + 10}" y="{y + 18}">'
                    f'{_esc(("%g" % v) + unit)}</text>')
     return _wrap("".join(out), h, title)
+
+
+def mindmap(root, branches, title=""):
+    """课程结构脑图：root 是中心词，branches 是 [(阶段名, [条目...]), ...]。
+
+    左中右三列：中心 → 阶段 → 条目，连线用贝塞尔曲线，保持零外部依赖。
+    """
+    CH, CG, SG = 26, 6, 22          # 条目高 / 条目间距 / 阶段间距
+    x0, w0 = 6, 92                  # 中心列
+    x1, w1 = 118, 126               # 阶段列
+    x2 = 266
+    w2 = W - x2 - 6                 # 条目列
+    hs = [len(items) * CH + (len(items) - 1) * CG for _, items in branches]
+    h = sum(hs) + SG * (len(branches) - 1) + 20
+    cy = h / 2
+    out = []
+    y = 10
+    for (name, items), bh in zip(branches, hs):
+        sy = y + bh / 2                                  # 阶段框中心
+        out.append(f'<path class="ar" d="M{x0+w0} {cy} C{x0+w0+34} {cy} {x1-34} {sy} {x1} {sy}"/>')
+        out.append(_box(x1, sy - 19, w1, 38, name, "hi"))
+        for i, it in enumerate(items):
+            iy = y + i * (CH + CG)
+            out.append(f'<path class="ar" d="M{x1+w1} {sy} C{x1+w1+22} {sy} {x2-22} {iy+CH/2} '
+                       f'{x2} {iy+CH/2}"/>')
+            out.append(f'<rect class="bx" x="{x2}" y="{iy}" width="{w2}" height="{CH}" rx="6"/>')
+            out.append(f'<text class="bt sm lf" x="{x2+12}" y="{iy+17}">{_esc(it)}</text>')
+        y += bh + SG
+    out.append(_box(x0, cy - 27, w0, 54, root, "ok"))
+    return _wrap("".join(out), h, title)

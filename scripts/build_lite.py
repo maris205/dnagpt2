@@ -287,6 +287,7 @@ svg.fig .bx.ok{fill:var(--ok)}
 svg.fig .col{fill:none;stroke:var(--line);stroke-dasharray:4 4}
 svg.fig .bt{fill:var(--fg);font-size:15px;text-anchor:middle;font-weight:600}
 svg.fig .bt.sm{font-size:13px;font-weight:500}
+svg.fig .bt.lf{text-anchor:start}
 svg.fig .bs{fill:var(--mut);font-size:12px;text-anchor:middle}
 svg.fig .ct{fill:var(--mut);font-size:13px;text-anchor:middle;letter-spacing:.06em}
 svg.fig .ar{stroke:var(--mut);stroke-width:1.6;fill:none}
