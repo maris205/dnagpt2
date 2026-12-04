@@ -7,11 +7,12 @@
 用法:
     python3 scripts/build_lite.py [输出目录] [--entry 文件名]
 
-每节的结构固定成四块，写的时候不用再想版式：
+每节的结构固定成五块，写的时候不用再想版式：
     ① 概念  —— 最直接的说法 + 一张图
     ② 思路  —— 方法从哪来、最硬核的是什么 + 一张图
     ③ 跑一下 —— 最小复现，一行命令或五行以内
-    ④ 想深入 —— 指回完整版和这一节的 notebook
+    ④ 提示词 —— 一条能直接粘给 AI 的指令，把本节的对照组写进去
+    ⑤ 想深入 —— 指向这一节的 notebook（完整版交给页尾那个按钮）
 """
 import importlib, os, sys, html, glob
 
@@ -38,6 +39,7 @@ CHAPTERS = [
 BRAND = "大模型速成 · 生物序列版"
 FULL_SITE = "https://modelscope.cn/gallery/RflyUT/biollm-course"
 GH = "https://github.com/maris205/dnagpt2/blob/main"
+DATASET = "https://modelscope.cn/datasets/RflyUT/dnagpt2-course/files"
 
 # 合并站点时用：完整版放在同一个站点的哪个子目录下。None 表示完整版在站外，
 # 「完整版」链接退回指向魔搭上那个独立作品。
@@ -175,9 +177,13 @@ def build(outdir="course_lite", entry=None):
         nb = s.get("nb") or ""
         fh = full_href(ch["dir"], nb)
         tgt = "" if FULL_BASE else ' target="_blank" rel="noopener"'
-        deep = [f'<a href="{fh}"{tgt}>完整版的这一节（含全部实测数据）</a>']
+        # 完整版的链接不放这里：页尾的 cta() 按钮已经指过去了，重复两遍反而削弱它
+        deep = []
         if nb:
-            deep.append(f'<a href="{GH}/{ch["dir"]}/{nb}" target="_blank" rel="noopener">这一节的 notebook</a>')
+            deep.append(f'<a href="{GH}/{ch["dir"]}/{nb}" target="_blank" rel="noopener">'
+                        f'在 GitHub 上打开这一节的 notebook</a>')
+            deep.append(f'<a href="{DATASET}" target="_blank" rel="noopener">'
+                        f'国内从魔搭拿全套 notebook</a>')
         body = (f'<div class="crumb"><a href="{home}">速成首页</a> / {html.escape(ch["title"])}</div>'
                 f'<h1><span class="num">{s["num"]}</span>{html.escape(s["title"])}</h1>'
                 f'<p class="hook">{s["hook"]}</p>'
@@ -187,8 +193,8 @@ def build(outdir="course_lite", entry=None):
                   f'<pre><code>{html.escape(s["run"])}</code></pre>'
                   f'<p class="runnote">{s.get("runnote","")}</p></section>'
                 + prompt_block(s)
-                + f'<section class="blk deep">{head("deep", "想深入")}'
-                  f'<p>{" · ".join(deep)}</p></section>'
+                + (f'<section class="blk deep">{head("deep", "想深入")}'
+                   f'<p>{" · ".join(deep)}</p></section>' if deep else "")
                 + (cta(fh, tgt) if nb else
                    cta(fh, tgt, "看完整版",
                        "113 本 notebook，图 + 文字 + 代码，公式推导一个不少"))
