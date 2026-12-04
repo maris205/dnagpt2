@@ -39,7 +39,7 @@ CHAPTERS = [
 BRAND = "大模型速成 · 生物序列版"
 FULL_SITE = "https://modelscope.cn/gallery/RflyUT/biollm-course"
 GH = "https://github.com/maris205/dnagpt2/blob/main"
-DATASET = "https://modelscope.cn/datasets/RflyUT/dnagpt2-course/files"
+DATASET = "https://modelscope.cn/datasets/RflyUT/dnagpt2-course"
 
 # 合并站点时用：完整版放在同一个站点的哪个子目录下。None 表示完整版在站外，
 # 「完整版」链接退回指向魔搭上那个独立作品。
@@ -53,6 +53,14 @@ def full_href(chdir, nb):
     if not nb:
         return f"{FULL_BASE}/00-setup.html"
     return f'{FULL_BASE}/{chdir}__{nb[:-6]}.html'
+
+
+def nb_url(chdir, nb):
+    """这一节的 notebook 在魔搭数据集里的地址。
+
+    不用 GitHub：这门课的读者默认在国内，github.com 在魔搭实例上实测是不通的。
+    """
+    return f"{DATASET}/file/view/master/{chdir}%2F{nb}"
 
 
 def cta(fh, tgt, lab="看这一节的完整版",
@@ -180,10 +188,8 @@ def build(outdir="course_lite", entry=None):
         # 完整版的链接不放这里：页尾的 cta() 按钮已经指过去了，重复两遍反而削弱它
         deep = []
         if nb:
-            deep.append(f'<a href="{GH}/{ch["dir"]}/{nb}" target="_blank" rel="noopener">'
-                        f'在 GitHub 上打开这一节的 notebook</a>')
-            deep.append(f'<a href="{DATASET}" target="_blank" rel="noopener">'
-                        f'国内从魔搭拿全套 notebook</a>')
+            deep.append(f'<a href="{nb_url(ch["dir"], nb)}" target="_blank" rel="noopener">'
+                        f'在魔搭打开这一节的 notebook</a>')
         body = (f'<div class="crumb"><a href="{home}">速成首页</a> / {html.escape(ch["title"])}</div>'
                 f'<h1><span class="num">{s["num"]}</span>{html.escape(s["title"])}</h1>'
                 f'<p class="hook">{s["hook"]}</p>'

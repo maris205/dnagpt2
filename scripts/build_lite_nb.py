@@ -12,7 +12,7 @@ import importlib, json, os, re, sys, html
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from build_lite import CHAPTERS, BRAND, FULL_SITE, GH          # noqa: E402
+from build_lite import CHAPTERS, BRAND, FULL_SITE, nb_url      # noqa: E402
 
 LITE_SITE = "https://modelscope.cn/gallery/RflyUT/biollm-course-lite"
 
@@ -62,12 +62,12 @@ def build(out="lite/lite-run-all.ipynb"):
             continue
         cells.append(md(f"---\n\n## {title}"))
         for s in mod.SECTIONS:
-            nb_url = f"{GH}/{d}/{s['nb']}"
+            link = (f"\n\n[这一节的完整版 notebook]({nb_url(d, s['nb'])})"
+                    if s.get("nb") else "")
             cells.append(md(
                 f"### {s['num']}　{s['title']}\n\n"
                 f"> {strip_tags(s['hook'])}\n\n"
-                f"{strip_tags(s['runnote'])}\n\n"
-                f"[这一节的完整版 notebook]({nb_url})"))
+                f"{strip_tags(s['runnote'])}" + link))
             cells.append(code_cell(s["run"]))
             n += 1
     doc = {"cells": cells,
