@@ -52,6 +52,23 @@ def lite_link(chdir=None, num=None):
     return f'<a class="sw" href="{LITE_BASE}/{tail}">速成版 ↗</a>'
 
 
+def lite_cta(chdir=None, num=None):
+    """页尾右下角的速成版入口，和轻量版那边的「完整版」按钮对称。
+
+    顶栏的 .sw 链接太轻，读完一节不会特意回头找 —— 两个方向都得有个撞得上的出口。
+    """
+    if not LITE_BASE:
+        return ""
+    if chdir and num:
+        tail = f"{chdir}__{num.replace(chr(46), chr(45))}.html"
+        lab, sub = "看这一节的速成版 ↗", "三分钟读完：一句话 + 两张图 + 一条提示词"
+    else:
+        tail = "00-setup.html"
+        lab, sub = "看速成版 ↗", "114 节，每节 3 分钟；先搞懂再决定要不要深入"
+    return (f'<aside class="cta"><a href="{LITE_BASE}/{tail}">{lab}'
+            f'<span>{html.escape(sub)}</span></a></aside>')
+
+
 def secnum(fn):
     m = re.match(r"(\d+)\.(\d+)-", os.path.basename(fn))
     return (int(m.group(1)), int(m.group(2))) if m else (999, 999)
@@ -218,7 +235,7 @@ def build(outdir="course_site", flat=False, per_chapter=False, inline=False, ent
                      f'<h1 class="page-title">{html.escape(ch["title"])}</h1>')
             prev_ = chapters[ci-1] if ci else None
             next_ = chapters[ci+1] if ci+1 < len(chapters) else None
-            nav = ['<nav class="pager">']
+            nav = [lite_cta(), '<nav class="pager">']
             nav.append(f'<a class="prev" href="{prev_["dir"]}.html">← {html.escape(prev_["title"])}</a>' if prev_ else "<span></span>")
             nav.append(f'<a class="next" href="{next_["dir"]}.html">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
             nav.append("</nav>")
@@ -241,7 +258,7 @@ def build(outdir="course_site", flat=False, per_chapter=False, inline=False, ent
                      f'{html.escape(ch["title"])} / {html.escape(it["title"])}</div>')
             prev_ = order[i-1] if i else None
             next_ = order[i+1] if i+1 < len(order) else None
-            nav = ['<nav class="pager">']
+            nav = [lite_cta(it["chdir"], it["num"]), '<nav class="pager">']
             nav.append(f'<a class="prev" href="{up}{prev_["href"]}">← {html.escape(prev_["title"])}</a>' if prev_ else "<span></span>")
             nav.append(f'<a class="next" href="{up}{next_["href"]}">{html.escape(next_["title"])} →</a>' if next_ else "<span></span>")
             nav.append("</nav>")
@@ -293,7 +310,7 @@ def build(outdir="course_site", flat=False, per_chapter=False, inline=False, ent
     page = SHELL.format(title="课程首页", brand=html.escape(BRAND), root="", home=home, switch=lite_link(),
                         css=assets("")[0], js=assets("")[1], mathjax=MATHJAX,
                         github=GITHUB, sidebar=sidebar(chapters, home, per_chapter),
-                        crumb="", body=intro + "\n".join(rows), nav="")
+                        crumb="", body=intro + "\n".join(rows), nav=lite_cta())
     open(os.path.join(outdir, home), "w", encoding="utf-8").write(page)
 
     if inline:
@@ -347,6 +364,13 @@ blockquote{margin:1em 0;padding:.1em 16px;border-left:3px solid var(--line);colo
 .toc{list-style:none;padding-left:0;columns:2;column-gap:28px}
 .toc li{break-inside:avoid;margin:2px 0}
 .cnt{color:var(--mut);font-size:13px;font-weight:400}
+.cta{display:flex;justify-content:flex-end;margin:34px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;background:var(--acc);
+ color:#fff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;box-shadow:0 1px 4px rgba(9,105,218,.26)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
 .pager{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
 .pager a{text-decoration:none;max-width:46%}
 .jp-OutputArea-output,.output_subarea{overflow-x:auto}
