@@ -152,7 +152,7 @@ dict(num="2.6", title="生成策略与模型局限", nb="2.6-generation-and-limi
  prompt="帮我在同一个生物序列模型上对比四种生成策略：贪心、beam、top-k、top-p，\n再加一个纯采样（do_sample=True, top_p=1.0）当参照。\n每种都统计生成结果的碱基分布和去重后的 k-mer 数，和真实数据的分布比一比。\n我想知道的不是哪个「看起来好」，而是哪个最接近真实分布。",
  promptnote="贪心会退化到只剩一种 3-mer。而「top-p 是最佳实践」这条常识，在这里是反的。"),
 
-dict(num="2.7", title="章末习题", nb="2.7-interview-quiz.ipynb",
+dict(num="2.7", title="常见面试题", nb="2.7-interview-questions.ipynb",
  hook="10 道面试题 + 2 道动手题。主题：<b>一个数字对不对，和它是否测到了那个机制，是两件事。</b>",
  concept=dict(
   text="<p>动手题一：手写注意力，和官方 <code>scaled_dot_product_attention</code> 对一遍，"

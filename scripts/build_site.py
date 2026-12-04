@@ -268,7 +268,7 @@ def build(outdir="course_site", flat=False, per_chapter=False, inline=False, ent
 <p class="lead">一门<b>通用大模型课程</b>。生物序列只是教学载体 —— 把 DNA 和蛋白质当成一种
 “只有 4 个字母或 20 个字母的语言”，你学到的分词、预训练、微调、对齐、部署，
 全部可以直接搬到任何文本任务上。</p>
-<p><b>15 章 · {total} 本 notebook · 每章末尾一本面试/竞赛习题 · 全程走魔搭，国内直连</b></p>
+<p><b>15 章 · {total} 本 notebook · 每章末尾一本常见面试题 · 全程走魔搭，国内直连</b></p>
 <div class="callout"><p><b>这门课和别的大模型课不一样的地方：</b>
 每一节都先写下编号预判，再去实测，<b>数据推翻预判时两个版本都留在正文里</b>。
 上百条预判里有几十条被自己的数据推翻 —— 而被推翻的过程比正确的结论有用得多。</p>
@@ -285,7 +285,7 @@ def build(outdir="course_site", flat=False, per_chapter=False, inline=False, ent
 <li>点右上角 <b>运行</b>（或在魔搭 Notebook 里打开本空间），CPU 实例就能跑大部分内容；</li>
 <li>从 <a href="{first_href}">0.1 课程导论</a> 开始，按顺序往下；</li>
 <li>卡住了翻 <a href="{lookup_href}">14.5 常见报错速查表</a>；</li>
-<li>每章最后一本是<b>面试/竞赛习题</b>，答案分“通行答案”和“本课程实测”两层。</li>
+<li>每章最后一本是<b>常见面试题</b>，答案分“通行答案”和“本课程实测”两层。</li>
 </ol>
 <p class="note">⚠️ 公式用 CDN 版 MathJax 渲染。完全离线的机器上公式会显示成 LaTeX 源码，不影响正文和代码。</p>
 <h2>课程地图</h2>

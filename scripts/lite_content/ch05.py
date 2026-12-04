@@ -104,7 +104,7 @@ dict(num="5.4", title="读懂学习曲线", nb="5.4-learning-curves.ipynb",
  prompt="帮我画训练曲线并解读：过拟合、欠拟合、学习率过大各长什么样。\n但别停在「曲线健康」—— 再跑一次标签打乱的对照，确认评估本身是诚实的。\n曲线好看而打乱后分数照样高，说明问题不在训练，在划分。",
  promptnote="曲线健康只说明训练过程正常，它对评估诚不诚实一无所知。"),
 
-dict(num="5.5", title="章末习题", nb="5.5-interview-quiz.ipynb",
+dict(num="5.5", title="常见面试题", nb="5.5-interview-questions.ipynb",
  hook="10 道面试题 + 2 道动手题。主题：<b>「能过拟合一个 batch」这条检查只是单侧检验。</b>",
  concept=dict(
   text="<p>面试高频题：「怎么快速确认训练代码是对的？」通行答案是"

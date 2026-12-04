@@ -108,7 +108,7 @@ dict(num="3.4", title="向量检索与语义搜索", nb="3.4-semantic-search.ipy
  prompt="帮我把一批序列转成向量建索引，做相似序列检索。\n注意自检索要 search(q, k+1) 再切掉第一名，否则命中率永远 100%。\n再配一个阴性对照：拿随机序列去检索，看命中率掉到多少。\n最后说清它和 BLAST 这类比对方法的关系 —— 不要说成替代。",
  promptnote="命中率 100% 通常不是模型好，是你把自己也算进去了。"),
 
-dict(num="3.5", title="章末习题", nb="3.5-interview-quiz.ipynb",
+dict(num="3.5", title="常见面试题", nb="3.5-interview-questions.ipynb",
  hook="8 道面试题 + 2 道动手题。主题：<b>复现失败和 bug 不存在，输出完全相同。</b>",
  concept=dict(
   text="<p>动手题一：复现 <code>map(batched=True)</code> <b>改变行数却不删列</b>时的报错。"

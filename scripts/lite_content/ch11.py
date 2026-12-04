@@ -227,7 +227,7 @@ dict(num="11.8", title="本章小结", nb="11.8-summary.ipynb",
  prompt="在我决定要不要上强化学习之前，帮我按顺序问三个问题：\n① 这件事有没有闭式解或程序裁判？② 常数基线是多少？③ 现有模型不训练能到多少？\n三个答案出来之后再给我建议。",
  promptnote="这三问便宜到荒谬，而我写完整章才发现自己漏了第二问。"),
 
-dict(num="11.9", title="章末习题", nb="11.9-interview-quiz.ipynb",
+dict(num="11.9", title="常见面试题", nb="11.9-interview-questions.ipynb",
  hook="10 道面试题 + 2 道动手题。主题：<b>梯度范数精确为 0，而平均奖励是个正常数字。</b>",
  concept=dict(
   text="<p>动手题一：量出 GRPO 的头号失效 —— <b>组内奖励无方差 ⇒ 梯度范数精确为 0</b>，"

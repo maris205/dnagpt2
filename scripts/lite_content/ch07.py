@@ -498,7 +498,7 @@ dict(num="7.20", title="本章小结", nb="7.20-summary.ipynb",
  prompt="帮我把一个预训练项目的检查清单列出来，按「做一次要花多少时间」排序，\n把最便宜的那几条（常数基线、随机初始化对照、标签打乱、bits/字符）放最前面。\n然后对照我的项目逐条检查，缺哪条直接说。",
  promptnote="这几条不花钱，却是全课程投入产出比最高的做法。"),
 
-dict(num="7.21", title="章末习题", nb="7.21-interview-quiz.ipynb",
+dict(num="7.21", title="常见面试题", nb="7.21-interview-questions.ipynb",
  hook="10 道面试题 + 2 道动手题。主题：<b>困惑度差 124 倍，全部来自分词器。</b>",
  concept=dict(
   text="<p>动手题一：把困惑度换算成 <b>bits/碱基</b>。</p>"

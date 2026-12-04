@@ -221,7 +221,7 @@ dict(num="10.8", title="推理优化与部署", nb="10.8-inference.ipynb",
  prompt="帮我做推理优化。先从最便宜的开始：如果只需要最后一个位置的 logits，\n就设 logits_to_keep=1。测一下这一个参数省了多少显存。\n然后再看 KV cache、批处理、量化这些。",
  promptnote="实测这一个参数省 22 倍显存，而且是免费的。"),
 
-dict(num="10.9", title="章末习题", nb="10.9-interview-quiz.ipynb",
+dict(num="10.9", title="常见面试题", nb="10.9-interview-questions.ipynb",
  hook="9 道面试题 + 2 道动手题。主题：<b>梯度累积忘了除以 N，梯度正好放大 4.00 倍。</b>",
  concept=dict(
   text="<p>动手题一：做 <b>7B 模型的显存分解</b>。"

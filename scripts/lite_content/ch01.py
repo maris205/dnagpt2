@@ -73,7 +73,7 @@ dict(num="1.3", title="课程数据集一览", nb="1.3-course-datasets.ipynb",
  prompt="帮我从魔搭下载这门课的数据集，下载完先做数据体检：\nGC 含量、四种碱基的分布、长度分布、重复序列比例。\n如果四种碱基各占 25%，直接告诉我这份数据很可能是随机生成的、没有学习价值。",
  promptnote="先体检再训练。GC 40.5% 这种数才说明你拿到的是真基因组。"),
 
-dict(num="1.4", title="章末习题", nb="1.4-interview-quiz.ipynb",
+dict(num="1.4", title="常见面试题", nb="1.4-interview-questions.ipynb",
  hook="8 道面试题 + 2 道动手题。主题：<b>让分数变好看的那些坑，全都不报错。</b>",
  concept=dict(
   text="<p>这一章的题考的不是生物学，是<b>生物数据特有的泄漏形式</b>。</p>"

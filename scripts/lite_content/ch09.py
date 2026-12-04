@@ -154,7 +154,7 @@ dict(num="9.6", title="本章小结", nb="9.6-summary.ipynb",
  prompt="帮我给这次指令微调写一份收尾清单：范式选择的账算了吗、模板验证了吗、\nloss mask 生效了吗、评估方式对任务合适吗。\n四项逐条对照我的项目，缺的直接指出来。",
  promptnote="这四项在任何范式上都有对应物。找不到，说明还没想清楚。"),
 
-dict(num="9.7", title="章末习题", nb="9.7-interview-quiz.ipynb",
+dict(num="9.7", title="常见面试题", nb="9.7-interview-questions.ipynb",
  hook="10 道面试题 + 2 道动手题。主题：<b>LoRA 的 r 和 alpha 不独立。</b>",
  concept=dict(
   text="<p>动手题一：算出回答在样本里的 token 占比 —— 自己量一遍，"

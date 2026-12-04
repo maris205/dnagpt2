@@ -81,7 +81,7 @@ dict(num="6.3", title="写模型卡片", nb="6.3-model-card.ipynb",
  prompt="帮我给这个模型写一张模型卡片，六个部分都要有：用途、训练数据、评估结果、\n局限、使用方法、许可。评估那节必须写清用的什么划分、和什么基线比。\n写完再帮我检查一遍，缺哪部分直接指出来。",
  promptnote="一个没人能复现、没人知道怎么用的模型，等于没做出来。"),
 
-dict(num="6.4", title="章末习题", nb="6.4-interview-quiz.ipynb",
+dict(num="6.4", title="常见面试题", nb="6.4-interview-questions.ipynb",
  hook="8 道面试题 + 2 道动手题。主题：<b>关键不是写出校验器，是验证这个校验器有分辨力。</b>",
  concept=dict(
   text="<p>动手题一：写一个模型卡片校验器，检查六个必写部分在不在。</p>"

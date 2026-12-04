@@ -222,7 +222,7 @@ dict(num="12.8", title="本章小结", nb="12.8-summary.ipynb",
  prompt="帮我给这个 Demo 做上线前检查，核心一条：\n界面上每一个数、每一张图，旁边是不是都有一个「什么都没学到」的参照物。\n没有的逐个列出来，并告诉我该配什么样的对照。",
  promptnote="八条常见错误，全都能被这一句拦住。"),
 
-dict(num="12.9", title="章末习题", nb="12.9-interview-quiz.ipynb",
+dict(num="12.9", title="常见面试题", nb="12.9-interview-questions.ipynb",
  hook="9 道面试题 + 2 道动手题。主题：<b>没崩的那几条探针才可怕。</b>",
  concept=dict(
   text="<p>动手题一：写 12 条输入探针打自己的 Demo。朴素实现<b>崩了 2 条</b> —— "

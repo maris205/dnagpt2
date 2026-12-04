@@ -220,7 +220,7 @@ dict(num="13.8", title="结业项目", nb="13.8-capstone.ipynb",
  prompt="帮我按这个评分表自查结业项目：基线占 25%、数据划分占 20%，其余才是模型。\n然后把自检脚本本身也验一遍 —— 拿一份完整项目应当接近满分，\n拿一个只写「准确率 0.93，效果很好」的目录应当接近零分。",
  promptnote="一个带基线和干净划分的朴素模型，比一个没有这两样的 SOTA 模型更有价值。"),
 
-dict(num="13.9", title="章末习题", nb="13.9-interview-quiz.ipynb",
+dict(num="13.9", title="常见面试题", nb="13.9-interview-questions.ipynb",
  hook="10 道面试题 + 2 道动手题。主题：<b>「全同值」四项自检全过，只有「有方差」抓住它。</b>",
  concept=dict(
   text="<p>动手题一：画受控注入的危害曲线，<b>并带 p=0 的阴性对照</b>。</p>"

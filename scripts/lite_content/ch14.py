@@ -149,7 +149,7 @@ dict(num="14.5", title="常见报错速查表", nb="14.5-error-lookup.ipynb",
  prompt="帮我给这个项目做一次静默失败排查，不是查报错。\n按清单来：标签列名、loss mask、[UNK] 占比、预测有没有方差、\n基线对比、划分泄漏、梯度累积除 N、随机种子。\n每一项给我一个具体的数，不要「看起来没问题」。",
  promptnote="表 B（静默失败）比表 A（报错）长，这就是这一章的全部立场。"),
 
-dict(num="14.6", title="章末习题", nb="14.6-interview-quiz.ipynb",
+dict(num="14.6", title="常见面试题", nb="14.6-interview-questions.ipynb",
  hook="8 道面试题 + 2 道动手题。主题：<b>阈值写 &lt;3 时，<code>[CLS][UNK][SEP]</code> 被判 PASS。</b>",
  concept=dict(
   text="<p>动手题一：解剖一个 6 帧的 traceback。<b>末行一个字都没提我的代码</b>，"

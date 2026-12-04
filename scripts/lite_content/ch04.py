@@ -131,7 +131,7 @@ dict(num="4.5", title="k-mer vs BPE 受控实验", nb="4.5-kmer-vs-bpe.ipynb",
  prompt="帮我做一次受控实验：同一个任务、同一个模型、同一个训练预算，只换分词方案\n（非重叠 3-mer / BPE-256 / BPE-1024 / 字符级）。每组重复 3 次，报均值和标准差，并记录耗时。\n结论里要写清适用范围：这是一个任务、一个规模的结果，不要替我推广成「X 最好」。",
  promptnote="这个实验几分钟就跑完，便宜到没有理由不做 —— 真正值钱的是最后那句克制。"),
 
-dict(num="4.6", title="章末习题", nb="4.6-interview-quiz.ipynb",
+dict(num="4.6", title="常见面试题", nb="4.6-interview-questions.ipynb",
  hook="10 道面试题 + 2 道动手题。主题：<b>掩码目标有平凡解，而 loss 曲线不会告诉你。</b>",
  concept=dict(
   text="<p>动手题一：手写 BPE 的合并循环，量出重叠 k-mer 的压缩率 <b>1.02</b>"

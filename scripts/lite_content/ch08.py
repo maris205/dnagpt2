@@ -152,7 +152,7 @@ dict(num="8.6", title="本章小结", nb="8.6-summary.ipynb",
  prompt="帮我设计这个项目的数据记录格式。原则一条：能分开存的就分开存 ——\n每个标注者的原始判断、时间戳、置信度都单独留着，不要只存一个合并后的平均值。\n合并是不可逆的。",
  promptnote="只存平均值，之后连「方差有多大」都答不上来。"),
 
-dict(num="8.7", title="章末习题", nb="8.7-interview-quiz.ipynb",
+dict(num="8.7", title="常见面试题", nb="8.7-interview-questions.ipynb",
  hook="9 道面试题 + 2 道动手题。主题：<b>复现 kappa 悖论，和噪声该先清哪一侧。</b>",
  concept=dict(
   text="<p>动手题一：<b>复现 kappa 悖论</b>。构造两组数据，"
