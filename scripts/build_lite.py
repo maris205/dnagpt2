@@ -53,6 +53,13 @@ def full_href(chdir, nb):
     return f'{FULL_BASE}/{chdir}__{nb[:-6]}.html'
 
 
+def cta(fh, tgt, lab="看这一节的完整版",
+        sub="公式推导 · 编号预判 · 全部实测数据，一节一本 notebook"):
+    """页尾右下角的完整版入口。顶栏那个太小，读者看完一节容易找不到。"""
+    return (f'<aside class="cta"><a href="{fh}"{tgt}>{html.escape(lab)} ↗'
+            f'<span>{html.escape(sub)}</span></a></aside>')
+
+
 
 def load():
     """从 scripts/lite_content/chNN.py 读各章内容；没写的章节跳过。"""
@@ -182,6 +189,9 @@ def build(outdir="course_lite", entry=None):
                 + prompt_block(s)
                 + f'<section class="blk deep">{head("deep", "想深入")}'
                   f'<p>{" · ".join(deep)}</p></section>'
+                + (cta(fh, tgt) if nb else
+                   cta(fh, tgt, "看完整版",
+                       "113 本 notebook，图 + 文字 + 代码，公式推导一个不少"))
                 + "\n".join(nav))
         page = SHELL.format(title=f'{s["num"]} {html.escape(s["title"])}', brand=html.escape(BRAND),
                             home=home, switch=f'<a class="sw" href="{fh}"{tgt}>完整版 ↗</a>',
@@ -212,7 +222,11 @@ def build(outdir="course_lite", entry=None):
     page = SHELL.format(title="速成首页", brand=html.escape(BRAND), home=home,
                         switch=(f'<a class="sw" href="{hh}">完整版 ↗</a>' if FULL_BASE else
                                 f'<a class="sw" href="{FULL_SITE}" target="_blank" rel="noopener">完整版 ↗</a>'),
-                        css=CSS, js=JS, sidebar=sidebar(chs, home), body=intro + "\n".join(rows))
+                        css=CSS, js=JS, sidebar=sidebar(chs, home),
+                        body=intro + "\n".join(rows)
+                             + cta(hh, "" if FULL_BASE else ' target="_blank" rel="noopener"',
+                                   "看完整版",
+                                   "113 本 notebook，图 + 文字 + 代码，公式推导一个不少"))
     open(os.path.join(outdir, home), "w", encoding="utf-8").write(page)
     return len(flat), done, outdir
 
@@ -312,6 +326,14 @@ a{color:var(--acc)}
 .toc li{break-inside:avoid;margin:2px 0}
 .toc a{text-decoration:none}
 .toc b{color:var(--acc);margin-right:4px}
+.cta{display:flex;justify-content:flex-end;margin:30px 0 0}
+.cta a{display:inline-block;text-align:right;padding:12px 18px;border-radius:10px;
+ background:var(--acc);color:#fff;text-decoration:none;font-weight:600;line-height:1.45;
+ box-shadow:0 1px 4px rgba(37,99,235,.28)}
+.cta a span{display:block;font-weight:400;font-size:13px;opacity:.88;margin-top:1px}
+.cta a:hover{filter:brightness(1.08)}
+@media (prefers-color-scheme:dark){.cta a{color:#0d1117;box-shadow:none}}
+@media (max-width:640px){.cta{justify-content:stretch}.cta a{width:100%;text-align:left}}
 .pager{display:flex;justify-content:space-between;gap:16px;margin-top:52px;padding-top:18px;
  border-top:1px solid var(--line);font-size:14px}
 .pager a{text-decoration:none;max-width:46%}
