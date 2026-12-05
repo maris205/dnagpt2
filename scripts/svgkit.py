@@ -95,8 +95,9 @@ class Fig(str):
     （拼 HTML、写 notebook）一行都不用改，只是多了一个 `.at()`。
     """
 
-    def at(self, t):
-        return self._fn(*self._args, **dict(self._kw, t=t))
+    def at(self, t, **over):
+        """同一张图在进度 t 的样子。over 临时改渲染参数，比如 vertical=True 换竖排。"""
+        return self._fn(*self._args, **dict(self._kw, t=t, **over))
 
 
 def _replayable(fn):
@@ -137,6 +138,19 @@ def _arrow(x1, y, x2, label="", p=1.0):
     return s
 
 
+def _varrow(cx, y1, y2, label="", p=1.0):
+    """竖向箭头，给竖排流程用。标签放右边而不是上方 —— 上方会撞到上一个方框。"""
+    if p <= 0:
+        return ""
+    L = abs((y2 - 7) - y1) or 1.0
+    mk = ' marker-end="url(#ah)"' if p >= 1 else ''
+    s = _drawn(f'<line class="ar" x1="{cx}" y1="{y1}" x2="{cx}" y2="{y2 - 7}"{mk}/>', p, L)
+    if label:
+        s += _fade(f'<text class="al lf" x="{cx + 24}" y="{(y1 + y2)/2 + 5}">{_esc(label)}</text>',
+                   min(1.0, p * 1.6), 4)
+    return s
+
+
 DEFS = ('<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" '
         'markerHeight="7" orient="auto"><path class="ah" d="M0,1 L9,5 L0,9 z"/></marker></defs>')
 
@@ -150,18 +164,38 @@ def _wrap(inner, h, title=""):
 # ---------------------------------------------------------------- 五种版式
 
 @_replayable
-def flow(items, title="", labels=None, kinds=None, t=1.0):
+def flow(items, title="", labels=None, kinds=None, t=1.0, vertical=False):
     """横向流程链：items 是方框文字，labels 是箭头上的字。
 
     动起来：方框依次落位，箭头在两框之间自己一笔画过去。
+
+    vertical=True 是给竖屏短视频用的同内容竖排版：横幅放进 9:16 只占中间窄窄一条，
+    上下全是黑的。竖排把同样的方框自上而下摆，能把画面填满，方框也更大更好认。
+    网页端永远走横版，这个参数不进 lite_content。
     """
     n = len(items)
+    sl = _slices(max(1, 2 * n - 1))
+    if vertical:
+        bw, bh, gap = 470, 74, 74
+        x = (W - bw) / 2
+        h = 20 + n * bh + (n - 1) * gap
+        out = [DEFS]
+        for i, it in enumerate(items):
+            y = 10 + i * (bh + gap)
+            k = (kinds or ["n"] * n)[i]
+            sub = ""
+            if isinstance(it, (list, tuple)):
+                it, sub = it[0], it[1]
+            out.append(_fade(_box(x, y, bw, bh, it, k, sub), _p(t, *sl[2 * i])))
+            if i < n - 1:
+                lab = (labels or [""] * (n - 1))[i] if labels else ""
+                out.append(_varrow(W / 2, y + bh, y + bh + gap, lab, p=_p(t, *sl[2 * i + 1])))
+        return _wrap("".join(out), h, title)
     gap = 44
     bw = (W - 20 - gap * (n - 1)) / n
     h = 110
     y = 28
     bh = 54
-    sl = _slices(max(1, 2 * n - 1))
     out = [DEFS]
     for i, it in enumerate(items):
         x = 10 + i * (bw + gap)

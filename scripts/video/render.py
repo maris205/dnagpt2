@@ -30,7 +30,7 @@ def _stage_fig(sh, p):
     fig = sh["fig"]
     a, b = sh.get("anim", (0.0, 0.8))
     t = max(0.0, min(1.0, (p - a) / (b - a))) if b > a else 1.0
-    inner = fig.at(t) if hasattr(fig, "at") else fig
+    inner = fig.at(t, **sh.get("figkw", {})) if hasattr(fig, "at") else fig
     svg, bottom = v.place_fig(inner, BAND_Y, BAND_H)
     return v.chip(sh["chip"], v.M, STAGE_Y) + svg, bottom + 28
 

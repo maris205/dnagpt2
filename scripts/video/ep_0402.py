@@ -31,7 +31,9 @@ SHOTS = [
     dict(kind="hook", dur=6.0, chip="这一节讲什么",
          subs=[("BPE 就是反复合并最高频的那一对。在 DNA 上，你能看清它每一步。", 6.0)]),
 
+    # 这张图在网页上是横着的三步链，放进 9:16 只占中间一条 —— 竖屏走 vertical
     dict(kind="fig", dur=26.0, chip="① 概念", fig=S["concept"]["fig"],
+         figkw=dict(vertical=True),
          cap=S["concept"]["cap"], anim=(0.04, 0.70),
          subs=[("先从最小的词表开始 —— A、C、G、T，一共四个 token。", 8.0),
                ("然后统计所有相邻字符对的频次，把出现最多的那一对合并成一个新 token。", 9.0),

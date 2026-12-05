@@ -20,6 +20,8 @@ LEAF = {"rect", "text", "line", "path", "tspan"}   # 真正画出东西的节点
 CASES = [
     ("flow", lambda t=1.0: k.flow([("数频率", "相邻对"), "合并最高频", "重复"],
                                   labels=["取 max", "写进规则"], kinds=["n", "hi", "n"], t=t)),
+    ("flow·竖排", lambda t=1.0: k.flow([("数频率", "相邻对"), "合并最高频", "重复"],
+                                     labels=["取 max", "写进规则"], t=t, vertical=True)),
     ("compare", lambda t=1.0: k.compare(("字符级", ["词表 4", "序列很长"]),
                                         ("BPE", ["词表 4k", "序列短 3 倍", "规则可读"]), t=t)),
     ("stack", lambda t=1.0: k.stack([("词表翻倍", "压缩比换不来翻倍"), "覆盖率", "显存"],
